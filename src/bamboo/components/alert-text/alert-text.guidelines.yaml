@@ -1,0 +1,101 @@
+# derived: generated from Figma – do not edit by hand
+name: Alert / Text
+status: stable
+role: [feedback]
+platform: hybrid
+basis: custom
+figma_node: "6567:2434"
+summary: Shows a short hint inside another component, e.g. in an empty state, a card or a dialog.
+
+derived:
+  description: ""
+  properties:
+    - name: Type
+      type: variant
+      values: [Info, Warning, Error, Success]
+      default: Info
+  interaction_states: []
+  parts:
+    - name: icon
+    - name: description
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "type=info": [fg/brand]
+    "type=warning": [fg/warning]
+    "type=error": [fg/danger]
+    "type=success": [fg/success]
+
+rules:
+  - scope: component
+    topic: usage
+    when: A hint is shown inside another component, e.g. an empty state, a card or a dialog
+    rule: Use Alert / Text
+  - scope: component
+    topic: usage
+    when: The message stands on its own in the content of a page or section
+    rule: Do not use Alert / Text
+    instead: Alert / Box
+  - scope: component
+    topic: usage
+    when: Information or an error concerns a single form field
+    rule: Do not use Alert / Text
+    instead: Helper text or error text of the Input field
+  - scope: component
+    topic: usage
+    when: The hint needs an action (button, link or dismiss)
+    rule: Do not use Alert / Text; it is display only
+    instead: Alert / Box
+  - scope: value:type=error
+    topic: meaning
+    rule: Something failed or is blocked; the user has to act
+  - scope: value:type=warning
+    topic: meaning
+    rule: The user can continue, but with a risk or consequences
+  - scope: value:type=success
+    topic: meaning
+    rule: A process has been completed
+  - scope: value:type=info
+    topic: meaning
+    rule: Neutral hint without pressure to act
+  - scope: part:description
+    topic: content
+    rule: Max. 1 sentence, about 120 characters
+  - scope: part:description
+    topic: content
+    rule: No links in the description
+  - scope: part:description
+    topic: layout
+    rule: When the text wraps, the second line aligns with the text, not with the icon
+  - scope: component
+    topic: layout
+    rule: As wide as its content, max. the width of the surrounding component, left-aligned
+  - scope: component
+    topic: a11y
+    rule: Always announced by screen readers – on load when present from the start, otherwise as soon as it appears
+  - scope: component
+    topic: a11y
+    when: Type is Error or Warning
+    rule: Use role="alert"
+  - scope: component
+    topic: a11y
+    when: Type is Success or Info
+    rule: Use role="status"
+
+relations:
+  - type: alternative
+    target: Alert / Box
+    note: Message that stands on its own in the content, or needs an action
+  - type: alternative
+    target: Input field
+    note: Helper or error text for a single field
+
+examples: []
+
+figma_gaps:
+  - scope: part:description
+    kind: missing_property
+    figma: Description is fixed text, not a text property
+    code: description as prop
+    todo: Create text property "Description" on the text layer

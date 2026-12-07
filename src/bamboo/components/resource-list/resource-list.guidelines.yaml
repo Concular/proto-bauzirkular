@@ -1,0 +1,254 @@
+# derived: generated from Figma – do not edit by hand
+name: Resource list
+status: beta
+role: [data, navigation]
+platform: hybrid
+basis: "custom list, virtualized with @tanstack/react-virtual"
+figma_node: "6625:1163"
+summary: Shows a long list of objects (e.g. components, buildings, projects) as compact rows with title and subtitle; each row opens the object.
+
+derived:
+  description: ""
+  properties:
+    - name: content
+      type: slot
+    - name: Show header
+      type: boolean
+      default: true
+    # Properties of the internal part "Resource list / Item"
+    - name: Title
+      type: text
+      default: "{headline}"
+    - name: Subtitle
+      type: text
+      default: "{subline}"
+    - name: Show leading image
+      type: boolean
+      default: true
+    - name: State
+      type: variant
+      values: [Default, Disabled]
+      default: Default
+    # Properties of the internal part "Ressource list / Swipe actions / Swipe button"
+    - name: Type
+      type: variant
+      values: [Default, Danger]
+      default: Danger
+    - name: Show Icon
+      type: boolean
+      default: true
+    - name: Icon
+      type: instance_swap
+  interaction_states: [hover, focus]
+  parts:
+    - name: header
+      controlled_by: "Show header"
+    - name: item
+    - name: leading_image
+      controlled_by: "Show leading image"
+    - name: title
+    - name: subtitle
+    - name: swipe_actions
+      controlled_by: "Ressource list / Swipe actions"
+    - name: swipe_button
+      controlled_by: "Ressource list / Swipe actions / Swipe button"
+    - name: swipe_button_icon
+      controlled_by: "Show Icon"
+  slots:
+    - name: content
+    - name: header_actions
+    - name: item_trailing
+    - name: swipe_actions
+  uses: [Button, Card/Media]
+  placeholders: ["{number}", "{entity}", "{headline}", "{subline}", "{meta}"]
+  tokens:
+    "part:header": [bg/surface, line/default, line/strong, fg/default]
+    "state=default": [bg/surface, line/default, bg/neutral, fg/default, fg/subtle, fg/subtlest]
+    "state=focus": [bg/surface, line/brand, bg/neutral, fg/default, fg/subtle]
+    "state=disabled": [bg/surface, line/default, bg/neutral, fg/disabled]
+    "type=default": [bg/brand-subtle, fg/brand]
+    "type=danger": [bg/danger, fg/inverse]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Each item represents exactly one object (data role) and opens that object (navigation role); there are no items that only display data
+  - scope: component
+    topic: usage
+    when: The user needs to find and open one object out of a list of objects of the same type
+    rule: Use Resource list
+  - scope: component
+    topic: usage
+    when: Screen is desktop and the user needs to compare several attributes across many records
+    rule: Do not use Resource list
+    instead: Table
+  - scope: component
+    topic: usage
+    when: Screen is mobile (phone or tablet) and the same records would be a Table on desktop
+    rule: Use Resource list instead of Table, one item per record
+    why: Table is desktop only
+  - scope: component
+    topic: behavior
+    rule: A click or tap anywhere on the item opens the object's detail page; the item is a single click target
+  - scope: component
+    topic: behavior
+    rule: Each item is one link in the tab order; Enter opens it; no arrow-key navigation between items
+  - scope: component
+    topic: a11y
+    when: An item has keyboard focus
+    rule: Show the Focus state (line/brand ring) on the whole item, only on focus-visible
+  - scope: component
+    topic: data
+    rule: Long lists use endless scroll in one scroll area, virtualized; no pagination
+  - scope: component
+    topic: data
+    when: Data is loading for the first time
+    rule: Show skeleton items at the final item height in place of the items
+  - scope: component
+    topic: data
+    when: More items are loading at the end of the list
+    rule: Show a Spinner below the last item; loaded items stay visible
+  - scope: component
+    topic: data
+    when: The list has no items
+    rule: Show an Empty state in the list area instead of the items
+  - scope: part:header
+    topic: state
+    when: Layout is Mittel or Breit with mouse (desktop)
+    rule: Show the header with the count "{number} {entity}" and the list actions, e.g. for small lists inside a Card on an overview page
+  - scope: part:header
+    topic: state
+    when: Screen is mobile (Layout Schmal or pointer touch)
+    rule: Hide the header (Show header = false); the item count goes into the subtitle of Header / Mobile, grouping, filtering and sorting into the List toolbar
+    instead: "Header / Mobile (count) and List toolbar (grouping, filtering, sorting)"
+  - scope: part:header
+    topic: layout
+    rule: Fixed height header-height/md (48), no vertical padding, border bottom inside the height (see src/foundations/header/header.guidelines.yaml)
+  - scope: slot:header_actions
+    topic: composition
+    rule: Holds list actions such as sorting, as Button type Tertiary size S
+  - scope: part:leading_image
+    topic: state
+    when: The object type has photos (e.g. components, buildings)
+    rule: Show the leading image on every item of the list; show the placeholder icon when an object has no photo
+  - scope: part:leading_image
+    topic: state
+    when: The object type has no photos
+    rule: Hide the leading image on every item of the list (Show leading image = false)
+  - scope: part:item
+    topic: layout
+    rule: All items of a list have the same height, with and without subtitle
+  - scope: part:title
+    topic: content
+    rule: Single line; truncate with "…" when too long
+  - scope: part:subtitle
+    topic: content
+    rule: Single line; truncate with "…" when too long; without a subtitle the line stays empty, so the item keeps its height
+  - scope: slot:item_trailing
+    topic: composition
+    rule: Content before the icon is free (e.g. "{meta}" as a date, a number with unit or a status)
+  - scope: slot:item_trailing
+    topic: composition
+    rule: The rightmost element is always an icon that shows what a click does; chevron-right means the item opens the object's detail page
+  - scope: slot:item_trailing
+    topic: meaning
+    rule: The rightmost icon is always fg/subtlest; fg/disabled when the item is disabled
+  - scope: value:state=disabled
+    topic: meaning
+    when: The user may see the object but has no access to open it
+    rule: Use State Disabled and show the reason as a Tooltip or in the subtitle
+  - scope: part:swipe_actions
+    topic: usage
+    when: Pointer is touch and the object has quick actions (e.g. Bearbeiten, Duplizieren, Löschen)
+    rule: Swiping an item to the left reveals swipe_actions at its right edge; the item slides left and the actions slide in alongside it
+  - scope: part:swipe_actions
+    topic: usage
+    when: Pointer is mouse or the user works with the keyboard
+    rule: No swipe actions; the same actions live on the object's detail page
+  - scope: slot:swipe_actions
+    topic: composition
+    rule: 1 to 3 swipe buttons; a Type=Danger button is always the rightmost
+  - scope: part:swipe_actions
+    topic: behavior
+    rule: Swiping back, tapping the item, tapping outside or scrolling the list closes the swipe actions; only one item is open at a time
+  - scope: part:swipe_actions
+    topic: state
+    when: The item is disabled
+    rule: The item cannot be swiped
+  - scope: value:type=danger
+    topic: meaning
+    rule: A destructive action, e.g. Löschen
+  - scope: value:type=default
+    topic: meaning
+    rule: Any other quick action, e.g. Bearbeiten or Duplizieren
+  - scope: value:type=danger
+    topic: behavior
+    when: The user taps the danger button
+    rule: A Status modal asks before the action runs; on cancel the item closes again
+  - scope: value:type=danger
+    topic: behavior
+    when: The user swipes the item fully to the left (beyond the open swipe actions)
+    rule: The danger action runs directly, without asking
+  - scope: part:swipe_button
+    topic: content
+    rule: Always a short label; the icon is optional (Show Icon)
+  - scope: part:swipe_button
+    topic: layout
+    rule: As high as the item, as wide as its content
+
+relations:
+  - type: alternative
+    target: Table
+    note: Desktop, for comparing several attributes of many records; on mobile the Resource list replaces it
+  - type: alternative
+    target: Card
+    note: The Card guideline points to the Resource list for long, compact lists of objects
+  - type: pattern
+    target: List toolbar
+    note: Only grouping, filtering and sorting, above the list on mobile where the header is hidden
+  - type: pattern
+    target: Header / Mobile
+    note: Shows the item count in its subtitle on mobile list pages
+  - type: used_in
+    target: Card
+    note: Small lists with header on an overview page (desktop)
+  - type: uses
+    target: Button
+    note: Sort action in header_actions
+  - type: uses
+    target: Empty state
+    note: List without items
+  - type: uses
+    target: Spinner
+    note: Loading more items at the end of the list
+  - type: uses
+    target: Tooltip
+    note: Reason for a disabled item
+  - type: uses
+    target: Status modal
+    note: Asks before the danger swipe action runs after a tap
+
+figma_gaps:
+  - scope: part:item
+    kind: other
+    figma: Title and subtitle wrap (auto height, no truncation), so items can get taller
+    code: Title and subtitle stay on one line with "…"; every item has the same height
+    todo: Set title and subtitle of "Resource list / Item" to truncate after 1 line
+  - scope: value:state=loading
+    kind: missing_state
+    figma: Item has no loading state
+    code: Skeleton items at the final item height while the first data loads
+    todo: Add variant State=Loading (skeleton for image, title and subtitle) to "Resource list / Item"
+  - scope: component
+    kind: missing_part
+    figma: No Spinner below the last item
+    code: Spinner below the last item while more items load
+    todo: Add a boolean "Show loading more" with a Spinner part below the content slot
+
+open_questions:
+  - The chevron-down in "Resource list / Header" is bound to color/icon/default from an older collection – should it use fg/default?
+  - The Card guideline points to the Resource list for lists "without images", but the Resource list item has a leading image – should that Card rule change?
+  - Is "{number} {entity}" in the header singular or plural depending on the count (e.g. "1 Bauteil", "12 Bauteile")?
+  - Can items be selected (e.g. Checkbox for bulk actions), or does the Resource list only open objects?
+  - The swipe parts are named "Ressource list / Swipe actions" in Figma (double s) – rename them to "Resource list / …"?
+  - Swipe actions are touch only – how do screen reader users on touch reach them (e.g. VoiceOver actions)?

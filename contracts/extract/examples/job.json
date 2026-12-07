@@ -1,0 +1,29 @@
+{
+  "contract_version": "1.0",
+  "job_id": "run-2026-11-30-1204.doc-tuerliste",
+  "attempt": 1,
+  "document": {
+    "id": "doc-tuerliste",
+    "name": "Türliste_Bestand.xlsx",
+    "media_type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    "size_bytes": 245760,
+    "sha256": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
+    "location": { "kind": "s3", "bucket": "example-bucket", "key": "documents/doc-tuerliste/original" }
+  },
+  "context": {
+    "language": "de",
+    "building": { "id": "71399711-29ba-47bd-b72f-f817fd181251", "name": "TUM Haus" },
+    "audit": { "id": "9d07cfe1-0a7d-4afa-a92a-77e9c0f0d211", "name": "Audit Stufe 0" },
+    "property_set": {
+      "id": "063b776d-9d0c-42e1-ac69-b3784828037b",
+      "name": "Potentialanalyse",
+      "properties": [
+        { "slug": "breite", "label": "Breite", "type": "number", "unit": "mm" },
+        { "slug": "demontagefaehigkeit_nach_dgnb", "label": "Demontagefähigkeit nach DGNB", "type": "option", "options": ["verbessert"] }
+      ]
+    }
+  },
+  "resume_token": null,
+  "result_location": { "kind": "s3", "bucket": "example-bucket", "key": "results/run-2026-11-30-1204.doc-tuerliste.json" },
+  "deadline": "2026-11-30T12:19:00Z"
+}

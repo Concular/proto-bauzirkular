@@ -1,0 +1,129 @@
+# derived: generated from Figma – do not edit by hand
+name: Input field
+status: stable
+role: [input]
+platform: hybrid
+basis: "@headlessui/react Input (with Field, Label, Description)"
+figma_node: "6613:99"
+summary: Free entry of a text or number value with label, optional unit and helper or error text.
+
+derived:
+  description: ""
+  properties:
+    - name: State
+      type: variant
+      values: [Default, Hover, Focus, Error, Disabled]
+      default: Default
+    - name: Value
+      type: text
+      default: "{value}"
+    - name: Postfix
+      type: text
+      default: "{postfix}"
+    - name: Show label
+      type: boolean
+      default: true
+    - name: Show helper text
+      type: boolean
+      default: true
+    - name: Show icon left
+      type: boolean
+      default: false
+    - name: Show icon right
+      type: boolean
+      default: true
+    - name: Show postfix
+      type: boolean
+      default: false
+    - name: Icon left
+      type: instance_swap
+    - name: Icon right
+      type: instance_swap
+  interaction_states: [hover, focus, disabled]
+  parts:
+    - name: label
+      controlled_by: "Show label"
+    - name: value
+    - name: icon_left
+      controlled_by: "Show icon left"
+    - name: postfix
+      controlled_by: "Show postfix"
+    - name: icon_right
+      controlled_by: "Show icon right"
+    - name: helper_text
+      controlled_by: "Show helper text"
+  slots: []
+  uses: []
+  placeholders: ["{Label}", "{value}", "{postfix}", "{Helper text}"]
+  tokens:
+    "state=default": [bg/surface, line/strong, fg/default, fg/subtle]
+    "state=focus": [line/brand]
+    "state=error": [line/danger, fg/danger]
+    "state=disabled": [bg/neutral, line/default, fg/disabled]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use for free entry of text or numbers
+  - scope: component
+    topic: usage
+    when: The value is chosen from a predefined list
+    rule: Do not use Input field
+    instead: Dropdown
+  - scope: part:icon_right
+    topic: state
+    rule: Hidden by default; no chevron in the input field
+    why: A chevron signals a selection list (Dropdown)
+  - scope: part:postfix
+    topic: content
+    when: The field contains a numeric value with a unit
+    rule: Show the unit as postfix (e.g. kg, m², kg CO₂e); not editable
+  - scope: part:postfix
+    topic: state
+    rule: Show only for numeric fields
+  - scope: value:state=error
+    topic: state
+    rule: The error message replaces the helper text in the same place and is always shown, even if Show helper text is off
+  - scope: part:label
+    topic: state
+    rule: Label is required; hide it only in table cells and filter bars
+  - scope: part:label
+    topic: a11y
+    when: The label is hidden
+    rule: Set the label text as aria-label
+  - scope: part:value
+    topic: state
+    when: The field is empty
+    rule: Show a placeholder in fg/subtle (e.g. "e.g. 120"); the placeholder never replaces the label
+  - scope: component
+    topic: layout
+    rule: Full width of the container; the form layout controls the width, not the component
+
+relations:
+  - type: alternative
+    target: Dropdown
+    note: For selection from a list
+
+examples: []
+
+figma_gaps:
+  - scope: part:icon_right
+    kind: default_differs
+    figma: Show icon right is on by default (chevron-down)
+    code: No icon on the right by default
+    todo: Set the default of "Show icon right" to false
+  - scope: part:value
+    kind: missing_state
+    figma: No placeholder or empty state
+    code: Empty field shows a placeholder in fg/subtle
+    todo: Add a variant or boolean for the empty state with placeholder text
+  - scope: component
+    kind: other
+    figma: No Dropdown component
+    code: Selection from a list via a separate Dropdown component
+    todo: Create a Dropdown component in Figma
+
+open_questions:
+  - What is icon_left used for? Possibly later to mark AI suggestions – not decided yet.
+  - Are there sizes (e.g. S for table cells), or only one height?
+  - How are required fields marked (asterisk, "optional" on optional ones)?

@@ -1,0 +1,116 @@
+# derived: generated from Figma – do not edit by hand
+name: Header / Desktop
+status: stable
+role: [layout]
+platform: desktop
+basis: custom
+figma_node: "1071:27793"
+summary: Page header of a desktop screen with the page title and the actions that apply to the whole page.
+
+derived:
+  description: ""
+  properties:
+    - name: Menu collapsed
+      type: variant
+      values: ["True", "False"]
+      default: "True"
+    - name: Title
+      type: text
+      default: "{title}"
+    - name: Show secondary action
+      type: boolean
+      default: true
+    - name: Show primary action
+      type: boolean
+      default: true
+    - name: Show context menu
+      type: boolean
+      default: true
+  interaction_states: []
+  parts:
+    - name: menu_button
+      controlled_by: "Menu collapsed=False"
+    - name: logo
+      controlled_by: "Menu collapsed=False"
+    - name: title
+    - name: secondary_action
+      controlled_by: "Show secondary action"
+    - name: primary_action
+      controlled_by: "Show primary action"
+    - name: context_menu
+      controlled_by: "Show context menu"
+  slots:
+    - name: content
+  uses: [Button, Icon button / Solid, Divider / Vertical]
+  placeholders: ["{title}", "{secondary_action}", "{primary_action}"]
+  tokens:
+    component: [bg/surface, line/default, fg/default]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use as the header at the top of a desktop screen, holding the page title and page-wide actions
+  - scope: component
+    topic: composition
+    rule: Max. 1 Header per screen
+  - scope: component
+    topic: usage
+    when: A section inside the page needs a title
+    rule: Do not use Header / Desktop
+    instead: A section heading (text style heading/section)
+  - scope: component
+    topic: usage
+    when: Screen is mobile (phone or tablet)
+    rule: Do not use Header / Desktop
+    instead: Header / Mobile
+  - scope: value:menu_collapsed=true
+    topic: meaning
+    rule: The navigation is open on the left and shows the logo; the header shows the title only
+  - scope: value:menu_collapsed=false
+    topic: meaning
+    rule: The navigation is closed; the header shows menu_button and logo before the title
+  - scope: part:menu_button
+    topic: behavior
+    rule: Opens the navigation on the left and pushes the page content to the right (no overlay); the header then switches to Menu collapsed=True
+  - scope: part:title
+    topic: content
+    rule: The page name as in the navigation, e.g. the project name
+  - scope: part:title
+    topic: content
+    rule: Single line; truncate with "…" when too long
+  - scope: slot:content
+    topic: composition
+    rule: Holds one status or configuration element for the page, e.g. a percentage indicator or a dropdown to switch a mode
+  - scope: part:primary_action
+    topic: composition
+    rule: Max. 1 primary action, as Button Primary
+  - scope: part:secondary_action
+    topic: composition
+    rule: Max. 1 secondary action, as Button Tertiary
+  - scope: part:context_menu
+    topic: composition
+    rule: All further page-wide actions go into the context menu, not into additional buttons
+  - scope: component
+    topic: layout
+    rule: "Order from left to right: secondary_action, primary_action, context_menu"
+
+relations:
+  - type: alternative
+    target: Header / Mobile
+    note: Counterpart for mobile screens (phone and tablet), built as its own component
+  - type: uses
+    target: Button
+    note: Secondary action as Tertiary, primary action as Primary, size M
+  - type: uses
+    target: Icon button / Solid
+    note: Menu button and context menu, size M
+
+figma_gaps:
+  - scope: prop:menu_collapsed
+    kind: other
+    figma: Variant property "Menu collapsed" – the name describes the opposite of what the variants show
+    code: Boolean prop "navigationOpen" (True = title only, False = menu button, logo and title)
+    todo: Rename the variant property to "Navigation open", keeping True = title only and False = menu button, logo and title
+
+open_questions:
+  - The context menu needs a Menu component to open, which is missing from the design system.

@@ -1,0 +1,82 @@
+# derived: generated from Figma – do not edit by hand
+name: Button group
+status: stable
+role: [action]
+platform: hybrid
+basis: custom
+figma_node: "6652:3825"
+summary: Joins 2–4 related actions of equal weight into one unit, e.g. back and next, zoom in and out, or export with an arrow for more formats.
+
+derived:
+  description: ""
+  properties:
+    - name: Slot
+      type: slot
+  interaction_states: []
+  parts:
+    - name: button
+      controlled_by: "Button group / Button"
+    - name: icon_button
+      controlled_by: "Button group / Icon button / Outline"
+  slots:
+    - name: items
+  uses: [Button, Icon button / Outline]
+  placeholders: []
+  tokens:
+    component: [line/strong, fg/default]
+
+rules:
+  - scope: component
+    topic: usage
+    when: 2–4 related actions of equal weight belong together (e.g. back and next, zoom in and out, export plus an arrow for more formats)
+    rule: Use Button group
+  - scope: component
+    topic: usage
+    when: A choice that stays selected
+    rule: Do not use Button group
+    instead: Segmented control
+  - scope: component
+    topic: usage
+    when: Independent actions
+    rule: Do not use Button group
+    instead: Separate buttons with a gap
+  - scope: component
+    topic: usage
+    when: More than 4 actions
+    rule: Do not use Button group
+    instead: Menu
+  - scope: slot:items
+    topic: composition
+    rule: 2–4 items; only Button and Icon button / Outline with Type=Tertiary, all of the same Size (S, M or L)
+  - scope: slot:items
+    topic: composition
+    rule: Buttons with text and icon buttons may be mixed
+  - scope: part:icon_button
+    topic: a11y
+    rule: Every icon button keeps its accessible name (label)
+  - scope: component
+    topic: a11y
+    rule: The group has role="group" and an accessible name that says what the actions belong to, e.g. "Seiten"
+  - scope: component
+    topic: state
+    when: An action is not possible at the moment (e.g. "Zurück" on the first page)
+    rule: Disable that button; the group stays complete
+  - scope: component
+    topic: layout
+    rule: Never wraps, also in Layout Schmal; plan the group so that it fits (max. 4 short items)
+
+relations:
+  - type: uses
+    target: Button
+    note: Type=Tertiary
+  - type: uses
+    target: Icon button / Outline
+    note: Type=Tertiary
+  - type: alternative
+    target: Segmented control
+    note: A choice that stays selected
+  - type: alternative
+    target: Menu
+    note: More than 4 actions
+
+examples: []

@@ -1,0 +1,143 @@
+# derived: generated from Figma – do not edit by hand
+name: Segmented control
+status: stable
+role: [action]
+platform: hybrid
+basis: "@headlessui/react RadioGroup (with Radio)"
+figma_node: "6648:3021"
+summary: Switches how another component shows its content – a view (list, map, table) or a filter – from 2–5 options shown side by side; not a form field.
+
+derived:
+  description: "Wählt einen Wert oder eine Ansicht aus 2–5 Optionen. Ab 6 Optionen Select verwenden; Inhaltsbereiche umschalten = Tabs.\n\n• Keine Varianten: Größe kommt von den Segmenten (Size am Segment).\n• Segmente im Slot „Items“ hinzufügen, entfernen, umsortieren.\n• Breite: Hug (Standard). Volle Breite: Instanz Fill → „Items“ Fill → jedes Segment Fill.\n• Code: role=\"radiogroup\", Segmente role=\"radio\"; Selected ergibt sich aus value."
+  properties:
+    - name: Items
+      type: slot
+    - name: Segment / Size
+      type: variant
+      values: [S, M]
+      default: S
+    - name: Segment / Selected
+      type: variant
+      values: ["false", "true"]
+      default: "false"
+    - name: Segment / State
+      type: variant
+      values: [Default, Disabled]
+      default: Default
+    - name: Segment / Label
+      type: text
+      default: "Liste"
+    - name: Segment / Show label
+      type: boolean
+      default: true
+    - name: Segment / Show icon
+      type: boolean
+      default: true
+    - name: Segment / Select icon
+      type: instance_swap
+  interaction_states: [hover, focus]
+  parts:
+    - name: segment
+      controlled_by: "Segmented control / Segment"
+    - name: segment_icon
+      controlled_by: "Show icon"
+    - name: segment_label
+      controlled_by: "Show label"
+  slots:
+    - name: items
+  uses: [Segmented control / Segment]
+  placeholders: []
+  tokens:
+    component: [bg/neutral]
+    "segment_selected=false": [fg/subtle]
+    "segment_selected=true": [overlay/selected, fg/brand]
+    "segment_state=disabled": [fg/disabled]
+    "segment_size=s": [control-height/sm, control-padding-x/sm, control-gap/sm, control/button-sm]
+    "segment_size=m": [control-height/md, control-padding-x/md, control-gap/md, control/button-md]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Switching how another component shows its content – a view (e.g. list, map, table) or a filter – outside a form
+    rule: Use Segmented control
+  - scope: component
+    topic: usage
+    when: Choosing a value of a form field
+    rule: Do not use Segmented control
+    instead: Segmented selection
+  - scope: component
+    topic: usage
+    when: Switching the complete content of a container
+    rule: Do not use Segmented control
+    instead: Tabs
+  - scope: component
+    topic: usage
+    when: 6 or more options
+    rule: Do not use Segmented control
+    instead: "Select (TODO: Select missing from the design system)"
+  - scope: slot:items
+    topic: composition
+    rule: Only Segmented control / Segment; min. 2, max. 5
+  - scope: component
+    topic: state
+    rule: Exactly one segment is selected
+  - scope: component
+    topic: behavior
+    rule: The selection applies immediately to the controlled component; it is not remembered – on the next visit the default option is selected again
+  - scope: component
+    topic: a11y
+    rule: Link the controlled component with aria-controls
+  - scope: prop:segment_size
+    topic: usage
+    rule: All segments of one control have the same Size
+  - scope: value:segment_size=m
+    topic: usage
+    rule: Default; in page and section headers next to buttons of Size M
+  - scope: value:segment_size=s
+    topic: usage
+    rule: In dense toolbars and in card or panel headers
+  - scope: part:segment_label
+    topic: state
+    when: The control sits in a toolbar and every option has a commonly understood icon (e.g. list, map, table)
+    rule: Hide the label on all segments (icon-only); the label becomes the tooltip and aria-label
+  - scope: part:segment_label
+    topic: state
+    when: Anywhere else
+    rule: Show the label
+  - scope: part:segment_icon
+    topic: composition
+    rule: Show icon and Show label are never both off
+  - scope: value:segment_state=disabled
+    topic: state
+    when: The view or filter is not possible for the current data (e.g. map without geodata)
+    rule: Disable the segment and show the reason as a tooltip
+  - scope: component
+    topic: layout
+    rule: As wide as its content (hug) by default
+  - scope: component
+    topic: layout
+    when: In a narrow panel or in Layout Schmal
+    rule: Full width with equally wide segments; labels are truncated with "…"
+
+relations:
+  - type: alternative
+    target: Segmented selection
+    note: Value of a form field, saved with the form
+  - type: alternative
+    target: Tabs
+    note: Switches the complete content of a container
+  - type: alternative
+    target: Select
+    note: "6 or more options (TODO: missing from the design system)"
+  - type: uses
+    target: Tooltip
+    note: Labels of icon-only segments and reasons of disabled segments
+
+examples: []
+
+figma_gaps:
+  - scope: component
+    kind: other
+    figma: Description says the control picks "einen Wert oder eine Ansicht", without limiting it to outside forms
+    code: Only switches a view or filter of another component; form values use Segmented selection
+    todo: Add to the Segmented control description that form values use Segmented selection

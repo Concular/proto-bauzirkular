@@ -1,0 +1,109 @@
+# derived: generated from Figma – do not edit by hand
+name: Empty state
+status: stable
+role: [feedback]
+platform: hybrid
+basis: custom
+figma_node: "4813:122"
+summary: Shows that an area has no content or no results yet and what the user can do next.
+
+derived:
+  description: ""
+  properties:
+    - name: Status
+      type: instance_swap
+      default: "Empty states / Status / Content=No report visual"
+  interaction_states: []
+  parts:
+    - name: illustration
+    - name: description
+    - name: secondary_action
+    - name: primary_action
+  slots: []
+  uses: [Alert / Text, Button]
+  placeholders: []
+  tokens:
+    "part:illustration": [fg/subtlest]
+
+rules:
+  - scope: component
+    topic: usage
+    when: An area (table, list, chart, report) has no content or no results to show
+    rule: Use Empty state in place of the empty content
+  - scope: component
+    topic: usage
+    when: Content cannot be shown because of a technical error
+    rule: Use Empty state with a description of type Error; the area would otherwise stay empty
+    instead: Not Alert / Box
+  - scope: component
+    topic: composition
+    rule: No headline – the component consists of illustration, description and up to two actions only
+  - scope: part:illustration
+    topic: content
+    rule: Any icon from `src/icons` may be used; the cases in "Empty states / Status" are recommendations, not a fixed list
+  - scope: part:description
+    topic: composition
+    rule: Always an Alert / Text
+  - scope: part:description
+    topic: meaning
+    when: Nothing has been created yet, or a search or filter has no results
+    rule: Use Alert / Text type Info
+  - scope: part:description
+    topic: meaning
+    when: A technical error prevents showing the content
+    rule: Use Alert / Text type Error
+  - scope: part:primary_action
+    topic: meaning
+    rule: The next sensible step, e.g. "Datei hochladen" or "Produkt anlegen"
+  - scope: part:secondary_action
+    topic: meaning
+    rule: An alternative to the primary step, e.g. "Filter zurücksetzen" or "Vorlage verwenden"
+  - scope: component
+    topic: state
+    rule: Actions are optional – show 0, 1 or 2 buttons depending on the case
+  - scope: component
+    topic: layout
+    rule: Replaces the empty content and is centered horizontally and vertically in that area
+
+relations:
+  - type: uses
+    target: Alert / Text
+    note: The description, Info or Error
+  - type: uses
+    target: Button
+    note: Secondary and Primary, size M
+  - type: alternative
+    target: Alert / Box
+    note: Message about content that is shown, not a replacement for missing content
+
+examples:
+  - figma_node: "4812:517"
+    note: No files – files-off, "Es wurden noch keine Dateien hochgeladen."
+  - figma_node: "4812:520"
+    note: Organisation – user-off, "Es wurde noch keine Organisation erstellt."
+  - figma_node: "4812:544"
+    note: Generic Issue – database-off, "Auf Grund eines technischen Fehlers können keine Inhalte angezeigt werden."
+  - figma_node: "4812:550"
+    note: No search results – search-off, "Es konnten keine Suchergebnisse gefunden werden."
+  - figma_node: "4812:553"
+    note: No filter results – filter-off, "Es konnten keine Filterergebnisse gefunden werden."
+  - figma_node: "4812:556"
+    note: No report visual – chart-bar-off
+  - figma_node: "4813:374"
+    note: No Product – custom icon Product-off, "Es wurden noch keine Produkte angelegt."
+
+figma_gaps:
+  - scope: prop:status
+    kind: other
+    figma: Instance swap "Status" is not connected to any layer; icon and text are fixed in the component
+    code: Illustration icon and description as free props
+    todo: Connect "Status" to the illustration and text, or replace it with an icon instance swap plus a text property "Description"
+  - scope: component
+    kind: missing_property
+    figma: Both buttons are always visible
+    code: Each action is optional
+    todo: Add boolean properties "Show primary action" and "Show secondary action"
+
+open_questions:
+  - "\"Content=Content7\" duplicates \"Generic Issue\" – remove it?"
+  - The case "No Product" uses the custom icon Product-off – it needs to be added as SVG to `src/icons/svg/`.

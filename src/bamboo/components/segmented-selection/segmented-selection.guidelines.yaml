@@ -1,0 +1,156 @@
+# derived: generated from Figma – do not edit by hand
+name: Segmented selection
+status: stable
+role: [input]
+platform: hybrid
+basis: "@headlessui/react RadioGroup (with Radio, Label, Description)"
+figma_node: "32:209"
+summary: Lets the user pick one value of a form field from 2–4 short options shown side by side as segments, e.g. the reference unit of a calculation.
+
+derived:
+  description: ""
+  properties:
+    - name: Show label
+      type: boolean
+      default: true
+    - name: Show helper text
+      type: boolean
+      default: true
+    - name: content
+      type: slot
+    - name: Item / State
+      type: variant
+      values: [Default, Active]
+      default: Default
+    - name: Item / Show Icon
+      type: boolean
+      default: true
+    - name: Item / Icon
+      type: instance_swap
+  interaction_states: [hover]
+  parts:
+    - name: label
+      controlled_by: "Show label"
+    - name: helper_text
+      controlled_by: "Show helper text"
+    - name: item
+      controlled_by: "Segmented selection / Item"
+    - name: item_icon
+      controlled_by: "Show Icon"
+  slots:
+    - name: content
+  uses: [Segmented selection / Item]
+  placeholders: []
+  tokens:
+    "part:label": [fg/default, control/label]
+    "part:helper_text": [fg/subtle, body/sm]
+    "item_state=default": [line/default, fg/subtle]
+    "item_state=active": [bg/brand, line/default, fg/inverse]
+
+rules:
+  - scope: component
+    topic: usage
+    when: The user picks one value of a form field from 2–4 short options (1–2 words, optionally with an icon) that fit side by side and need no description
+    rule: Use Segmented selection
+  - scope: component
+    topic: usage
+    when: Options need a description, have longer labels or there are 5 options
+    rule: Do not use Segmented selection
+    instead: Radio group
+  - scope: component
+    topic: usage
+    when: The form field has exactly two opposite values (e.g. "An"/"Aus", "Ja"/"Nein", "Neubau"/"Bestand")
+    rule: Do not use Segmented selection
+    instead: Toggle selection
+  - scope: component
+    topic: usage
+    when: Switching how the content of an area is shown, e.g. table or chart, without changing a value
+    rule: Do not use Segmented selection
+    instead: Segmented control
+  - scope: component
+    topic: usage
+    when: Switching the complete content of a container
+    rule: Do not use Segmented selection
+    instead: Tabs
+  - scope: slot:content
+    topic: composition
+    rule: Only Segmented selection / Item; min. 2, max. 4
+  - scope: part:item
+    topic: content
+    rule: 1–2 words per label
+  - scope: part:item_icon
+    topic: composition
+    rule: Either every item has an icon or none; never an icon without a label
+  - scope: component
+    topic: layout
+    when: Inside a single-column form where every field takes the full column width
+    rule: Full width of the column; all items equally wide
+  - scope: component
+    topic: layout
+    when: Anywhere else
+    rule: As wide as its content; each item as wide as its label
+  - scope: component
+    topic: state
+    rule: Exactly one item is always selected (State=Active) – the saved value or, without one, the recommended or most common option; never no selection
+  - scope: component
+    topic: state
+    rule: No error state – a value is always selected
+  - scope: component
+    topic: state
+    when: An option is not possible in the current context
+    rule: Leave the option out; single items are never disabled
+  - scope: component
+    topic: state
+    when: The user has no write permission
+    rule: Disable the whole selection
+  - scope: component
+    topic: behavior
+    when: Inside a form
+    rule: The selection is saved with the form's save button
+  - scope: component
+    topic: behavior
+    when: Standalone setting outside a form
+    rule: The selection is saved immediately on change
+  - scope: part:label
+    topic: state
+    when: A visible heading directly above asks the same question
+    rule: Hide the label; the selection takes the heading's text as its accessible name
+  - scope: part:label
+    topic: state
+    when: No heading directly above asks the question
+    rule: Show the label
+  - scope: part:helper_text
+    topic: state
+    when: The choice has a consequence that the options do not make clear
+    rule: Show helper_text
+  - scope: part:helper_text
+    topic: content
+    rule: Max. 1 sentence
+
+relations:
+  - type: alternative
+    target: Radio group
+    note: Options with descriptions, longer labels or 5 options
+  - type: alternative
+    target: Toggle selection
+    note: Exactly two opposite values
+  - type: alternative
+    target: Segmented control
+    note: Switches how another component shows its content, outside forms
+  - type: alternative
+    target: Tabs
+    note: Switches the complete content of a container
+
+examples: []
+
+figma_gaps:
+  - scope: part:item
+    kind: missing_property
+    figma: The item label "Placeholder" is not a text property
+    code: Each item has its own label
+    todo: Add a text property "Label" to Segmented selection / Item
+  - scope: component
+    kind: missing_state
+    figma: No disabled state
+    code: The whole selection can be disabled (no write permission)
+    todo: Add State=Disabled to Segmented selection / Item, or a Disabled property to Segmented selection

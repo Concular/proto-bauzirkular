@@ -1,0 +1,48 @@
+name: API drift
+
+# Regenerates the Concore SDK from the live spec and fails when it differs from what is
+# committed, so a prototype notices backend changes before they break it. Fix locally with
+# `npm run api:update`, review the diff, commit.
+#
+# Host: repository variable CONCORE_API_BASE_URL (Settings → Variables), else staging.
+# The OpenAPI document is public, so no secret is needed.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1' # Mondays 06:00 UTC
+
+permissions:
+  contents: read
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Regenerate the SDK from the live spec
+        env:
+          CONCORE_API_BASE_URL: ${{ vars.CONCORE_API_BASE_URL || 'https://concore.staging.concular.com' }}
+        run: npm run api:update
+      - name: Compare with the committed SDK
+        run: |
+          if git diff --quiet -- openapi src/server/concore/generated; then
+            echo "No drift: the committed SDK matches the live spec." >> "$GITHUB_STEP_SUMMARY"
+          else
+            {
+              echo "## The Concore API changed"
+              echo
+              echo "Run \`npm run api:update\` locally, check \`npm run check\`, and commit."
+              echo
+              echo '```'
+              git diff --stat -- openapi src/server/concore/generated
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            git diff --stat -- openapi src/server/concore/generated
+            exit 1
+          fi

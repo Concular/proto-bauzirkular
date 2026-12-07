@@ -1,0 +1,168 @@
+# derived: generated from Figma – do not edit by hand
+name: Card
+status: beta
+role: [display, action, layout]
+platform: hybrid
+basis: custom (article); selectable Cards with "@headlessui/react RadioGroup" (single) or "@headlessui/react Checkbox" (multiple)
+figma_node: "6577:529"
+summary: Groups the content of one object (e.g. project, building, material) in a container – with an optional image, a header, free content and actions – usually in a grid.
+
+derived:
+  description: "Inhaltscontainer: optionales Bild, Kopfzeile, frei befüllbarer Content-Slot, Aktionsleiste. Höhe immer Hug, Breite im Raster Fill (Min 280). Abstände über Dichte (inset, stack-gap), Höhen über Bedienung. Interactive=True nur für klickbare/auswählbare Cards – dann keine zusätzlichen Buttons ohne Stretched-Link-Muster. Keine Card im Content-Slot einer Card."
+  properties:
+    - name: Appearance
+      type: variant
+      values: [Outlined, Elevated]
+      default: Outlined
+    - name: Orientation
+      type: variant
+      values: [Vertical, Horizontal]
+      default: Vertical
+    - name: Interactive
+      type: variant
+      values: ["False", "True"]
+      default: "False"
+    - name: State
+      type: variant
+      values: [Default, Selected]
+      default: Default
+    - name: Show media
+      type: boolean
+      default: true
+    - name: Show header
+      type: boolean
+      default: true
+    - name: Show footer
+      type: boolean
+      default: true
+    - name: Header / Title
+      type: text
+    - name: Header / Subtitle
+      type: text
+    - name: Header / Show subtitle
+      type: boolean
+    - name: Header / Show leading
+      type: boolean
+    - name: Header / Leading
+      type: instance_swap
+    - name: Header / Show action
+      type: boolean
+    - name: Footer / Show secondary
+      type: boolean
+    - name: Content
+      type: slot
+  interaction_states: [hover, pressed, focus]
+  parts:
+    - name: media
+      controlled_by: "Show media"
+    - name: header
+      controlled_by: "Show header"
+    - name: leading
+      controlled_by: "Show leading"
+    - name: title
+    - name: subtitle
+      controlled_by: "Show subtitle"
+    - name: header_action
+      controlled_by: "Show action"
+    - name: footer
+      controlled_by: "Show footer"
+    - name: secondary_action
+      controlled_by: "Show secondary"
+    - name: primary_action
+  slots:
+    - name: content
+  uses: [Avatar, Icon button / Solid, Button]
+  placeholders: []
+  tokens:
+    "appearance=outlined": [bg/surface, line/default]
+    "appearance=elevated": [bg/raised]
+    "state=selected": [line/brand]
+    "part:title": [fg/default]
+    "part:subtitle": [fg/subtle]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Many comparable records with several attributes
+    rule: Do not use Card
+    instead: Table
+  - scope: component
+    topic: usage
+    when: A long, compact list of objects without images
+    rule: Do not use Card
+    instead: "Resource list (TODO: Resource list missing from the design system)"
+  - scope: component
+    topic: usage
+    when: A status or hint message
+    rule: Do not use Card
+    instead: Alert / Box
+  - scope: component
+    topic: usage
+    when: A single key figure without further content
+    rule: Do not use Card
+    instead: Key value
+  - scope: value:appearance=outlined
+    topic: usage
+    rule: Default on pages (bg/canvas)
+  - scope: value:appearance=elevated
+    topic: usage
+    rule: Only when the Card floats above other content or lies on a surface without contrast to bg/surface
+  - scope: value:orientation=vertical
+    topic: usage
+    rule: Use in a grid with several columns, and always when Layout is Schmal
+  - scope: value:orientation=horizontal
+    topic: usage
+    when: Layout is Mittel or Breit
+    rule: Use in single-column lists
+  - scope: prop:interactive
+    topic: usage
+    rule: Interactive=True only for Cards that are clickable or selectable as a whole
+  - scope: prop:interactive
+    topic: behavior
+    rule: What a click does is defined per screen – either opening the object (the whole Card is a link) or selecting the Card
+  - scope: value:state=selected
+    topic: behavior
+    rule: Selectable Cards support single selection (RadioGroup, exactly one Card of a group) and multiple selection (Checkbox); the screen decides which
+  - scope: slot:content
+    topic: composition
+    rule: Never a Card inside the content slot of a Card
+  - scope: part:footer
+    topic: composition
+    rule: Max. 2 Buttons, right-aligned; max. 1 Primary, placed rightmost
+  - scope: part:footer
+    topic: composition
+    when: Interactive=True
+    rule: No Buttons in the footer unless the Card uses the stretched-link pattern, so the Buttons stay separately clickable
+  - scope: part:header_action
+    topic: behavior
+    rule: Always the "more" icon; opens a Menu with actions on the object (e.g. edit, duplicate, delete)
+  - scope: part:title
+    topic: content
+    rule: Wraps to max. 2 lines, then truncates with an ellipsis
+  - scope: part:media
+    topic: state
+    when: At least one Card of a group has no image
+    rule: Hide media on all Cards of that group (Show media = false)
+  - scope: component
+    topic: layout
+    rule: Height always hugs the content; in a grid the width fills the column with a minimum of 280 px
+
+relations:
+  - type: alternative
+    target: Table
+    note: Many comparable records with several attributes
+  - type: alternative
+    target: Resource list
+    note: "Long, compact list without images (TODO: missing from the design system)"
+  - type: alternative
+    target: Alert / Box
+    note: Status or hint message
+  - type: alternative
+    target: Key value
+    note: Single key figure
+  - type: uses
+    target: Menu
+    note: Opened by header_action
+  - type: uses
+    target: Button
+    note: Footer actions

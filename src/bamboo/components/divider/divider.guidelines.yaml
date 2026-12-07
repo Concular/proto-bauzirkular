@@ -1,0 +1,89 @@
+# derived: generated from Figma – do not edit by hand
+name: Divider
+status: stable
+role: [layout]
+platform: hybrid
+basis: custom
+figma_node: "6537:21"
+summary: Visually separates related groups of content, optionally with a label.
+
+derived:
+  description: ""
+  properties:
+    - name: Type
+      type: variant
+      values: [Text, Title, Line]
+      default: Text
+    - name: Orientation
+      type: variant
+      values: [Vertical, Horizontal]
+      default: Horizontal
+  interaction_states: []
+  parts:
+    - name: line
+    - name: label
+    - name: title
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "type=text": [line/default, fg/default]
+    "type=title": [line/default, fg/default]
+    "type=line": [line/default]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use to separate related groups of content
+  - scope: component
+    topic: usage
+    when: Rows of a table or list need separating
+    rule: Do not use Divider – tables and lists bring their own lines
+  - scope: component
+    topic: usage
+    when: Spacing alone already separates the groups
+    rule: Do not use Divider
+    instead: Spacing token gap-layout-section-gap
+  - scope: value:type=text
+    topic: meaning
+    rule: A short separator between alternatives, e.g. "oder" between two sign-in options
+  - scope: value:type=title
+    topic: meaning
+    rule: Names a section inside a form or panel when groups follow each other without their own card and the line marks the boundary
+  - scope: value:type=title
+    topic: usage
+    when: A section of a page needs a title
+    rule: Do not use Divider Title
+    instead: A heading with text style heading/section, without a Divider
+  - scope: value:type=line
+    topic: meaning
+    rule: Plain separator without a label
+  - scope: value:orientation=vertical
+    topic: usage
+    rule: Only with Type=Line; separates groups in a horizontal row, e.g. in a toolbar or in Header / Desktop
+  - scope: part:label
+    topic: content
+    rule: 1–3 words on a single line; text only, no icon
+  - scope: part:title
+    topic: content
+    rule: 1–3 words on a single line; text only, no icon
+  - scope: component
+    topic: layout
+    rule: No outer margin of its own – the gap of the surrounding container sets the spacing
+
+relations:
+  - type: alternative
+    target: Heading (text style heading/section)
+    note: For sections of a page; Divider Title only inside forms and panels
+  - type: used_in
+    target: Header / Desktop
+    note: Type=Line, Orientation=Vertical between logo and title
+
+examples: []
+
+figma_gaps:
+  - scope: part:label
+    kind: missing_property
+    figma: The label ("Missing") and the title are fixed text, not text properties
+    code: Label as a string prop
+    todo: Add a text property "Label" to Type=Text and Type=Title

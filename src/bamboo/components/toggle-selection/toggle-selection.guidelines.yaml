@@ -1,0 +1,100 @@
+# derived: generated from Figma – do not edit by hand
+name: Toggle selection
+status: beta
+role: [input]
+platform: hybrid
+basis: "@headlessui/react RadioGroup (with Radio, Label, Description)"
+figma_node: "3349:443"
+summary: Lets the user choose between two opposite values of a form field, e.g. on/off, yes/no or new building/existing building.
+
+derived:
+  description: ""
+  properties:
+    - name: Show helper text
+      type: boolean
+      default: true
+    - name: Item / State
+      type: variant
+      values: [Default, Active]
+      default: Default
+    - name: Item / Icon left
+      type: boolean
+      default: true
+    - name: Item / Icon
+      type: instance_swap
+  interaction_states: [hover]
+  parts:
+    - name: label
+    - name: item
+      controlled_by: "Toggle selection / Item"
+    - name: item_icon
+      controlled_by: "Icon left"
+    - name: helper_text
+      controlled_by: "Show helper text"
+  slots: []
+  uses: [Toggle selection / Item]
+  placeholders: []
+  tokens:
+    "part:label": [fg/default, control/label]
+    "part:helper_text": [fg/subtle]
+    "item_state=default": [fg/subtle, control/button-md]
+    "item_state=active": [bg/brand, fg/inverse, control/button-md]
+
+rules:
+  - scope: component
+    topic: usage
+    when: A form field has exactly two opposite values (e.g. "An"/"Aus", "Ja"/"Nein", "Neubau"/"Bestand")
+    rule: Use Toggle selection
+  - scope: component
+    topic: usage
+    when: A single feature or setting is turned on or off on its own in a screen or form
+    rule: Use Toggle selection with the two values on and off
+  - scope: component
+    topic: usage
+    when: The options are equal alternatives rather than opposites, or there are 3–4 options
+    rule: Do not use Toggle selection
+    instead: Segmented selection
+  - scope: component
+    topic: usage
+    when: Outside a form
+    rule: Do not use Toggle selection
+    instead: Toggle
+  - scope: part:item
+    topic: composition
+    rule: Exactly 2 items; exactly one is Active
+  - scope: part:item_icon
+    topic: composition
+    rule: Either both items show item_icon or neither does; never an icon without a label
+  - scope: part:helper_text
+    topic: state
+    when: The choice would be misunderstood without an explanation
+    rule: Show helper_text with max. 2 sentences; otherwise hide it
+  - scope: component
+    topic: state
+    rule: There is no disabled state
+  - scope: component
+    topic: state
+    rule: A keyboard focus shows a focus-visible ring in line/brand, as on Toggle and Checkbox
+  - scope: component
+    topic: layout
+    rule: Full width of the form column; both items are equally wide
+
+relations:
+  - type: alternative
+    target: Segmented selection
+    note: 2–4 equal options in a form
+  - type: alternative
+    target: Toggle
+    note: Bare on/off inside Table rows, list items and Card or panel headers
+
+figma_gaps:
+  - scope: part:item
+    kind: missing_property
+    figma: Toggle selection / Item has no text property for its label ("Placeholder")
+    code: label per option
+    todo: Add a text property "Label" to Toggle selection / Item
+  - scope: component
+    kind: missing_state
+    figma: No focus state
+    code: focus-visible ring in line/brand
+    todo: Add a Focus state to Toggle selection / Item with the line/brand focus ring

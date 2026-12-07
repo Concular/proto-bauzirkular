@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.1",
+  "draft_id": "0c9d3a41-7e2b-4f65-8a13-b6e0d5c4f702",
+  "state": "draft",
+  "needs_review": false,
+  "review_reasons": [],
+  "edited_by_user": true,
+  "version": 3,
+  "sources": [
+    {
+      "document_id": "doc-tuerliste",
+      "run_id": "run-2026-11-30-1204",
+      "job_id": "run-2026-11-30-1204.doc-tuerliste",
+      "position_id": "sheet1-row14",
+      "sheet": "Türliste",
+      "row": 14,
+      "ref": "EG-014",
+      "extractor": { "name": "reference", "version": "0.1.0" },
+      "confidence": 0.97,
+      "capture": "structured"
+    }
+  ],
+  "unmapped_attributes": [{ "key": "raum", "value": "0.14", "reason": "no_property" }],
+  "commit": {},
+  "item": {
+    "id": "0c9d3a41-7e2b-4f65-8a13-b6e0d5c4f702",
+    "audit_id": "9d07cfe1-0a7d-4afa-a92a-77e9c0f0d211",
+    "type": "INSTANCE",
+    "parent_id": "5b1f0c2e-6a57-4c1d-9c0e-2f4d1a7b8e01",
+    "name": "Tür EG-014",
+    "amount": 1,
+    "unit": "Stück",
+    "properties": {}
+  },
+  "created_at": "2026-11-30T12:04:24Z",
+  "updated_at": "2026-11-30T12:31:07Z"
+}

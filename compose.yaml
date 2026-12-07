@@ -1,0 +1,24 @@
+# One prototype on a Linux server: the app + Litestream in one container, the SQLite file on a
+# named volume, backups in S3. Guide: docs/deploy-linux-litestream.md
+#
+#   cp .env.example .env.production   # fill in Concore + LITESTREAM_* values
+#   docker compose up -d --build
+#
+# Run exactly ONE container per prototype: two writers on the same database or the same
+# S3 path corrupt the backup. So: no `--scale`, no zero-downtime (start-before-stop) deploys.
+services:
+  app:
+    build: .
+    image: ${PROTOTYPE_IMAGE:-prototype-starter}
+    restart: unless-stopped
+    env_file: .env.production
+    # Only reachable from the server itself; a reverse proxy (Caddy) serves HTTPS in front.
+    ports:
+      - '127.0.0.1:${PROTOTYPE_PORT:-3000}:3000'
+    volumes:
+      - data:/data
+    # Time for Litestream's last upload after the app stops.
+    stop_grace_period: 30s
+
+volumes:
+  data:

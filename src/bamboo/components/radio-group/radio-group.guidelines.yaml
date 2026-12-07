@@ -1,0 +1,168 @@
+# derived: generated from Figma – do not edit by hand
+name: Radio group
+status: stable
+role: [input]
+platform: hybrid
+basis: "@headlessui/react RadioGroup (with Radio, Field, Label, Description)"
+figma_node: "6740:4364"
+summary: Lets the user pick exactly one of 2–5 mutually exclusive options that are all visible at once, with a question (legend) and optional helper text.
+
+derived:
+  description: "Einfachauswahl mit Frage (Legend), Optionen im Slot „Items“ (nur Radio item, min. 2) und Hilfetext.\nOrientation=Horizontal nur für 2–3 kurze Optionen; bricht bei wenig Platz um.\nCode: <RadioGroup legend orientation description value onValueChange> als <fieldset role=\"radiogroup\">."
+  properties:
+    - name: Orientation
+      type: variant
+      values: [Vertical, Horizontal]
+      default: Vertical
+    - name: Legend
+      type: text
+      default: "Lieferart"
+    - name: Show legend
+      type: boolean
+      default: true
+    - name: Helper text
+      type: text
+      default: "Bis 48 Stunden vor dem Termin änderbar."
+    - name: Show helper text
+      type: boolean
+      default: true
+    - name: Items
+      type: slot
+    - name: Item / Label
+      type: text
+      default: "Abholung im Lager"
+    - name: Item / Description
+      type: text
+      default: "Lieferung frei Baustelle, Termin nach Absprache"
+    - name: Item / Show description
+      type: boolean
+      default: false
+    - name: Item / Checked
+      type: variant
+      values: ["False", "True"]
+      default: "False"
+    - name: Item / State
+      type: variant
+      values: [Default, Disabled]
+      default: Default
+  interaction_states: [hover, focus]
+  parts:
+    - name: legend
+      controlled_by: "Show legend"
+    - name: helper_text
+      controlled_by: "Show helper text"
+    - name: item
+      controlled_by: "Radio / Item"
+    - name: item_description
+      controlled_by: "Show description"
+  slots:
+    - name: items
+  uses: [Radio / Item]
+  placeholders: []
+  tokens:
+    component: [fg/default]
+    "part:legend": [control/label]
+    "item_checked=false": [bg/surface, line/strong, fg/default, fg/subtle]
+    "item_checked=true": [bg/brand, fg/default, fg/subtle]
+    "item_state=disabled": [bg/neutral, line/strong, fg/disabled]
+
+rules:
+  - scope: component
+    topic: usage
+    when: The user picks exactly one of 2–5 mutually exclusive options that should all be visible
+    rule: Use Radio group
+  - scope: component
+    topic: usage
+    when: More than 5 options
+    rule: Do not use Radio group
+    instead: "Dropdown (TODO: Dropdown missing from the design system)"
+  - scope: component
+    topic: usage
+    when: An independent yes/no choice
+    rule: Do not use Radio group
+    instead: Checkbox item
+  - scope: component
+    topic: usage
+    when: Filter or sort order in a toolbar
+    rule: Do not use Radio group
+    instead: Chip or Menu
+  - scope: component
+    topic: state
+    rule: Exactly one option is always selected – the saved value or, without one, the recommended or most common option; never no selection
+  - scope: component
+    topic: state
+    rule: No error state – a value is always selected
+  - scope: component
+    topic: behavior
+    when: Inside a form
+    rule: The selection is saved with the form's save button
+  - scope: component
+    topic: behavior
+    when: Standalone setting outside a form
+    rule: The selection is saved immediately on change
+  - scope: component
+    topic: state
+    when: The user has no write permission
+    rule: Disable the whole group
+  - scope: prop:orientation
+    topic: layout
+    rule: Vertical or Horizontal is a free choice of the screen
+  - scope: slot:items
+    topic: composition
+    rule: Only Radio / Item; min. 2, max. 5
+  - scope: slot:items
+    topic: composition
+    rule: Natural order when there is one (small → large, early → late); otherwise the recommended or most common option first
+  - scope: part:legend
+    topic: state
+    when: A visible heading directly above asks the same question
+    rule: Hide the legend; the group takes the heading's text as its accessible name
+  - scope: part:legend
+    topic: state
+    when: No heading directly above asks the question
+    rule: Show the legend
+  - scope: part:helper_text
+    topic: state
+    when: The choice has a consequence that the options do not make clear (e.g. "Bis 48 Stunden vor dem Termin änderbar.")
+    rule: Show helper_text
+  - scope: part:helper_text
+    topic: content
+    rule: Max. 1 sentence
+  - scope: value:item_state=disabled
+    topic: state
+    when: The option is not possible in the current context
+    rule: Disable the option and give the reason in its item_description
+  - scope: part:item_description
+    topic: state
+    when: The label alone is ambiguous, or the option is disabled (then the reason)
+    rule: Show item_description
+  - scope: part:item_description
+    topic: content
+    rule: Max. 1 sentence
+  - scope: part:item_description
+    topic: state
+    when: Orientation is Horizontal
+    rule: Do not show item_description
+
+relations:
+  - type: alternative
+    target: Dropdown
+    note: "More than 5 options (TODO: Dropdown missing from the design system)"
+  - type: alternative
+    target: Checkbox item
+    note: Independent yes/no choices
+  - type: alternative
+    target: Chip
+    note: Filter or sort order in a toolbar
+  - type: alternative
+    target: Menu
+    note: Filter or sort order in a toolbar
+
+examples: []
+
+figma_gaps:
+  - scope: prop:orientation
+    kind: other
+    figma: Component description limits Orientation=Horizontal to 2–3 short options
+    code: Vertical or Horizontal is a free choice of the screen
+    todo: Remove "Orientation=Horizontal nur für 2–3 kurze Optionen" from the Radio group description

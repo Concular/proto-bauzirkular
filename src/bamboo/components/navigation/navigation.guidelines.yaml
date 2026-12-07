@@ -1,0 +1,230 @@
+# derived: generated from Figma – do not edit by hand
+name: Navigation
+status: stable
+role: [navigation]
+platform: desktop
+basis: custom
+figma_node: "6811:3802"
+summary: Main navigation between the pages of a product in the app sidebar, with the product logo on top and help, settings and the account at the bottom.
+
+derived:
+  description: "App-Sidebar. Aufbau: Navigation / Header, Slot „Sections“ (Navigation / Section, scrollt), Navigation / Footer. Breite über shell/sidebar/width, Fläche bg/surface, Trennlinie rechts line/default. Höhe in Screens auf Fill setzen."
+  properties:
+    - name: Sections
+      type: slot
+    - name: Header / Logo
+      type: instance_swap
+    - name: Header / Show toggle
+      type: boolean
+      default: true
+    - name: Section / Title
+      type: text
+      default: "Projekt"
+    - name: Section / Show title
+      type: boolean
+      default: true
+    - name: Item / Type
+      type: variant
+      values: [Text only, Icon, Thumbnail]
+      default: Icon
+    - name: Item / State
+      type: variant
+      values: [Default, Open]
+      default: Default
+    - name: Item / Title
+      type: text
+      default: "Menu item"
+    - name: Item / Show subtitle
+      type: boolean
+      default: false
+    - name: Item / Subtitle
+      type: text
+      default: "Menu item"
+    - name: Item / Icon
+      type: instance_swap
+    - name: Item / Has dropdown
+      type: boolean
+      default: false
+    - name: Footer / Name
+      type: text
+      default: "Anna Schmidt"
+    - name: Footer / E-Mail
+      type: text
+      default: "anna.schmidt@concular.de"
+    - name: Footer / Show account
+      type: boolean
+      default: true
+  interaction_states: [hover]
+  parts:
+    - name: header
+    - name: logo
+    - name: toggle
+      controlled_by: "Show toggle"
+    - name: section
+    - name: section_title
+      controlled_by: "Show title"
+    - name: item
+    - name: item_subtitle
+      controlled_by: "Show subtitle"
+    - name: item_dropdown
+      controlled_by: "Has dropdown"
+    - name: footer
+    - name: account
+      controlled_by: "Show account"
+  slots:
+    - name: sections
+    - name: section_items
+    - name: footer_items
+  uses: [Logo / CircularLCA, Icon button / Solid, Avatar]
+  placeholders: []
+  tokens:
+    component: [bg/surface, line/default]
+    "part:section_title": [fg/subtle]
+    "item_state=default": [bg/surface, fg/default, fg/subtle, fg/subtlest]
+    "item_state=open": [bg/brand-subtle, fg/brand, fg/subtle]
+    "part:footer": [line/default, bg/surface, fg/default, fg/subtle]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use as the main navigation between the pages of a product; exactly one per app shell, on the left
+  - scope: component
+    topic: usage
+    when: Switching between views inside one page
+    rule: Do not use Navigation
+    instead: Tabs
+  - scope: component
+    topic: usage
+    when: Showing where the current level sits in a hierarchy
+    rule: Do not use Navigation
+    instead: Breadcrumb
+  - scope: component
+    topic: usage
+    when: Triggering an action instead of opening a page
+    rule: Do not use Navigation
+    instead: Button or Menu
+  - scope: component
+    topic: usage
+    when: Screen is mobile (phone or tablet)
+    rule: Do not use Navigation
+    instead: "TODO: Mobile navigation missing from the design system"
+  - scope: component
+    topic: layout
+    rule: Full height of the viewport; sections scroll, header and footer stay in place
+  - scope: component
+    topic: state
+    rule: Two widths – expanded (shell/sidebar/width) and rail (shell/sidebar/width-collapsed)
+  - scope: component
+    topic: state
+    when: Layout is Breit
+    rule: Expanded by default
+  - scope: component
+    topic: state
+    when: Layout is Mittel
+    rule: Rail by default
+  - scope: component
+    topic: behavior
+    rule: The user switches between expanded and rail with the toggle; the choice is remembered
+  - scope: component
+    topic: state
+    when: Navigation is a rail
+    rule: Show only icons or thumbnails of the items, each title as a Tooltip; hide section_title and separate sections with a Divider; show the logo's brand mark only; show only the Avatar of the account
+  - scope: component
+    topic: composition
+    rule: Header / Desktop treats both expanded and rail as open and shows only the page title, never its menu button and logo
+  - scope: part:section_title
+    topic: state
+    when: The navigation has exactly one section
+    rule: Hide section_title
+  - scope: part:section_title
+    topic: state
+    when: The navigation has two or more sections
+    rule: Show section_title on every section
+  - scope: slot:section_items
+    topic: composition
+    rule: Only Navigation / Item; no maximum number of items per section, the sections area scrolls
+  - scope: slot:footer_items
+    topic: composition
+    rule: Only Navigation / Item for help and settings; max. 3
+  - scope: value:item_state=open
+    topic: meaning
+    rule: The item of the page that is currently open; max. one item with State=Open in the whole navigation
+  - scope: value:item_state=open
+    topic: a11y
+    rule: Marked with aria-current="page"
+  - scope: value:item_type=icon
+    topic: usage
+    rule: For fixed pages of the product (default), e.g. "Übersicht", "Materialien"
+  - scope: value:item_type=thumbnail
+    topic: usage
+    rule: For entities that have an image, e.g. a project or a building
+  - scope: value:item_type=text_only
+    topic: usage
+    rule: For entities that have no image
+  - scope: part:item_subtitle
+    topic: state
+    when: Two or more items in the same section have the same or an easily confused title (e.g. two buildings "Bürogebäude")
+    rule: Show item_subtitle on those items with a distinguishing value, e.g. the location or the project number
+  - scope: part:item_subtitle
+    topic: state
+    when: Titles in the section are distinct
+    rule: Hide item_subtitle
+  - scope: part:item_dropdown
+    topic: usage
+    rule: Do not use; items have no dropdown and no nested sub-items
+    why: Legacy property, to be removed from Figma
+  - scope: part:account
+    topic: state
+    rule: Always shown
+  - scope: part:account
+    topic: behavior
+    rule: Opens a Menu with the account actions
+
+relations:
+  - type: alternative
+    target: Mobile navigation
+    note: "Counterpart on phone and tablet (TODO: missing from the design system)"
+  - type: alternative
+    target: Tabs
+    note: Switching views inside one page
+  - type: alternative
+    target: Breadcrumb
+    note: Position in a hierarchy
+  - type: pattern
+    target: Header / Desktop
+    note: Page header next to the Navigation; shows only the title while the Navigation is expanded or a rail
+  - type: uses
+    target: Menu
+    note: Opened by the account row
+  - type: uses
+    target: Avatar
+    note: In the account row
+  - type: uses
+    target: Tooltip
+    note: Item titles in the rail
+  - type: uses
+    target: Divider
+    note: Separates sections in the rail
+
+examples: []
+
+figma_gaps:
+  - scope: component
+    kind: missing_property
+    figma: Only the expanded navigation exists
+    code: Rail state at shell/sidebar/width-collapsed with icons only, tooltips, dividers between sections, brand mark and avatar only
+    todo: Add a variant property "Collapsed" (False/True) to Navigation, Navigation / Header, Navigation / Section, Navigation / Item and Navigation / Footer with the rail layout
+  - scope: part:item_dropdown
+    kind: other
+    figma: Navigation / Item has the boolean "Has dropdown"
+    code: No dropdown on items
+    todo: Remove the property "Has dropdown" and its chevron layer from Navigation / Item
+  - scope: part:account
+    kind: other
+    figma: Navigation / Footer has the boolean "Show account"
+    code: Account row is always shown, no prop
+    todo: Remove the property "Show account" from Navigation / Footer
+
+open_questions:
+  - When is the toggle hidden (Header / Show toggle = false)?
+  - Which actions does the account Menu contain?

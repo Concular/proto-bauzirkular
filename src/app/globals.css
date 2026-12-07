@@ -1,0 +1,4 @@
+/* Tailwind 4, the Inter font and every Bamboo token (colors, typography, spacing, radii,
+   shadows). Bamboo removes Tailwind's default colors on purpose: use token classes only
+   (bg-surface, text-fg-subtle, border-line-default…). See src/bamboo/GUIDELINES.md. */
+@import '../bamboo/styles/index.css';

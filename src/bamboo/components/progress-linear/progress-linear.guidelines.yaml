@@ -1,0 +1,94 @@
+# derived: generated from Figma – do not edit by hand
+name: Progress / Linear
+status: stable
+role: [display, feedback]
+platform: hybrid
+basis: custom
+figma_node: "1057:28310"
+summary: Shows a known value from 0 to 100 % as a bar across the full width, with a label that names the absolute progress, e.g. "25/100 Bauteile zugeordnet".
+
+derived:
+  description: "Zeigt einen bekannten Wert (0–100 %) als Balken mit optionalem Label. Gleiches Tone-Modell wie Progress / Circular. Code: role=\"progressbar\" bzw. role=\"meter\" mit aria-valuenow/min/max. Nicht für unbekannte Wartezeiten → Loader / Bar."
+  properties:
+    - name: Tone
+      type: variant
+      values: [Error, Warning, Success, Info]
+      default: Error
+    - name: Show label
+      type: boolean
+      default: true
+  interaction_states: []
+  parts:
+    - name: label
+      controlled_by: "Show label"
+    - name: track
+    - name: indicator
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "tone=error": [bg/danger-subtle, bg/danger, fg/default]
+    "tone=warning": [bg/warning-subtle, bg/warning, fg/default]
+    "tone=success": [bg/success-subtle, bg/success, fg/default]
+    "tone=info": [bg/brand-subtle, bg/brand, fg/default]
+    "part:label": [body/sm-strong]
+
+rules:
+  - scope: component
+    topic: usage
+    when: The progress is labelled with absolute numbers (e.g. "25/100 Bauteile zugeordnet") or spans the full width of an area
+    rule: Use Progress / Linear
+  - scope: component
+    topic: usage
+    when: A compact percentage, e.g. in a table cell, a card or on a result page
+    rule: Do not use Progress / Linear
+    instead: Progress / Circular
+  - scope: component
+    topic: usage
+    when: The waiting time is unknown
+    rule: Do not use Progress / Linear
+    instead: "Loader / Bar (TODO: Loader / Bar missing from the design system)"
+  - scope: prop:tone
+    topic: meaning
+    rule: "Tone follows the value, as in Progress / Circular: below 50 % Error, 50–79 % Warning, 80 % and above Success"
+  - scope: value:tone=info
+    topic: meaning
+    rule: A running process, independent of its value
+  - scope: value:tone=info
+    topic: state
+    when: The running process reaches 100 %
+    rule: Switch to Tone=Success
+  - scope: component
+    topic: layout
+    rule: Always the full width of the surrounding container
+  - scope: part:label
+    topic: content
+    rule: '"{done}/{total} {what}" with whole numbers, e.g. "25/100 Bauteile zugeordnet"'
+  - scope: part:label
+    topic: content
+    when: There is no countable amount
+    rule: 'Whole percent, rounded down, plus what, e.g. "75 % hochgeladen"'
+  - scope: part:label
+    topic: state
+    when: The same value is shown as text right next to the bar, e.g. in a table column
+    rule: Hide the label; the bar keeps the value as aria-valuenow
+  - scope: component
+    topic: a11y
+    rule: role="progressbar" for a running process, role="meter" for a measured value or a completeness, each with aria-valuenow, aria-valuemin=0 and aria-valuemax=100
+
+relations:
+  - type: alternative
+    target: Progress / Circular
+    note: Compact percentage; same tone model
+  - type: alternative
+    target: Loader / Bar
+    note: "Unknown waiting time (TODO: missing from the design system)"
+
+examples: []
+
+figma_gaps:
+  - scope: prop:tone
+    kind: other
+    figma: Tone is chosen freely per instance
+    code: Tone is derived from the value (below 50 % Error, 50–79 % Warning, 80 % and above Success); only Info for a running process is set explicitly
+    todo: Add the thresholds to the Progress / Linear description

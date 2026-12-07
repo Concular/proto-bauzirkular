@@ -1,0 +1,120 @@
+# derived: generated from Figma – do not edit by hand
+name: Breadcrumb
+status: stable
+role: [navigation]
+platform: hybrid
+basis: custom
+figma_node: "6681:1721"
+summary: Shows where the current level sits in a hierarchy and links to its parent levels – on pages, in menus and in panels.
+
+derived:
+  description: ""
+  properties:
+    - name: Size
+      type: variant
+      values: [Md, Sm]
+      default: Md
+  interaction_states: [hover, pressed, focus]
+  parts:
+    - name: item
+      controlled_by: "Breadcrumb / Item"
+    - name: separator
+  slots:
+    - name: items
+  uses: [Breadcrumb / Item]
+  placeholders: ["{title}"]
+  tokens:
+    "size=md": [gap-cluster, control/button-md, icon-size/md]
+    "size=sm": [gap-tight, control/button-sm, icon-size/sm]
+    "part:item": [fg/subtle, fg/default, overlay/hover, overlay/pressed, line/brand, control-height/xs, control-padding-x/xs, target-min]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use to show where the current level sits in a hierarchy and to link to its parent levels – on a page, in a Menu or in a Panel
+  - scope: component
+    topic: usage
+    when: The levels are the steps of a process, e.g. an import
+    rule: Do not use Breadcrumb
+    instead: A step indicator (TODO – missing from the design system)
+  - scope: component
+    topic: usage
+    when: The current level is a top level, so the path would have a single item
+    rule: Do not show a Breadcrumb
+  - scope: component
+    topic: layout
+    rule: On a page, place it directly above the page title, below the header
+  - scope: component
+    topic: layout
+    rule: In a Menu or a Panel, place it in that component's header
+  - scope: value:size=md
+    topic: usage
+    rule: Above the page title
+  - scope: value:size=sm
+    topic: usage
+    rule: In the header of a Menu or a Panel
+  - scope: part:item
+    topic: content
+    rule: The name of the level exactly as in its title, e.g. the project name or "Bauteile"
+  - scope: part:item
+    topic: content
+    rule: No icons in items
+  - scope: part:item
+    topic: content
+    rule: Truncate a single label at about 24 characters with "…" and show the full name in a Tooltip
+  - scope: part:item
+    topic: behavior
+    rule: Every item except the last links to its level; it behaves like a ghost button (overlay/hover, overlay/pressed, focus ring line/brand) with a click area of at least target-min
+  - scope: part:item
+    topic: state
+    rule: The last item is always the current level (Current=True), even when the same title follows directly below; it is not clickable
+  - scope: part:separator
+    topic: composition
+    rule: A separator (chevron-right) sits between two items, never before the first or after the last; screens never place separators themselves
+  - scope: component
+    topic: behavior
+    rule: "Collapse only when the items do not fit on one line, and recalculate when the available width changes. Order: 1. move middle items into an overflow item \"…\", from the second item onwards; the first item and the last two stay visible; 2. move the second-to-last item too, leaving first item, \"…\" and the current level; 3. truncate the label of the current level with \"…\" and show the full name in a Tooltip"
+  - scope: part:overflow
+    topic: behavior
+    rule: Looks and behaves like an item; a click opens a Menu listing the hidden levels in their order
+  - scope: component
+    topic: a11y
+    rule: A nav landmark with the accessible name "Breadcrumb" holding an ordered list; the current item has aria-current="page"
+  - scope: part:separator
+    topic: a11y
+    rule: Hidden from screen readers
+
+relations:
+  - type: uses
+    target: Tooltip
+    note: Full name of a truncated label
+  - type: uses
+    target: Menu
+    note: Lists the hidden levels behind the overflow item (TODO – missing from the design system)
+  - type: used_in
+    target: Menu
+    note: In the menu header, size Sm
+  - type: used_in
+    target: Panel
+    note: In the panel header, size Sm
+
+figma_gaps:
+  - scope: part:separator
+    kind: other
+    figma: The separator component set (6681:1649) is also named "Breadcrumb"
+    code: Internal part BreadcrumbSeparator
+    todo: Rename the component set 6681:1649 to "Breadcrumb / Separator"
+  - scope: part:overflow
+    kind: missing_part
+    figma: No overflow item and no example of a collapsed long path
+    code: Overflow item "…" styled like an item, opening a Menu with the hidden levels
+    todo: Add a "Breadcrumb / Item" variant or example for the overflow item "…" and a collapsed path example
+  - scope: part:item
+    kind: missing_state
+    figma: No truncated label
+    code: Labels truncated at about 24 characters with "…", full name in a Tooltip
+    todo: Add an example with a truncated label
+
+open_questions:
+  - The overflow item needs a Menu component to open, which is missing from the design system.
+  - Menu and Panel are not in the design system yet, so the Sm placement cannot be shown in context.

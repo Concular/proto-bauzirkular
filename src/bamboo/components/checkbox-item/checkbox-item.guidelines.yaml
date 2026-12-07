@@ -1,0 +1,110 @@
+# derived: generated from Figma – do not edit by hand
+name: Checkbox item
+status: stable
+role: [input]
+platform: hybrid
+basis: "@headlessui/react Field, Checkbox, Label, Description"
+figma_node: "6426:67"
+summary: A checkbox with a visible label and optional description, for independent yes/no choices in forms and settings that are saved together.
+
+derived:
+  description: ""
+  properties:
+    - name: Subline
+      type: boolean
+      default: false
+  interaction_states: []
+  parts:
+    - name: label
+    - name: description
+      controlled_by: "Subline"
+  slots: []
+  uses: [Checkbox]
+  placeholders: []
+  tokens:
+    "default": [foreground, foreground-subtle]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Independent yes/no choice in a form or in settings that are saved together
+    rule: Use Checkbox item
+  - scope: component
+    topic: usage
+    when: Outside of forms and settings (e.g. filter panels)
+    rule: Do not use Checkbox item
+  - scope: component
+    topic: usage
+    when: Selection inside Table, Option List, Menu or Resource list
+    rule: Do not use Checkbox item
+    instead: Checkbox
+  - scope: component
+    topic: usage
+    when: A feature or setting is turned on or off (e.g. "E-Mail-Benachrichtigungen"), immediately or as a form field
+    rule: Do not use Checkbox item
+    instead: Toggle selection
+  - scope: component
+    topic: usage
+    when: Options are mutually exclusive, exactly one can be chosen
+    rule: Do not use Checkbox item
+    instead: Radio group
+  - scope: part:label
+    topic: content
+    rule: Long labels wrap onto multiple lines; never truncate
+  - scope: part:description
+    topic: state
+    when: The label alone is ambiguous and the choice needs more context
+    rule: Show the description (Subline=true); otherwise hide it
+  - scope: part:description
+    topic: content
+    rule: Max. 1 sentence
+  - scope: component
+    topic: layout
+    rule: The Checkbox is vertically centered to the whole text block (label plus description)
+  - scope: component
+    topic: composition
+    when: Several Checkbox items belong to one question
+    rule: Stack them vertically inside a group with a visible heading (fieldset with legend)
+  - scope: component
+    topic: state
+    when: The Checkbox is disabled
+    rule: Label and description use fg/disabled
+  - scope: component
+    topic: state
+    when: Validation fails (e.g. a required consent is not checked)
+    rule: Show an error message in fg/danger below the label; it replaces the description
+  - scope: component
+    topic: behavior
+    rule: Clicking the label or the description toggles the Checkbox
+
+relations:
+  - type: uses
+    target: Checkbox
+    note: The box itself; always Size=M
+  - type: alternative
+    target: Checkbox
+    note: Bare checkbox without label, for selection inside Table, Option List, Menu and Resource list
+  - type: alternative
+    target: Toggle selection
+    note: Two opposite values in a form, also a single on/off setting
+  - type: alternative
+    target: Radio group
+    note: For mutually exclusive options; exactly one can be chosen
+  - type: pattern
+    target: Fieldset
+    note: Missing from the design system; groups several Checkbox items under a visible heading
+
+figma_gaps:
+  - scope: component
+    kind: missing_state
+    figma: No disabled state; label and description keep their colors when the nested Checkbox is disabled
+    code: disabled prop; label and description in fg/disabled
+    todo: Add a Disabled property to Checkbox item that sets the nested Checkbox to Disabled=True and the texts to fg/disabled
+  - scope: component
+    kind: missing_state
+    figma: No error state
+    code: error prop; message in fg/danger replaces the description
+    todo: Add an Error state to Checkbox item with an error message below the label in fg/danger
+
+open_questions:
+  - Which component is used for multi-select in filter panels, if not Checkbox item?

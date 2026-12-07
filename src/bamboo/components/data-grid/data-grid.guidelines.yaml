@@ -1,0 +1,134 @@
+# derived: generated from Figma – do not edit by hand
+name: Data grid
+status: beta
+role: [data, input, action]
+platform: desktop
+basis: "@tanstack/react-table"
+figma_node: "6852:1816"
+summary: Everything the Table does, plus editing cell values inline, cell by cell, with the keyboard like a spreadsheet.
+
+derived:
+  description: ""
+  properties:
+    - name: Row / Cell / Text / Text
+      type: text
+      default: "{title}"
+    - name: Row / Cell / Text / State
+      type: variant
+      values: [Default, Hover, Focus, Editing, Error, Disabled, Read only]
+      default: Default
+  interaction_states: [hover, focus]
+  parts:
+    - name: cell_text
+      controlled_by: "Data Grid / Row / Cell / Text"
+  slots: []
+  uses: [Table / Header, Table / Content, Table / Footer, Bulk action bar]
+  placeholders: ["{title}"]
+  tokens:
+    "state=default": [line/default, fg/default]
+    "state=hover": [bg/canvas, line/default, fg/default]
+    "state=focus": [line/brand, fg/default]
+    "state=editing": [overlay/selected, line/brand, fg/default]
+    "state=error": [line/danger, fg/danger]
+    "state=disabled": [line/default, fg/default] # layer opacity 50 %
+    "state=read_only": [bg/canvas, line/default, fg/subtle]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Users edit cell values inline
+    rule: Use Data grid
+  - scope: component
+    topic: usage
+    when: Values are only shown, not edited
+    rule: Do not use Data grid
+    instead: Table
+  - scope: component
+    topic: usage
+    when: Screen is mobile (Layout Schmal or pointer touch)
+    rule: Do not use Data grid
+    instead: "TODO: Mobile counterpart of Data grid missing from the design system"
+  - scope: component
+    topic: composition
+    rule: Has every part, rule and behavior of the Table (header, action bar, chip overview, selection, Bulk action bar, grouping, loading, footer); only the editable cells differ
+
+  # Which cells are editable
+  - scope: part:cell_text
+    topic: data
+    rule: The column definition makes a column editable or Read only; a condition per cell may set Disabled or Read only (e.g. value imported from an EPD); the reason is always shown in a Tooltip
+  - scope: part:cell_text
+    topic: content
+    rule: Editable cells show the value in one line without a subline; non-editable columns may use the Table cell with subline
+  - scope: part:cell_text
+    topic: data
+    rule: "Editors: text, number with unit (de-DE input with comma, unit fixed after it), selection from fixed values, date (TT.MM.JJJJ)"
+  - scope: part:cell_text
+    topic: composition
+    rule: "Selection editor: TODO: Dropdown missing from the design system"
+
+  # States
+  - scope: value:state=focus
+    topic: behavior
+    rule: A click on a cell focuses it
+  - scope: value:state=editing
+    topic: behavior
+    rule: Double-click, Enter or F2 on a focused cell opens Editing with the old value; typing a character replaces the value
+  - scope: value:state=editing
+    topic: behavior
+    rule: Enter saves and moves one row down, Tab saves and moves right, blur saves; each cell is sent to the server on its own
+  - scope: value:state=editing
+    topic: behavior
+    rule: Esc discards the change and keeps the cell focused; a second Esc leaves the cell (or clears the selection, see Table)
+  - scope: value:state=error
+    topic: behavior
+    when: The entered value is invalid
+    rule: The cell stays in Editing with State Error and the message in a Tooltip; Enter and Tab do not save, Esc discards
+  - scope: value:state=error
+    topic: behavior
+    when: The server rejects the value
+    rule: The value stays visible with State Error and "Erneut versuchen"
+  - scope: value:state=read_only
+    topic: meaning
+    rule: The value matters but cannot be changed here (e.g. calculated); focusable and copyable, a Tooltip names the reason
+  - scope: value:state=disabled
+    topic: meaning
+    rule: The value is not available right now; dimmed and skipped by keyboard navigation, a Tooltip names the reason
+
+  # Keyboard
+  - scope: component
+    topic: a11y
+    rule: The grid is a single Tab stop; arrow keys move between cells in the Focus state, Home and End go to the start and end of the row
+  - scope: value:state=editing
+    topic: a11y
+    rule: While editing, arrow keys move the text cursor; only Enter, Tab and Esc leave the cell
+
+relations:
+  - type: alternative
+    target: Table
+    note: Same without inline editing
+  - type: alternative
+    target: "TODO: Mobile counterpart of Data grid"
+    note: Data grid is desktop only
+  - type: uses
+    target: Bulk action bar
+    note: Actions for the selected rows
+  - type: uses
+    target: Tooltip
+    note: Error message and reason for Read only or Disabled
+
+examples:
+  - figma_node: "6852:1816"
+    note: Data grid with one cell in State=Editing
+
+figma_gaps:
+  - scope: part:cell_text
+    kind: missing_value
+    figma: Only a text cell exists
+    code: Editors for number with unit, selection and date
+    todo: Add cell variants for number, selection and date to Data Grid / Row / Cell
+
+open_questions:
+  - "Selection editor: code shows status columns as Read only until the Dropdown exists (TODO: Dropdown missing from the design system)"
+  - "Enter on the last row saves and keeps the focus there; Tab on the last column of a row saves and stays – should it wrap to the next row?"
+  - What replaces the Data grid on mobile (Layout Schmal or touch)?
+  - Range selection, copy and paste from Excel, fill down – later?

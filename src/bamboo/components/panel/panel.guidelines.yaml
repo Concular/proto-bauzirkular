@@ -1,0 +1,172 @@
+# derived: generated from Figma – do not edit by hand
+name: Panel
+status: beta
+role: [layout]
+platform: hybrid
+basis: custom
+figma_node: "7153:410"
+summary: Non-modal container for a tool or detail view next to or above the main content, with its own header, optional tabs, a scrolling content area and an optional footer.
+
+derived:
+  description: "Behälter mit eigenem Kopf, optionalen Tabs/Toolbar, einem Scroll-Bereich (Content) und optionalem Footer. Variant wird vom Container gesetzt: Embedded (AppShell/PanelGroup), Card (frei auf einer Seite), Docked (DockZone, kompakt), Floating (über dem Canvas). Collapsed: Embedded → 40-px-Leiste, sonst nur Kopf. Abgrenzung: Card bleibt für kleine, gleichförmige Kacheln."
+  properties:
+    - name: Variant
+      type: variant
+      values: [Embedded, Card, Docked, Floating]
+      default: Embedded
+    - name: State
+      type: variant
+      values: [Default, Collapsed]
+      default: Default
+    - name: Title
+      type: text
+      default: Components
+    - name: Show tabs
+      type: boolean
+      default: true
+    - name: Show footer
+      type: boolean
+      default: true
+    - name: Content
+      type: slot
+    - name: Header / Size
+      type: variant
+      values: [S, M, L]
+      default: S
+    - name: Header / Leading icon
+      type: instance_swap
+    - name: Header / Show leading icon
+      type: boolean
+      default: true
+    - name: Header / Show drag handle
+      type: boolean
+      default: true
+    - name: Header / Show content
+      type: boolean
+      default: true
+    - name: Header / Show collapse action
+      type: boolean
+      default: true
+    - name: Header / Show maximize action
+      type: boolean
+      default: true
+  interaction_states: []
+  parts:
+    - name: header
+    - name: drag_handle
+      controlled_by: "Show drag handle"
+    - name: leading_icon
+      controlled_by: "Show leading icon"
+    - name: title
+    - name: collapse_action
+      controlled_by: "Show collapse action"
+    - name: maximize_action
+      controlled_by: "Show maximize action"
+    - name: expand_action
+    - name: tabs
+      controlled_by: "Show tabs"
+    - name: footer
+      controlled_by: "Show footer"
+    - name: secondary_action
+    - name: primary_action
+  slots:
+    - name: content
+    - name: header_content   # shown by "Show content"
+  uses: [Icon button, Tabs, Button]
+  placeholders: []
+  tokens:
+    "variant=embedded": [bg/surface]
+    "variant=card": [bg/surface, line/default]
+    "variant=docked": [bg/surface]
+    "variant=floating": [bg/raised, line/default]
+    "part:title": [fg/default]
+    "part:tabs": [fg/brand, fg/subtle]
+  # Header size per variant in Figma: Embedded and Card use Size=M (header-height/md, Icon button M),
+  # Docked and Floating use Size=S (header-height/sm, Icon button S).
+  # Collapsed: Embedded shrinks to a 40 px vertical bar with expand_action and the rotated title;
+  # Card, Docked and Floating keep only the header.
+  # Radius: Embedded 0, Card 12, Docked 0, Floating 8 with an effect style (shadow).
+
+rules:
+  - scope: component
+    topic: usage
+    when: The content must block the page until the user decides or confirms
+    rule: Do not use Panel
+    instead: Modal
+  - scope: component
+    topic: behavior
+    rule: Panel is always non-modal – the page behind or next to it stays usable, no backdrop, no focus trap
+  - scope: part:footer
+    topic: usage
+    rule: Show the footer only when the content is a form whose changes must be saved or discarded; otherwise Show footer=false
+  - scope: part:footer
+    topic: composition
+    rule: Max. 1 Primary Button, placed rightmost; Secondary is a Tertiary Button to its left ("Abbrechen")
+  - scope: component
+    topic: behavior
+    rule: Which header actions are available (close, collapse/expand, maximize, more) is defined per use case; show only the actions the use case supports
+  - scope: part:collapse_action
+    topic: behavior
+    rule: Toggles between State=Default and State=Collapsed; the chosen state is remembered and restored when the user comes back to the screen
+  - scope: part:maximize_action
+    topic: behavior
+    rule: Opens the Panel as a full-screen view; the extent of the full-screen view and how it is left are defined per use case
+  - scope: component
+    topic: behavior
+    rule: Close removes the Panel from the screen
+  - scope: part:drag_handle
+    topic: behavior
+    when: The use case allows moving the Panel
+    rule: Dragging the handle moves the Panel on the canvas; it either snaps into a container (dock zone) or stays free at the drop position – like the panels in Photoshop or Affinity Designer
+  - scope: part:drag_handle
+    topic: state
+    rule: Visible only when the use case allows moving the Panel; otherwise Show drag handle=false
+  - scope: part:tabs
+    topic: state
+    rule: Whether tabs are shown and how many is defined per use case; with tabs, use the Tabs component, never a custom switcher
+  - scope: part:tabs
+    topic: layout
+    rule: Tabs span the full Panel width; the first tab has inset as its left padding, so its label lines up with the header and the content
+  - scope: slot:header_content
+    topic: composition
+    rule: Only Icon buttons (Ghost) that run actions on the Panel content; placed before the header actions
+  - scope: part:header
+    topic: layout
+    rule: Header heights follow header-height tokens (S → header-height/sm, M → header-height/md, L → header-height/lg); see src/foundations/header/header.guidelines.yaml
+
+relations:
+  - type: alternative
+    target: Modal
+    note: Modal blocks the page and asks for a decision; Panel never blocks
+  - type: alternative
+    target: Card
+    note: Card is for small, uniform tiles; Panel holds a tool or detail view with header, tabs, scroll area and footer
+  - type: alternative
+    target: Bottom sheet
+    note: Possible counterpart on Layout Schmal – still open
+  - type: uses
+    target: Tabs
+    note: Optional view switch below the header
+  - type: uses
+    target: Icon button
+    note: Header actions (more, collapse, maximize, close, drag)
+  - type: uses
+    target: Button
+    note: Footer actions
+
+figma_gaps:
+  - scope: part:header
+    kind: missing_property
+    figma: Panel / Header has only "Show maximize action" and "Show collapse action"; the button with the x icon is controlled by "Show maximize action" and its layer is named Action/Collapse
+    code: Three separate booleans – showClose, showMaximize, showCollapse – each with its own icon (x, maximize, chevron)
+    todo: Add "Show close action" to Panel / Header, rename the x button layer to Action/Close, and add a separate Action/Maximize Icon button with the maximize icon bound to "Show maximize action"
+  - scope: part:tabs
+    kind: other
+    figma: The Tabs wrapper has horizontal inset padding on both sides, so the tab baseline does not reach the Panel edges
+    code: Tabs span the full Panel width without wrapper padding; only the first tab has inset as its left padding, so its label lines up with the header icon and the content
+    todo: Remove the horizontal padding from the Tabs wrapper in all Panel variants and set the left padding of the first Tab / Item to the inset variable
+
+open_questions:
+  - What happens to the Panel on Layout Schmal (< 768 px) – does it become a Bottom sheet, take the full width, or depend on the variant (e.g. Floating over a canvas)?
+  - "Variant meaning: the Figma description says the container sets the variant (Embedded = AppShell/PanelGroup, Card = free on a page, Docked = DockZone, Floating = above the canvas). Confirm these as rules?"
+  - Is the Panel position after a free move (Floating) remembered when the user comes back?

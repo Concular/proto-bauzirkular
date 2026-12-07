@@ -1,0 +1,14 @@
+﻿Pos;Kurztext;Langtext;Menge;ME;Material;Hersteller;Einbaujahr;Gebrauchszustand;Entscheidung zur Nachnutzung;Produktklasse;Raum/Bereich
+01.01.0010;Linoleum Bahnenware 2,5 mm;Linoleum auf Spachtelmasse, vollflächig verklebt, Farbe grau meliert;412,5;m2;Linoleum;Forbo;2004;Mäßig gebraucht;Wiederverwendung nicht möglich;AB.03.05;EG Flure
+01.01.0020;Linoleum Bahnenware 2,5 mm;Linoleum auf Spachtelmasse, vollflächig verklebt, Farbe grau meliert;388,0;m2;Linoleum;Forbo;2004;Mäßig gebraucht;Wiederverwendung nicht möglich;AB.03.05;OG1 Flure
+01.02.0010;Teppichfliese 50 x 50 cm;Lose verlegte Teppichfliese mit Bitumenrücken, Schlinge, anthrazit;640,0;m2;;Interface, Inc.;2015;Leicht gebraucht;In einem anderen Gebäude;AB.03.04;OG1 Büros
+01.02.0020;Teppichfliese 50 x 50 cm;Lose verlegte Teppichfliese mit Bitumenrücken, Schlinge, anthrazit;655,5;m2;;Interface, Inc.;2015;Leicht gebraucht;In einem anderen Gebäude;AB.03.04;OG2 Büros
+01.02.0030;Teppichfliese 50 x 50 cm;Wie vor, jedoch im Eingangsbereich stark abgelaufen;84,0;m2;;Interface, Inc.;2015;Stark gebraucht;Wiederverwendung nicht möglich;AB.03.04;EG Empfang
+01.03.0010;Sockelleiste Eiche 60 mm;Massivholzleiste geschraubt, geölt;318,4;lfm;Eiche;;2004;Leicht gebraucht;Vermarktung;AB.03.09;EG und OG1
+01.03.0020;Sockelleiste Eiche 60 mm;Massivholzleiste geschraubt, geölt;205,0;lfm;Eiche;;2004;Leicht gebraucht;Vermarktung;AB.03.09;OG2
+01.04.0010;Doppelbodenplatte 60 x 60 cm;Calciumsulfatplatte auf Stahlstützen, Aufbauhöhe 15 cm;520;St;Stahl verzinkt;;2009;Neu/wie neu;Im selben Gebäude;AB.03.05;OG2 Serverraum
+01.04.0020;Doppelbodenstütze höhenverstellbar;Stahlstütze verzinkt mit Auflagerplatte;560;Stück;Stahl verzinkt;;2009;Neu/wie neu;Im selben Gebäude;AB.03.05;OG2 Serverraum
+01.05.0010;Kautschukbelag Noppe;Kautschuk-Fliese 100 x 100 cm, Treppenhaus und Podeste;96,5;qm;;nora systems GmbH;1998;Gealtert;Weitere Betrachtung (PDA Stufe 2);AB.03.05;Treppenhaus
+01.06.0010;Fußabstreifer Aluminiumprofil;Eingangsmatte in Aluminiumrahmen, 2,40 x 1,20 m;2;St;Aluminium;;2015;Mäßig gebraucht;In einem anderen Gebäude;AB.03.05;EG Eingang
+01.07.0010;Restbestand Teppichfliesen;Originalverpackt im Lager UG, anthrazit;3;Paletten;;Interface, Inc.;2015;Neu/wie neu;Vermarktung;AB.03.04;UG Lager
+01.08.0010;Ausbau und Entsorgung Estrich;Zementestrich in Teilflächen ausbauen und entsorgen;1;psch;;;;;;;EG

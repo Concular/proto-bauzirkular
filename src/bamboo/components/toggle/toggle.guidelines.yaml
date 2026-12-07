@@ -1,0 +1,95 @@
+# derived: generated from Figma – do not edit by hand
+name: Toggle
+status: beta
+role: [input]
+platform: hybrid
+basis: "@headlessui/react Switch"
+figma_node: "6427:3595"
+summary: Turns a single feature or setting on or off – either taking effect immediately without saving, or as a field in a form.
+
+derived:
+  description: ""
+  properties:
+    - name: State
+      type: variant
+      values: [On, Off, Disabled]
+      default: On
+    - name: Size
+      type: variant
+      values: [M]
+      default: M
+  interaction_states: []
+  parts:
+    - name: track
+    - name: thumb
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "state=on": [primary]
+    "state=off": [input]
+    "state=disabled": [input]
+
+rules:
+  - scope: component
+    topic: usage
+    when: A feature or setting is turned on or off (e.g. "E-Mail-Benachrichtigungen"), immediately or as a form field
+    rule: Use Toggle
+  - scope: component
+    topic: usage
+    when: Selecting items or confirming something (e.g. terms, multiple selection)
+    rule: Do not use Toggle
+    instead: Checkbox item
+  - scope: component
+    topic: usage
+    when: Toggle stands on its own in a screen or form
+    rule: Do not use the bare Toggle
+    instead: Toggle selection
+    why: The bare Toggle has no label
+  - scope: component
+    topic: usage
+    when: Inside a Table row, on the right of a Menu, Option list or Resource list item, or on the right of a Card or panel header
+    rule: Use the bare Toggle without a label; the column, item or header title provides the context
+  - scope: value:state=disabled
+    topic: state
+    rule: Disabled exists for both values, On and Off
+  - scope: component
+    topic: state
+    rule: A keyboard focus shows a focus-visible ring in line/brand, as on Checkbox
+  - scope: component
+    topic: state
+    rule: There is no hover state; only the cursor changes
+  - scope: component
+    topic: behavior
+    when: The setting takes effect immediately and saving fails
+    rule: The Toggle switches back to its previous value and a Toast Type=Error with the action "Erneut versuchen" appears
+
+relations:
+  - type: alternative
+    target: Toggle selection
+    note: Toggle with a label, for use on its own in a screen or form
+  - type: alternative
+    target: Checkbox item
+    note: Selecting items or confirming something
+  - type: uses
+    target: Toast
+    note: Error feedback when an immediate change could not be saved
+  - type: used_in
+    target: Table
+
+figma_gaps:
+  - scope: value:state=disabled
+    kind: missing_state
+    figma: Disabled exists only in the Off position
+    code: disabled prop combined with checked true or false
+    todo: Split State into a value property (On/Off) and Disabled=True/False, and add Disabled On
+  - scope: component
+    kind: missing_state
+    figma: No focus state
+    code: focus-visible ring in line/brand, as on Checkbox
+    todo: Add a Focus state with the line/brand focus ring
+  - scope: prop:size
+    kind: missing_value
+    figma: Only Size=M
+    code: Size S for Tables and dense layouts
+    todo: Add Size=S to Toggle

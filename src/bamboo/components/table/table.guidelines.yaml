@@ -1,0 +1,409 @@
+# derived: generated from Figma – do not edit by hand
+name: Table
+status: beta
+role: [data, action]
+platform: desktop
+basis: "@tanstack/react-table"
+figma_node: "6666:5691"
+summary: Shows many objects of one kind with their properties side by side, so they can be compared, searched, filtered, grouped, sorted and selected for actions.
+
+derived:
+  description: ""
+  properties:
+    - name: Action bar / Show Tabs
+      type: boolean
+      default: true
+    - name: Action bar / Show collections
+      type: boolean
+      default: true
+    - name: Action bar / Show Preset
+      type: boolean
+      default: true
+    - name: Action bar / Show search
+      type: boolean
+      default: true
+    - name: Action bar / Show Grouping
+      type: boolean
+      default: true
+    - name: Action bar / Show Filtering
+      type: boolean
+      default: true
+    - name: Action bar / Show Sorting
+      type: boolean
+      default: true
+    - name: Action bar / Action buttons
+      type: slot
+    - name: Chip overview / Style
+      type: variant
+      values: [Horizontal, Vertical]
+      default: Horizontal
+    - name: Content / Slot
+      type: slot
+    - name: Column header / Group header / Titel
+      type: text
+      default: "{title}"
+    - name: Column header / Group header / Show icon
+      type: boolean
+      default: true
+    - name: Column header / Group header / Icon
+      type: instance_swap
+    - name: Group / Header / Text / Show chevron
+      type: boolean
+      default: true
+    - name: Group / Header / Text / Show title
+      type: boolean
+      default: true
+    - name: Group / Header / Text / Title
+      type: text
+      default: "{title}"
+    - name: Group / Header / Text / Show subtitle
+      type: boolean
+      default: true
+    - name: Group / Header / Text / Subtitle
+      type: text
+      default: "{subtitle}"
+    - name: Row / State
+      type: variant
+      values: [Default, Hover]
+      default: Default
+    - name: Row / Cell / Text / Title
+      type: text
+      default: "{title}"
+    - name: Row / Cell / Text / Subtitle
+      type: text
+      default: "{subtitle}"
+    - name: Row / Cell / Text / Show subtitle
+      type: boolean
+      default: true
+  interaction_states: [hover]
+  parts:
+    - name: header
+    - name: title
+    - name: action_bar
+    - name: tabs
+      controlled_by: "Show Tabs"
+    - name: collections
+      controlled_by: "Show collections"
+    - name: preset
+      controlled_by: "Show Preset"
+    - name: search
+      controlled_by: "Show search"
+    - name: grouping_button
+      controlled_by: "Show Grouping"
+    - name: filtering_button
+      controlled_by: "Show Filtering"
+    - name: sorting_button
+      controlled_by: "Show Sorting"
+    - name: details_button
+    - name: chip_overview
+    - name: column_header
+    - name: column_header_selection
+    - name: column_group_header
+    - name: column_group_icon
+      controlled_by: "Show icon"
+    - name: column_header_text
+    - name: group_header
+    - name: group_header_selection
+    - name: group_header_chevron
+      controlled_by: "Show chevron"
+    - name: group_header_text
+    - name: row
+    - name: cell_selection
+    - name: cell_text
+    - name: cell_subtitle
+      controlled_by: "Show subtitle"
+    - name: footer
+  slots:
+    - name: action_buttons
+    - name: content
+  uses: [Button, Segmented control, Input field, Button group, Chip, Checkbox, Bulk action bar]
+  placeholders: ["{title}", "{subtitle}", "{secondary_action}", "{primary_action}", "{value}", "{property}", "{operator}", "{priority}", "{order}", "{total_value}", "{amount}", "{instance}"]
+  tokens:
+    component: [bg/surface, fg/default, fg/subtle, fg/brand, fg/inverse]
+
+rules:
+  # Usage
+  - scope: component
+    topic: usage
+    when: Many objects of one kind are compared by their properties (e.g. Bauteile, Bauprodukte)
+    rule: Use Table
+  - scope: component
+    topic: usage
+    when: Cell values are edited inline
+    rule: Do not use Table
+    instead: Data grid
+  - scope: component
+    topic: usage
+    when: Few objects (under 10) that are not compared column by column
+    rule: Do not use Table
+    instead: List or cards
+  - scope: component
+    topic: usage
+    when: Screen is mobile (Layout Schmal or pointer touch)
+    rule: Do not use Table
+    instead: "TODO: Mobile counterpart of Table missing from the design system"
+
+  # Title
+  - scope: part:title
+    topic: composition
+    when: The Table is one section among others on the page
+    rule: Show the title with {title}, optional {subtitle} and up to two Buttons ({secondary_action}, {primary_action}), size M
+  - scope: part:title
+    topic: layout
+    rule: "Fixed height header-height/lg (64), no vertical padding, border bottom inside the height; {title} and {subtitle} are one line each and truncate with \"…\" (see src/foundations/header/header.guidelines.yaml)"
+  - scope: part:title
+    topic: composition
+    when: The Table is the main content of the page
+    rule: Leave the title out; the page title carries it
+
+  # Action bar
+  - scope: part:action_bar
+    topic: layout
+    rule: Height follows its content (controls row and chip overview); it is exempt from toolbar-height/md
+  - scope: part:tabs
+    topic: state
+    rule: Never shown; "Show Tabs" is legacy
+  - scope: part:collections
+    topic: usage
+    rule: Optional; each screen decides whether a collection switch (Segmented control) is needed and what it switches
+  - scope: part:search
+    topic: behavior
+    rule: Searches one column set by the screen, across the whole data set, not only the loaded rows
+  - scope: part:preset
+    topic: behavior
+    rule: "Saved views store the columns (order, width, visibility), grouping, sorting and filters. Users switch views, save as a new view, rename and delete; \"Standard\" is fixed and cannot be changed"
+  - scope: part:preset
+    topic: composition
+    rule: "TODO: Dropdown missing from the design system"
+  - scope: slot:action_buttons
+    topic: composition
+    rule: One Button group in Tertiary with Gruppieren, Filtern, Sortieren, Details einblenden and the column list button; further actions for the whole Table (e.g. export) as an Icon button next to it
+  - scope: part:grouping_button
+    topic: behavior
+    rule: Opens a Menu with all columns, multiple selection; several selected columns form one combined group (e.g. "Beton · KG 330"), never nested groups
+  - scope: part:sorting_button
+    topic: behavior
+    rule: Opens a Menu with all columns, single selection; the first click on a column sorts ascending, the next click on the same column descending; an arrow shows the direction in the Menu and in the column header
+  - scope: part:filtering_button
+    topic: behavior
+    rule: "Opens a popup to configure advanced filter rules. TODO: Filter popup missing from the design system"
+  - scope: part:details_button
+    topic: behavior
+    rule: Shows and hides the chip overview
+
+  # Chip overview
+  - scope: part:chip_overview
+    topic: content
+    rule: "One Chip per active rule: grouping \"{property}\", filter \"{property}: {operator} {value}\", sorting \"{priority}: {property} {order}\""
+  - scope: part:chip_overview
+    topic: behavior
+    rule: Clicking a Chip opens its rule for editing, its X removes the rule; "Alle zurücksetzen" at the end removes all rules
+  - scope: value:style=horizontal
+    topic: layout
+    rule: All Chips in one row
+  - scope: value:style=vertical
+    topic: layout
+    rule: One row per rule type (grouping, filter, sorting)
+
+  # Columns
+  - scope: part:column_header_text
+    topic: content
+    rule: "{title} is the column name; {subtitle} is the unit (e.g. \"kg CO₂e\", \"m²\"); without a unit the second line is left out"
+  - scope: part:column_header_text
+    topic: behavior
+    rule: The chevron opens a column Menu with sort ascending, sort descending, group by this column and hide column
+  - scope: part:column_header
+    topic: behavior
+    rule: Column widths can be resized at the column edge; the edge shows the interaction in line/brand; widths are stored in the view
+  - scope: part:column_header
+    topic: behavior
+    rule: Users reorder columns by dragging the column header or in the column list (show, hide, reorder); the order is stored in the view
+  - scope: part:column_group_header
+    topic: state
+    when: The screen defines column groups (e.g. "Bauteil", "Ökobilanz")
+    rule: Show a column group header above the columns of the group, with an icon
+  - scope: part:column_group_header
+    topic: behavior
+    rule: Adjacent columns of the same group share one column group header; when users split them by reordering, each block gets its own header with the same title
+
+  # Rows and cells
+  - scope: part:row
+    topic: behavior
+    rule: "Each screen decides what a row click does: nothing (hover only) or open a view (page, drawer …)"
+  - scope: part:row
+    topic: behavior
+    rule: "Optional row actions: up to 3 Icon buttons at the right edge of the row on hover, more in a \"Mehr\" Menu as the last button; visible when the row has keyboard focus. TODO: Table / Row actions missing from the design system"
+  - scope: part:cell_text
+    topic: content
+    rule: One line, truncated with … and the full text in a Tooltip; the second line ({subtitle} in fg/subtle) only for a subline such as the category
+  - scope: part:cell_text
+    topic: data
+    rule: "Cell types: text (+ subline), number with unit (right-aligned, de-DE thousands separator, unit in the column header), status (Chip), date (TT.MM.JJJJ)"
+
+  # Selection
+  - scope: part:column_header_selection
+    topic: behavior
+    rule: Selects really all objects, including rows that are not loaded yet
+  - scope: part:group_header_selection
+    topic: behavior
+    rule: Selects the whole group, including collapsed rows; partly selected → indeterminate
+  - scope: uses:Bulk action bar
+    topic: state
+    when: At least one row is selected
+    rule: Visible, floating at the bottom centre above the grid
+  - scope: component
+    topic: behavior
+    rule: Esc while focus is in the Table clears the selection
+  - scope: component
+    topic: behavior
+    rule: Any change to search, filter, sorting or grouping clears the selection
+  - scope: uses:Bulk action bar
+    topic: behavior
+    rule: Delete is confirmed with a Status modal ("12 Bauteile löschen?", destructive button); afterwards the selection is empty
+
+  # Grouping
+  - scope: part:group_header
+    topic: behavior
+    rule: Groups start expanded; the chevron collapses and expands a group; the state is stored per view
+  - scope: part:group_header
+    topic: behavior
+    rule: While scrolling, the current group header sticks below the column header; the next group header pushes it up and out before it sticks itself
+  - scope: part:group_header_text
+    topic: data
+    rule: Shows one aggregation per column, there is no separate group name; the grouped column shows its shared value
+  - scope: part:group_header_text
+    topic: data
+    rule: Number columns use the aggregation set in the column definition (sum, average, median, min or max), computed over all objects of the group (server values), not only loaded rows; skeleton in the cell until the value arrives
+  - scope: part:group_header_text
+    topic: data
+    rule: Text columns show their value only if it is the same for all objects of the group, otherwise the cell stays empty
+
+  # Scrolling, loading, states
+  - scope: component
+    topic: layout
+    rule: Only the rows scroll; header, column header and footer stay. Horizontally the column headers scroll along; only the selection column stays fixed on the left
+  - scope: component
+    topic: behavior
+    rule: Loads more rows automatically shortly before the end of the loaded rows (batch size set by the screen, e.g. 50), with skeleton rows at the end while loading
+  - scope: component
+    topic: behavior
+    rule: Only visible rows are rendered (virtualized), always
+  - scope: part:footer
+    topic: content
+    rule: Always visible, also when everything is loaded ("{value} von {total_value} Objekten wurden geladen")
+  - scope: component
+    topic: data
+    when: There are no objects
+    rule: Show an Empty state in the grid
+  - scope: component
+    topic: data
+    when: Data is loading for the first time
+    rule: Show skeleton rows under the column headers
+  - scope: component
+    topic: data
+    when: Search or filter finds nothing
+    rule: Show an Empty state with its own text and "Filter zurücksetzen"; the column headers stay
+  - scope: component
+    topic: data
+    when: Loading fails
+    rule: Show an Empty state in error tone with "Erneut versuchen"
+  - scope: part:footer
+    topic: data
+    when: Loading more rows fails
+    rule: The loaded rows stay; the footer shows the error
+  - scope: component
+    topic: data
+    when: Search, filter, sorting or grouping changes while rows are shown
+    rule: Keep the old rows dimmed until the new result arrives, then scroll to the top
+  - scope: component
+    topic: layout
+    rule: No density toggle; the Table follows the app density (data-density)
+
+relations:
+  - type: alternative
+    target: Data grid
+    note: Same as Table plus inline editing of cells
+  - type: alternative
+    target: "TODO: Mobile counterpart of Table"
+    note: Table is desktop only
+  - type: uses
+    target: Bulk action bar
+    note: Actions for the selected rows
+  - type: uses
+    target: Button group
+    note: Tertiary, in the action buttons slot
+  - type: uses
+    target: Chip
+    note: Active rules in the chip overview
+  - type: uses
+    target: Segmented control
+    note: Collection switch and chip overview style
+  - type: uses
+    target: Input field
+    note: Search
+  - type: uses
+    target: Checkbox
+    note: Row, group and header selection
+  - type: uses
+    target: Menu
+    note: Column menu, grouping, sorting, row actions "Mehr"
+  - type: uses
+    target: Empty state
+    note: No data, no match, error
+  - type: uses
+    target: Status modal
+    note: Confirming delete
+
+examples: []
+
+figma_gaps:
+  - scope: part:tabs
+    kind: other
+    figma: Action bar has the boolean "Show Tabs"
+    code: No tabs in the action bar
+    todo: Remove the property "Show Tabs" and its layer from Table / Header / Action bar
+  - scope: part:row
+    kind: missing_part
+    figma: No row actions
+    code: Up to 3 Icon buttons plus a "Mehr" Menu at the right edge of the row on hover and focus
+    todo: Add a part "Table / Row / Actions" and show it in Row State=Hover
+  - scope: part:row
+    kind: missing_state
+    figma: Row has only State Default and Hover
+    code: Focus state for keyboard focus on the row (shows the row actions)
+    todo: Add Row State=Focus
+  - scope: slot:action_buttons
+    kind: missing_part
+    figma: No button for the column list
+    code: Column list button in the Button group (show, hide, reorder columns)
+    todo: Add a column list button to the Button group in Table / Header / Action bar
+  - scope: part:filtering_button
+    kind: missing_part
+    figma: No filter popup
+    code: "TODO: Filter popup missing from the design system"
+    todo: Design the filter popup for advanced filter rules
+  - scope: part:column_header
+    kind: missing_state
+    figma: No resize, sorted or dragging state in the column header
+    code: Resize edge in line/brand, sort arrow for the active sort, drag state while reordering
+    todo: Add these states to Table / Header / Column header / Text
+  - scope: component
+    kind: missing_state
+    figma: No loading, empty, no-match or error state
+    code: Skeleton rows, Empty state for no data, no match and error, dimmed rows while reloading, footer error
+    todo: Add examples of these states to the Table page
+
+open_questions:
+  - "Footer during the first load: code shows \"Objekte werden geladen …\" while the total is not known yet – confirm?"
+  - "Loading more: code requests the next batch 10 rows before the end of the loaded rows and shows 3 skeleton rows – confirm?"
+  - "Chip overview: code starts with it hidden (\"Details einblenden\" off) and shows \"Keine Gruppierung, Filter oder Sortierung aktiv.\" when it is on but no rule is active – confirm?"
+  - "Sortieren: code adds \"Sortierung entfernen\" to the Menu while a sort is active – confirm?"
+  - "Column list: code reorders by dragging the grip or with Alt + ↑/↓ on it – design the column list in Figma"
+  - "Group order: code sorts groups by their key (ascending), but follows the sorting when it sorts by a grouped column – confirm?"
+  - "Aggregation markers: Figma only shows Σ. Code shows Σ for sum and a short label for the others (Ø, Median, Min, Max) – confirm or design in Figma?"
+  - "Group checkbox: the code can only select the loaded rows of a group, not the group's rows that are not loaded yet – does the server need a group selection?"
+  - "Objects without a value in a grouped column are grouped under \"–\" – is that the wanted label?"
+  - What replaces the Table on mobile (Layout Schmal or touch)?
+  - May a number column show no aggregation in the group header?
+  - Does a selected row get its own visual state beyond the checked Checkbox?
+  - "While grouping: highlight the column group header (column_group_header) in color? To be tried in Figma first; until then no highlight in code."

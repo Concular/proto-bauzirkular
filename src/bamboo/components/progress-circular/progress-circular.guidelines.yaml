@@ -1,0 +1,131 @@
+# derived: generated from Figma – do not edit by hand
+name: Progress / Circular
+status: stable
+role: [display, feedback]
+platform: hybrid
+basis: custom
+figma_node: "2541:1805"
+summary: Shows a known value from 0 to 100 % compactly as a ring – the progress of a running process or a completeness, e.g. a material passport that is 75 % complete.
+
+derived:
+  description: "Zeigt einen bekannten Wert (0–100 %) als Ring. Tone kodiert die Bedeutung des Werts, nicht den Wert selbst. Code: role=\"progressbar\" (laufender Vorgang) bzw. role=\"meter\" (Messwert/Vollständigkeit) mit aria-valuenow/min/max. Nicht für unbekannte Wartezeiten → Loader / Spinner."
+  properties:
+    - name: Size
+      type: variant
+      values: [XS, S, M, L, XL]
+      default: XL
+    - name: Tone
+      type: variant
+      values: [Error, Warning, Success, Info]
+      default: Error
+    - name: Show value
+      type: boolean
+      default: true
+  interaction_states: []
+  parts:
+    - name: ring
+    - name: value
+      controlled_by: "Show value"
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "tone=error": [bg/danger-subtle, bg/danger, fg/default]
+    "tone=warning": [bg/warning-subtle, bg/warning, fg/default]
+    "tone=success": [bg/success-subtle, bg/success, fg/default]
+    "tone=info": [bg/brand-subtle, bg/brand, fg/default]
+    "size=xl": [Media/xl, body/lg-strong]
+    "size=l": [Media/lg, body/sm-strong]
+    "size=m": [body/md-strong]
+    "size=s": [body/sm-strong]
+    "size=xs": [body/sm-strong]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use to show a known value from 0 to 100 % – the progress of a running process or a completeness, e.g. "Materialpass 75 % vollständig"
+  - scope: component
+    topic: usage
+    when: The waiting time is unknown
+    rule: Do not use Progress / Circular
+    instead: Spinner
+  - scope: component
+    topic: usage
+    when: A status without a value
+    rule: Do not use Progress / Circular
+    instead: Badge / Status
+  - scope: component
+    topic: usage
+    when: A value with a unit such as kg or m²
+    rule: Do not use Progress / Circular
+    instead: Key value
+  - scope: component
+    topic: usage
+    when: Progress across the full width of an area
+    rule: Do not use Progress / Circular
+    instead: Progress / Linear
+  - scope: prop:tone
+    topic: meaning
+    rule: "Tone follows the value: below 50 % Error, 50–79 % Warning, 80 % and above Success"
+  - scope: value:tone=info
+    topic: meaning
+    rule: A running process, independent of its value
+  - scope: value:tone=info
+    topic: state
+    when: The running process reaches 100 %
+    rule: Switch to Tone=Success
+  - scope: value:size=xs
+    topic: usage
+    rule: In table rows and lists
+  - scope: value:size=s
+    topic: usage
+    rule: In table rows and lists
+  - scope: value:size=m
+    topic: usage
+    rule: In cards
+  - scope: value:size=l
+    topic: usage
+    rule: On detail and result pages, e.g. after an import has finished
+  - scope: value:size=xl
+    topic: usage
+    rule: On detail and result pages, e.g. after an import has finished
+  - scope: part:value
+    topic: state
+    when: The same value is shown as text right next to the ring
+    rule: Hide the value; the ring keeps it as aria-valuenow
+  - scope: part:value
+    topic: content
+    rule: Whole percent, rounded down – "100 %" only when the value is really complete (99.6 % → "99%")
+  - scope: component
+    topic: a11y
+    rule: role="progressbar" for a running process, role="meter" for a measured value or a completeness, each with aria-valuenow, aria-valuemin=0 and aria-valuemax=100
+  - scope: component
+    topic: a11y
+    when: The context is not given by its surroundings, e.g. a row header in a table or a heading on the page
+    rule: Give the ring an accessible name that says what is measured, e.g. "Vollständigkeit Materialpass"
+  - scope: component
+    topic: a11y
+    rule: The percentage and the surrounding text carry the meaning; no extra icon for Error or Warning
+
+relations:
+  - type: alternative
+    target: Spinner
+    note: Unknown waiting time
+  - type: alternative
+    target: Badge / Status
+    note: Status without a value; same sizes per context
+  - type: alternative
+    target: Key value
+    note: A value with a unit
+  - type: alternative
+    target: Progress / Linear
+    note: Progress across the full width or labelled with absolute numbers; same tone model
+
+examples: []
+
+figma_gaps:
+  - scope: prop:tone
+    kind: other
+    figma: Tone is chosen freely per instance
+    code: Tone is derived from the value (below 50 % Error, 50–79 % Warning, 80 % and above Success); only Info for a running process is set explicitly
+    todo: Add the thresholds to the Progress / Circular description

@@ -1,0 +1,157 @@
+# derived: generated from Figma – do not edit by hand
+name: Alert / Box
+status: stable
+role: [feedback]
+platform: hybrid
+basis: custom
+figma_node: "6556:82"
+summary: Shows an important message about a page or section directly in the content, e.g. a warning before saving.
+
+derived:
+  description: ""
+  properties:
+    - name: Type
+      type: variant
+      values: [Warning, Error, Success, Info]
+      default: Warning
+    - name: Size
+      type: variant
+      values: [Default]
+      default: Default
+    - name: Show headline
+      type: boolean
+      default: true
+    - name: Show buttons
+      type: boolean
+      default: true
+    - name: Show button left
+      type: boolean
+      default: true
+    - name: Show button right
+      type: boolean
+      default: true
+  interaction_states: []
+  parts:
+    - name: icon
+    - name: headline
+      controlled_by: "Show headline"
+    - name: description
+    - name: buttons
+      controlled_by: "Show buttons"
+    - name: button_left
+      controlled_by: "Show button left"
+    - name: button_right
+      controlled_by: "Show button right"
+  slots: []
+  uses: [Button]
+  placeholders: []
+  tokens:
+    "type=warning": [bg/warning-subtle, fg/warning, fg/default]
+    "type=error": [bg/danger-subtle, fg/danger, fg/default]
+    "type=success": [bg/success-subtle, fg/success, fg/default]
+    "type=info": [bg/brand-subtle, fg/brand, fg/default]
+
+rules:
+  - scope: component
+    topic: usage
+    when: A message concerns a page or a section and stands on its own in the content
+    rule: Use Alert / Box
+  - scope: component
+    topic: usage
+    when: Short feedback after an action, e.g. "Gespeichert"
+    rule: Do not use Alert / Box
+    instead: Toast
+  - scope: component
+    topic: usage
+    when: A hint is shown inside another component, e.g. an empty state
+    rule: Do not use Alert / Box
+    instead: Alert / Text
+  - scope: component
+    topic: usage
+    when: Information or an error concerns a single form field
+    rule: Do not use Alert / Box
+    instead: Helper text or error text of the Input field
+  - scope: value:type=error
+    topic: meaning
+    rule: Something failed or is blocked; the user has to act
+  - scope: value:type=warning
+    topic: meaning
+    rule: The user can continue, but with a risk or consequences
+  - scope: value:type=success
+    topic: meaning
+    rule: A process has been completed
+  - scope: value:type=info
+    topic: meaning
+    rule: Neutral hint without pressure to act
+  - scope: part:headline
+    topic: state
+    when: The description is one short sentence
+    rule: Hide the headline
+  - scope: part:headline
+    topic: state
+    when: The description is longer or has several sentences
+    rule: Show the headline
+  - scope: part:description
+    topic: content
+    rule: Max. 3 sentences
+  - scope: part:description
+    topic: content
+    rule: No links in the description; any navigation goes through button_right
+  - scope: part:button_left
+    topic: behavior
+    rule: Dismisses the alert and nothing else; it stays closed for the current session or process
+  - scope: part:button_left
+    topic: state
+    rule: Available for every Type, including Error – an error alert may be dismissed while the problem persists
+  - scope: part:button_right
+    topic: behavior
+    rule: Triggers exactly one action related to the message; which action is up to the screen (e.g. retry, open the affected place, open a dialog)
+  - scope: component
+    topic: layout
+    rule: Full width of the content area
+  - scope: component
+    topic: layout
+    rule: Place directly below the title of the page or section it concerns; without a title, at the top of that content area
+  - scope: component
+    topic: composition
+    when: Several messages occur in the same area at the same time
+    rule: Stack max. 2 alerts, Error first; combine more into one alert that summarizes them (e.g. "3 Probleme gefunden")
+  - scope: component
+    topic: a11y
+    when: Type is Error or Warning
+    rule: Use role="alert" so screen readers announce it immediately
+  - scope: component
+    topic: a11y
+    when: Type is Success or Info
+    rule: Use role="status" so screen readers announce it politely
+
+relations:
+  - type: alternative
+    target: Toast
+    note: Short feedback after an action
+  - type: alternative
+    target: Alert / Text
+    note: Hints inside other components, e.g. an empty state
+  - type: alternative
+    target: Input field
+    note: Helper or error text for a single field
+  - type: uses
+    target: Button
+    note: Ghost button in size S, tinted to match the Type
+
+examples: []
+
+figma_gaps:
+  - scope: component
+    kind: other
+    figma: Fixed width of 435 px
+    code: Full width of the content area
+    todo: Set the component width to Fill container so instances stretch with their parent
+  - scope: part:headline
+    kind: missing_property
+    figma: Headline and description are fixed texts, not text properties
+    code: headline and description as props
+    todo: Create text properties "Headline" and "Description" on the text layers
+
+open_questions:
+  - Size has only the value Default – are more sizes planned, or can the property be removed?

@@ -1,0 +1,128 @@
+# derived: generated from Figma – do not edit by hand
+name: Key value
+status: stable
+role: [display]
+platform: hybrid
+basis: custom
+figma_node: "1971:1005"
+summary: Shows a single read-only value with its label, e.g. "Gross floor area 1,200 m²" in a card or in a row of key figures below a page title.
+
+derived:
+  description: ""
+  properties:
+    - name: Orientation
+      type: variant
+      values: [Vertical, Horizontal]
+      default: Vertical
+    - name: Size
+      type: variant
+      values: [Md, Sm]
+      default: Md
+    - name: Label
+      type: text
+      default: "{label}"
+    - name: Value
+      type: text
+      default: "{value}"
+    - name: Show icon
+      type: boolean
+      default: true
+    - name: Icon
+      type: instance_swap
+      default: hash
+  interaction_states: []
+  parts:
+    - name: icon
+      controlled_by: "Show icon"
+    - name: label
+    - name: value
+  slots: []
+  uses: []
+  placeholders: ["{label}", "{value}"]
+  tokens:
+    component: [fg/default]
+    "orientation=vertical": [gap-tight]
+    "orientation=horizontal,size=md": [gap-group]
+    "orientation=horizontal,size=sm": [gap-cluster]
+    "size=md": [body/md-strong, body/md]
+    "size=sm": [body/sm-strong, body/sm]
+    "part:icon": [icon-size/sm, Gray/500]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use to show a single read-only value with its label
+  - scope: component
+    topic: usage
+    rule: Use in cards, e.g. area and year of construction on a project card, and in a row of key figures below a page title
+  - scope: component
+    topic: usage
+    when: Several records share the same fields, or the values sit in a Panel
+    rule: Do not use Key value
+    instead: Table
+  - scope: component
+    topic: usage
+    when: The value can be edited
+    rule: Do not use Key value
+    instead: InputField, or a data grid for tabular data
+  - scope: component
+    topic: behavior
+    rule: Display only – neither label nor value is clickable, no links, no copy action
+  - scope: value:orientation=vertical
+    topic: usage
+    rule: When several Key values stand side by side in a row
+  - scope: value:orientation=horizontal
+    topic: usage
+    rule: When several Key values are stacked as a list
+  - scope: value:size=md
+    topic: usage
+    rule: On pages
+  - scope: value:size=sm
+    topic: usage
+    rule: In cards and areas with little space
+  - scope: part:icon
+    topic: meaning
+    rule: Describes the kind of value, e.g. hash for a count or ID, a calendar for a date
+  - scope: part:icon
+    topic: composition
+    rule: Within one group either all Key values show an icon or none
+  - scope: part:value
+    topic: content
+    rule: An empty value is shown as "–"
+  - scope: part:value
+    topic: content
+    when: Orientation is Vertical
+    rule: A long value wraps to the next line
+  - scope: part:value
+    topic: content
+    when: Orientation is Horizontal
+    rule: A long value is cut with "…" on one line and the full value is shown in a Tooltip
+  - scope: component
+    topic: a11y
+    rule: A group of Key values is one description list; label is the term, value its description
+
+relations:
+  - type: alternative
+    target: Table
+    note: For several records with the same fields and for values inside a Panel
+  - type: alternative
+    target: InputField
+    note: When the value can be edited
+  - type: uses
+    target: Tooltip
+    note: Full value of a cut horizontal value
+
+figma_gaps:
+  - scope: part:icon
+    kind: other
+    figma: Icon stroke bound to the primitive Gray/500
+    code: Icon colored with fg/subtle
+    todo: Bind the icon stroke to fg/subtle
+  - scope: part:value
+    kind: missing_state
+    figma: No example of an empty value or a long, cut value
+    code: Empty value shown as "–"; long value wraps (Vertical) or is cut with "…" and a Tooltip (Horizontal)
+    todo: Add examples for an empty value and a long value in both orientations
+
+open_questions:
+  - A data grid for editable tabular values is not in the design system yet.

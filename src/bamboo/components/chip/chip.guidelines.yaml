@@ -1,0 +1,143 @@
+# derived: generated from Figma – do not edit by hand
+name: Chip
+status: stable
+role: [display, action]
+platform: hybrid
+basis: custom
+figma_node: "6526:92"
+summary: Shows a selection that was made (entity, filter, sort order) or a status compactly and makes it clickable and removable.
+
+derived:
+  description: ""
+  properties:
+    - name: Status
+      type: variant
+      values: [Default, Success, Error, Warning, Ghost]
+      default: Default
+    - name: Size
+      type: variant
+      values: [Md, XS, 2XS]
+      default: Md
+    - name: Show icon left
+      type: boolean
+      default: false
+    - name: Show icon right
+      type: boolean
+      default: false
+    - name: Icon left
+      type: instance_swap
+    - name: Icon right
+      type: instance_swap
+  interaction_states: [hover]
+  parts:
+    - name: label
+    - name: icon_left
+      controlled_by: "Show icon left"
+    - name: icon_right
+      controlled_by: "Show icon right"
+  slots: []
+  uses: []
+  placeholders: ["{title}"]
+  tokens:
+    "status=default": [bg/brand-subtle, fg/brand]
+    "status=success": [bg/success-subtle, fg/success]
+    "status=error": [bg/danger-subtle, fg/danger]
+    "status=warning": [bg/warning-subtle, fg/warning]
+    "status=ghost": [line/strong, fg/default]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Showing the result of an interaction (selected entity, active filter, chosen sort order)
+    rule: Use the chip as interactive (with hover, clickable)
+  - scope: component
+    topic: usage
+    when: Only a status is shown, no interaction
+    rule: Use the chip without hover state and without click handler
+  - scope: component
+    topic: behavior
+    when: Click on the chip (outside the X)
+    rule: Opens a freely chosen target, e.g. the entity's page or the filter settings
+  - scope: component
+    topic: behavior
+    when: Click on the X (remove_button)
+    rule: Removes the selection; the X is a separate click target and does not trigger the chip click
+  - scope: component
+    topic: state
+    when: The selection may be removed
+    rule: Show the X on the right (prop removable)
+  - scope: value:status=default
+    topic: meaning
+    rule: Neutral category or selection without judgement
+  - scope: value:status=success
+    topic: meaning
+    rule: Use only when the chip shows the status of a value (positive, e.g. check passed)
+  - scope: value:status=warning
+    topic: meaning
+    rule: Use only when the chip shows the status of a value (notice/deviation)
+  - scope: value:status=error
+    topic: meaning
+    rule: Use only when the chip shows the status of a value (error/check failed)
+  - scope: value:status=ghost
+    topic: meaning
+    rule: An option the user can activate but has not activated yet, e.g. a filter property in the List toolbar
+  - scope: value:status=ghost
+    topic: behavior
+    rule: Always interactive; tapping activates the option and the chip switches to Status=Default
+  - scope: value:status=ghost
+    topic: behavior
+    when: The user removes an activated option with the X
+    rule: The chip switches back to Status=Ghost
+  - scope: value:status=ghost
+    topic: composition
+    rule: Icon left and icon right are allowed; never show the remove X, as nothing is selected that could be removed
+  - scope: value:size=md
+    topic: usage
+    rule: Default; use in filter bars and forms
+  - scope: value:size=xs
+    topic: usage
+    rule: Use in table cells
+  - scope: value:size=2xs
+    topic: usage
+    rule: Use in dense lists or inline next to text
+  - scope: part:icon_left
+    topic: meaning
+    rule: Shows the kind of selection (filter icon for filters, sort icon for sort order, entity-type icon for entities)
+  - scope: part:label
+    topic: content
+    rule: Single line; truncate with "…" from 24 characters and show the full text as a tooltip
+  - scope: component
+    topic: state
+    when: The chip or the X has keyboard focus
+    rule: Show a visible focus ring (focus-visible), separately for chip and X
+
+relations:
+  - type: uses
+    target: Tooltip
+    note: Full text for a truncated label
+  - type: used_in
+    target: Table
+    note: Size XS in table cells
+
+examples: []
+
+figma_gaps:
+  - scope: component
+    kind: missing_part
+    figma: No remove X; Icon right is a freely swappable icon (default chevron-up)
+    code: Prop removable shows an X with its own click target on the right
+    todo: Add boolean property "Removable" with part remove_button (X icon, own hover area)
+  - scope: component
+    kind: missing_state
+    figma: No focus state
+    code: Visible focus ring on focus-visible, separately for chip and X
+    todo: Add variant State=Focus for the chip and a focus state for the X
+  - scope: part:label
+    kind: missing_property
+    figma: Label is not a text property ({title} as fixed text)
+    code: Label as prop/children
+    todo: Create text property "Label" on the text layer
+
+open_questions:
+  - Is there a disabled state, e.g. for a selection that may not be removed?
+  - Size names (Md, XS, 2XS) differ from the Button (S, M, L) – should they be unified in code?

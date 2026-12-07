@@ -1,0 +1,81 @@
+# derived: generated from Figma – do not edit by hand
+name: Badge / Status
+status: stable
+role: [feedback]
+platform: hybrid
+basis: custom
+figma_node: "6757:107"
+summary: Shows the status of an item as a round icon, e.g. next to a list entry or in a step overview.
+
+derived:
+  description: ""
+  properties:
+    - name: Size
+      type: variant
+      values: [L, M, S, XS, XL]
+      default: XL
+    - name: State
+      type: variant
+      values: [Info, Error, Warning, Success]
+      default: Error
+  interaction_states: []
+  parts:
+    - name: icon
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "state=error": [bg/danger-subtle, fg/danger]
+    "state=warning": [bg/warning-subtle, fg/warning]
+    "state=success": [bg/success-subtle, fg/success]
+    "state=info": [bg/brand-subtle, fg/brand]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use to show the status of an item as an icon, e.g. next to a list entry or in a step overview
+  - scope: component
+    topic: usage
+    when: The status needs to be explained in words
+    rule: Do not use Badge / Status
+    instead: Alert / Text
+  - scope: component
+    topic: usage
+    when: The status belongs to a value, e.g. in a table cell
+    rule: Do not use Badge / Status
+    instead: Chip
+  - scope: value:size=xs
+    topic: usage
+    rule: In lists and table rows
+  - scope: value:size=s
+    topic: usage
+    rule: In lists and table rows
+  - scope: value:size=m
+    topic: usage
+    rule: In cards
+  - scope: value:size=l
+    topic: usage
+    rule: On result or completion pages, e.g. after an import has finished
+  - scope: value:size=xl
+    topic: usage
+    rule: On result or completion pages, e.g. after an import has finished
+  - scope: component
+    topic: a11y
+    rule: Always has an accessible name for its state, e.g. "Fehler"
+  - scope: component
+    topic: a11y
+    when: A visible text right next to it already states the same status
+    rule: Hide the badge from screen readers
+
+relations:
+  - type: alternative
+    target: Alert / Text
+    note: When the status needs words; uses the same icons per state
+  - type: alternative
+    target: Chip
+    note: For the status of a value, e.g. in a table cell
+  - type: alternative
+    target: Avatar
+    note: Same sizes; Avatar represents an entity, Badge / Status a state
+
+examples: []

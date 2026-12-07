@@ -1,0 +1,132 @@
+# derived: generated from Figma – do not edit by hand
+name: Checkbox
+status: stable
+role: [input]
+platform: hybrid
+basis: "@headlessui/react Checkbox"
+figma_node: "6426:58"
+summary: Lets the user select or deselect one of several independent options, mostly inside selection lists, menus and tables.
+
+derived:
+  description: ""
+  properties:
+    - name: Size
+      type: variant
+      values: [M]
+      default: M
+    - name: Checked
+      type: variant
+      values: ["True", "False"]
+      default: "True"
+    - name: Disabled
+      type: variant
+      values: ["False", "True"]
+      default: "False"
+  interaction_states: []
+  parts:
+    - name: box
+    - name: check_icon
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "checked=false": [line/strong]
+    "checked=true": [bg/brand]
+    "checked=true, disabled=true": [bg/neutral]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Selection inside Table, Option List, Menu or Resource list
+    rule: Use the bare Checkbox without a label; the surrounding item or row provides the context
+  - scope: component
+    topic: usage
+    when: Checkbox stands on its own in a screen or form
+    rule: Do not use the bare Checkbox
+    instead: Checkbox item
+    why: The bare Checkbox has no label
+  - scope: component
+    topic: usage
+    when: A feature or setting is turned on or off (e.g. "E-Mail-Benachrichtigungen"), immediately or as a form field
+    rule: Do not use Checkbox
+    instead: Toggle
+  - scope: component
+    topic: usage
+    when: Options are mutually exclusive, exactly one can be chosen
+    rule: Do not use Checkbox
+    instead: Radio group
+  - scope: component
+    topic: state
+    when: Some but not all rows of a Table are selected
+    rule: The select-all Checkbox in the Table column header is indeterminate
+  - scope: component
+    topic: behavior
+    when: The indeterminate select-all Checkbox is clicked
+    rule: All rows are deselected and the Checkbox becomes unchecked
+  - scope: prop:disabled
+    topic: state
+    when: Disabled=True, Checked=False
+    rule: Keep the border at line/strong, identical to the enabled unchecked Checkbox; the disabled state is conveyed by the surrounding item
+  - scope: component
+    topic: state
+    rule: A keyboard focus shows a focus-visible ring
+  - scope: component
+    topic: state
+    rule: There is no error state; validation errors are shown by the surrounding form, not by the Checkbox
+  - scope: component
+    topic: behavior
+    when: Checkbox sits in an Option List, Menu or Resource list item
+    rule: A click anywhere on the item toggles the Checkbox; the Checkbox itself only reflects the state
+  - scope: component
+    topic: a11y
+    when: Select-all Checkbox in the Table column header
+    rule: Accessible name is "Alle auswählen"
+  - scope: component
+    topic: a11y
+    when: Row selection Checkbox in a Table
+    rule: Accessible name is "{Zeilenname} auswählen"
+
+relations:
+  - type: alternative
+    target: Checkbox item
+    note: Checkbox with a label, for use outside of compositions (e.g. forms)
+  - type: alternative
+    target: Toggle
+    note: Turns a feature or setting on or off; bare inside Table rows, list items and Card headers
+  - type: alternative
+    target: Radio group
+    note: For mutually exclusive options; exactly one can be chosen
+  - type: used_in
+    target: Table
+    note: Column header, group header and row selection
+  - type: used_in
+    target: Option List
+    note: Items with Selection=Multiple
+  - type: used_in
+    target: Menu
+    note: Items with Selection=Multiple
+  - type: used_in
+    target: Resource list
+    note: Item selection
+
+examples:
+  - figma_node: "6666:5171"
+    note: Select-all Checkbox in the Table column header
+  - figma_node: "6636:100"
+    note: Checked Checkbox in an Option List item with multiple selection
+
+figma_gaps:
+  - scope: value:checked=indeterminate
+    kind: missing_value
+    figma: Checked has only True and False
+    code: Headless UI Checkbox with indeterminate for partial Table selection
+    todo: Add Checked=Indeterminate (minus icon) to the Checkbox component set
+  - scope: component
+    kind: missing_state
+    figma: No focus state
+    code: focus-visible ring
+    todo: Add a focus state showing the focus ring to the Checkbox component set
+
+open_questions:
+  - Which tokens does the indeterminate Checkbox use (same as Checked=True, bg/brand)?
+  - Does the Table group header Checkbox also become indeterminate when only some rows of the group are selected?

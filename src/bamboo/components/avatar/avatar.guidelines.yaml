@@ -1,0 +1,135 @@
+# derived: generated from Figma – do not edit by hand
+name: Avatar
+status: stable
+role: [display]
+platform: hybrid
+basis: custom
+figma_node: "6518:221"
+summary: Shows a person, company or project as an image, initials or an icon.
+
+derived:
+  description: "Anzeige-Element für Personen, Firmen und Projekte. Circle = Person, Square = Firma/Projekt. Fallback im Code: Bild → Initialen → Icon. Foto am Layer „photo“ überschreiben. Initialen-Farbe nur aus der Akzentliste (im Code per Hash aus dem Namen). Nicht klickbar – für Interaktion in Button/Link einbetten. Größe reagiert nicht auf Bedienung oder Dichte."
+  properties:
+    - name: Size
+      type: variant
+      values: [XS, S, M, L, XL]
+      default: XS
+    - name: Shape
+      type: variant
+      values: [Circle, Square]
+      default: Circle
+    - name: Type
+      type: variant
+      values: [Image, Initials, Icon]
+      default: Image
+    - name: Initials
+      type: text
+      default: AK
+    - name: Icon
+      type: instance_swap
+      default: user
+    - name: Ring
+      type: boolean
+      default: false
+    - name: Status
+      type: boolean
+      default: false
+  interaction_states: []
+  parts:
+    - name: photo
+    - name: initials
+    - name: icon
+    - name: ring
+      controlled_by: "Ring"
+    - name: status
+      controlled_by: "Status"
+  slots: []
+  uses: [Avatar/Status]
+  placeholders: []
+  tokens:
+    "type=image": [bg/neutral]
+    "type=initials": [bg/brand-subtle, fg/brand]
+    "type=icon": [bg/neutral, fg/subtle]
+    "part:ring": [bg/surface]
+    "part:status": [bg/surface, fg/success, bg/warning, fg/danger]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use to represent a person, company or project by image, initials or icon
+  - scope: component
+    topic: behavior
+    rule: Not clickable on its own; for interaction, place the Avatar inside a Button or link
+  - scope: component
+    topic: usage
+    when: The status of an object needs to be shown
+    rule: Do not use Avatar
+    instead: Chip
+  - scope: value:shape=circle
+    topic: meaning
+    rule: Represents a person
+  - scope: value:shape=square
+    topic: meaning
+    rule: Represents a company or a project
+  - scope: prop:type
+    topic: state
+    rule: "Fallback order: Image when a photo exists, else Initials when a name exists, else Icon"
+  - scope: value:size=xs
+    topic: usage
+    rule: In table cells and chips
+  - scope: value:size=s
+    topic: usage
+    rule: In lists and menus
+  - scope: value:size=m
+    topic: usage
+    rule: In the header
+  - scope: value:size=l
+    topic: usage
+    rule: In cards
+  - scope: value:size=xl
+    topic: usage
+    rule: On profile and detail pages
+  - scope: component
+    topic: layout
+    rule: Size does not change with density or pointer mode
+  - scope: part:ring
+    topic: state
+    when: Avatars overlap in a group, e.g. project members
+    rule: Show ring to separate each avatar from its neighbour
+  - scope: part:status
+    topic: state
+    rule: Only for persons (Shape=Circle) and only where real presence data exists
+  - scope: part:initials
+    topic: content
+    rule: "Max. 2 uppercase letters: for a person the first letters of first and last name, for a company or project the first letters of the first two words"
+  - scope: part:initials
+    topic: meaning
+    rule: Always fg/brand on bg/brand-subtle – no accent colors per name
+  - scope: part:icon
+    topic: content
+    rule: Any icon from `src/icons` may be used; user is the default for persons
+
+relations:
+  - type: alternative
+    target: Chip
+    note: For the status of an object instead of representing an entity
+  - type: pattern
+    target: Button
+    note: Wrap the Avatar in a Button or link when it needs to be interactive
+
+examples: []
+
+figma_gaps:
+  - scope: component
+    kind: missing_state
+    figma: No interaction states – the description says "Nicht klickbar"
+    code: Not interactive yet; wrapped in a Button or link when needed
+    todo: Plan interactive use of Avatar – add hover and focus states and update the description
+  - scope: part:initials
+    kind: other
+    figma: Description says the initials color comes from an accent list via a hash of the name
+    code: Always fg/brand on bg/brand-subtle
+    todo: Remove the accent list sentence from the component description
+
+open_questions:
+  - How should an interactive Avatar look and behave (hover, focus, what a click opens)?

@@ -1,0 +1,161 @@
+# Header guidelines – Concular DS (draft v0.1, 2026-11-17)
+# Foundation, not a component: invariants every header and toolbar row must meet.
+# Every component keeps its own dedicated header (Header / Desktop, Bottom sheet / Header, Resource list / Header …);
+# this file only defines the shared heights and build rules. Short form: CLAUDE.md, section "Headers".
+name: Header heights
+status: draft
+summary: Defines fixed header and toolbar heights and how headers are built, so that the bottom borders of headers side by side line up exactly – not which header a component uses.
+
+levels:
+  must: Strict – enforced by a token, component or test. Deviation only through a design system change.
+  should: Frame with a default. Deviation allowed when justified in the PR or Figma comment.
+  free: No rule beyond the tokens.
+
+scope: Every header row at the top of a page, shell area, panel, overlay or list, and every toolbar row directly below a header. Not table rows and column headers (they follow row-height).
+
+tokens:
+  # Collection "Size" (one mode, no Dichte or Bedienung modes) – the height never changes with density or input method
+  - token: header-height/sm
+    value: 40
+    class: h-header-height-sm
+    use: Small header – small panel, menu header, sub-areas
+    controls_max: control-height/xs
+  - token: header-height/md
+    value: 48
+    class: h-header-height-md
+    use: Region header – panel, list
+    controls_max: control-height/md
+  - token: header-height/lg
+    value: 64
+    class: h-header-height-lg
+    use: Page and shell header, overlays, table title – the only size with a subtitle
+    controls_max: control-height/lg
+  - token: toolbar-height/md
+    value: 56
+    class: h-toolbar-height-md
+    use: One toolbar row below a header – search, filter chips, action bar
+    controls_max: control-height/md
+
+principles:
+  - "Dedicated headers, shared heights: every component has its own header part; none is replaced by a generic header. What they share is the height scale and the build rules below."
+  - "Height is fixed, not derived: padding and content never set the height. That is why headers side by side line up in every mode."
+  - "The border belongs to the height: a 64 px header is 64 px including its bottom line, so the line sits on the same pixel row in every header of that size."
+  - "One row per header: everything that does not fit into one row is a toolbar row below it, with its own fixed height."
+  - "Neighbours share a size: headers that can sit side by side in a layout use the same size token."
+
+rules:
+  # Height
+  - id: HD-H-01
+    level: must
+    rule: The header height is fixed and bound to header-height/sm, /md or /lg. No hug, no min-height, no raw value (h-16, 64 px).
+    check: Figma variable check, review
+  - id: HD-H-02
+    level: must
+    rule: No vertical padding in a header. Content is centered vertically; horizontal padding is inset (px-inset).
+    check: Review
+  - id: HD-H-03
+    level: must
+    rule: Controls inside a header are at most the size in controls_max of its token, so they fit in touch mode too (Bedienung = Finger).
+    check: Review in Storybook with data-pointer="touch"
+  - id: HD-H-04
+    level: must
+    rule: The height tokens have no modes. Density and input method change the content (padding-x, gaps, control sizes), never the header height.
+    check: Token structure
+  # Border
+  - id: HD-B-01
+    level: must
+    rule: "A header has a bottom border only: 1 px, line/default, inside the height. Code: border-b with box-sizing border-box (Tailwind default). Figma: stroke bottom only, stroke align Inside, Strokes included in layout off."
+    check: Figma stroke check, review
+  - id: HD-B-02
+    level: must
+    rule: No center or outside strokes on headers, toolbar rows and column headers – they shift the line by half a pixel.
+    check: Figma stroke check
+  - id: HD-B-03
+    level: must
+    rule: A header has no vertical borders. Column dividers belong to the column container (border-r over the full height), not to the header.
+    check: Review
+  - id: HD-B-04
+    level: must
+    rule: No separate Divider below a header – the bottom border is part of the header.
+    check: Review
+  # Content
+  - id: HD-C-01
+    level: must
+    rule: One row. The title is single-line and truncates with "…".
+    check: Component default
+  - id: HD-C-02
+    level: must
+    rule: A subtitle only in header-height/lg. In sm and md there is no subtitle; the information goes into the content or a toolbar row.
+    check: Component prop
+  - id: HD-C-03
+    level: must
+    rule: Search, filters, chips and bulk actions are a toolbar row below the header with toolbar-height/md – never a second row inside the header.
+    check: Review
+  - id: HD-C-04
+    level: must
+    rule: A toolbar row is one row. Overflowing content scrolls horizontally; it never wraps.
+    check: Component default
+  # Layout
+  - id: HD-L-01
+    level: must
+    rule: Headers that sit side by side use the same size token and start at the same y (no outer padding or gap above them).
+    check: Review
+  - id: HD-L-02
+    level: must
+    rule: In a multi-column layout, columns sit flush (no gap) and are separated by border-r in line/default, so the column line meets the header lines as a clean T-junction.
+    check: Review
+  - id: HD-L-03
+    level: should
+    rule: Content that never sits next to another header (Card, Accordion, Date picker) may hug its content, with header-height/sm as min height.
+    check: Review
+
+components:
+  # Dedicated header per component and its size. "now" = state before the migration; remove once a component is migrated.
+  - component: Header / Desktop
+    size: header-height/lg
+  - component: Navigation / Header
+    size: header-height/lg
+    note: Sits next to Header / Desktop
+  - component: Header / Mobile
+    size: header-height/lg
+  - component: Modal / Header
+    size: header-height/lg
+  - component: Bottom sheet / Header
+    size: header-height/lg (title row), toolbar-height/md (search row)
+    note: The drag handle sits above (inset padding) and is not part of the header height
+  - component: Panel / Header
+    size: "S: header-height/sm, M: header-height/md, L: header-height/lg"
+    note: "Panel Variant=Embedded keeps M by default; set L on the instance only when the panel sits next to the page header (HD-L-01). Icon buttons: S and M use Icon button S, L uses Icon button M – TODO: Icon button XS missing from the design system (S should use control-height/xs)"
+  - component: Resource list / Header
+    size: header-height/md
+  - component: Table / Header / Title
+    size: header-height/lg
+    note: Optional subtitle; Buttons size M
+  - component: Table / Header / Action bar
+    size: hug
+    note: Exception to HD-C-03/04 – controls row and chip overview (also Style=Vertical) keep their content height
+  - component: List toolbar
+    size: toolbar-height/md
+  - component: Menu / Header / Breadcrumb
+    size: header-height/sm
+    note: Menu is desktop only (mouse); Icon button S (32) fits
+  - component: Menu / Header / Search
+    size: toolbar-height/md
+  - component: Card, Accordion, Date picker
+    size: hug, min header-height/sm
+    note: Never side by side with another header (HD-L-03)
+  - component: Table column header, group header, selection
+    size: row-height
+    note: Row system, not a header. Figma – right stroke only, Inside, not in layout; code – border-l with first:border-l-0 (same result, one 1 px line per column edge)
+
+free:
+  - Which elements a dedicated header shows (leading button, icon, actions, menu) – as long as they fit in one row
+  - Horizontal alignment and gaps inside the header (density tokens)
+  - Background of the header (bg/surface, bg/sunken …) as defined by the component
+
+enforcement:
+  # Not built yet
+  - "Figma check for header frames with hug height or strokes not set to Inside – TODO: no check exists yet"
+  - "Storybook story with headers side by side in every mode – TODO: missing"
+
+open_questions: []

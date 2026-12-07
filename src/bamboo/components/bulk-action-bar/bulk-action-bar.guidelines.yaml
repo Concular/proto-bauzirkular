@@ -1,0 +1,127 @@
+# derived: generated from Figma – do not edit by hand
+name: Bulk action bar
+status: beta
+role: [action]
+platform: desktop
+basis: "@headlessui/react Menu"
+figma_node: "6811:2639"
+summary: Runs actions on the rows selected in a Table or Data grid, with one menu for all actions and optional instant actions next to it.
+
+derived:
+  description: ""
+  properties:
+    - name: Instant actions
+      type: slot
+  interaction_states: []
+  parts:
+    - name: action_menu_button
+    - name: icon_button
+      controlled_by: "Bulk action bar / Icon button"
+  slots:
+    - name: instant_actions
+  uses: [Button]
+  placeholders: ["{amount}", "{instance}"]
+  tokens:
+    component: [bg/brand, fg/inverse]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Rows are selected in a Table or Data grid
+    rule: Use Bulk action bar
+  - scope: component
+    topic: usage
+    when: Outside Table and Data grid
+    rule: Do not use Bulk action bar
+  - scope: component
+    topic: usage
+    when: Screen is mobile (Layout Schmal or pointer touch)
+    rule: Do not use Bulk action bar
+    instead: "TODO: Mobile counterpart of Bulk action bar missing from the design system"
+  - scope: component
+    topic: state
+    when: At least one row is selected
+    rule: Visible, floating at the bottom centre above the grid; hidden when nothing is selected
+  - scope: part:action_menu_button
+    topic: behavior
+    rule: Opens a Menu upwards with all actions for the selection
+  - scope: part:action_menu_button
+    topic: usage
+    when: Every action is an instant action, so there is nothing for a Menu to hold
+    rule: Leave out the Menu actions; the main segment then shows the count as plain text, not as a button, and never opens an empty Menu
+  - scope: part:action_menu_button
+    topic: content
+    rule: "\"Aktion für {amount} {instance} ausführen\": {amount} is the number of selected objects in de-DE format, {instance} the object name in singular for 1 and plural otherwise (\"Aktion für 1 Bauteil ausführen\", \"Aktion für 12 Bauteile ausführen\")"
+  - scope: part:action_menu_button
+    topic: content
+    when: All objects are selected (header checkbox)
+    rule: "Use the total with \"alle\": \"Aktion für alle 1.240 Bauteile ausführen\""
+  - scope: slot:instant_actions
+    topic: composition
+    rule: Any number of Icon buttons; each screen decides which actions they are and what they do
+  - scope: part:icon_button
+    topic: a11y
+    rule: Every instant action has an accessible name, shown as its Tooltip
+  - scope: part:icon_button
+    topic: meaning
+    rule: Danger color only for destructive actions (e.g. delete); a destructive action is always the last instant action
+  - scope: part:icon_button
+    topic: behavior
+    when: The action is destructive (e.g. delete)
+    rule: Confirm with a Status modal ("12 Bauteile löschen?", destructive button); afterwards the selection is empty
+  - scope: component
+    topic: composition
+    rule: An Icon button "Auswahl aufheben" (X) is always the last button, after the instant actions
+  - scope: component
+    topic: layout
+    rule: "Three segments separated by gap-tight: main button, instant actions (joined, no gap between them), \"Auswahl aufheben\". Only the outer corners of the bar are rounded (rounded-lg); corners at the gaps are square, so the bar reads as one element"
+  - scope: component
+    topic: layout
+    rule: Each segment casts its own shadow (shadow-base), so the gaps stay clear
+  - scope: component
+    topic: behavior
+    rule: "\"Auswahl aufheben\" and Esc (while focus is in the Table) clear the selection and hide the bar"
+
+relations:
+  - type: used_in
+    target: Table
+  - type: used_in
+    target: Data grid
+  - type: uses
+    target: Menu
+    note: All actions for the selection
+  - type: uses
+    target: Status modal
+    note: Confirming destructive actions
+  - type: alternative
+    target: "TODO: Mobile counterpart of Bulk action bar"
+    note: Bulk action bar is desktop only
+
+examples:
+  - figma_node: "6666:5691"
+    note: Bulk action bar over the selected rows in the Table
+
+figma_gaps:
+  - scope: component
+    kind: missing_part
+    figma: No button to clear the selection
+    code: Icon button "Auswahl aufheben" (X) as the last button, as its own segment after a gap
+    todo: Add an X Icon button "Auswahl aufheben" at the right end of Bulk action bar, separated by gap-tight
+  - scope: component
+    kind: other
+    figma: The main button has all corners rounded and the shadow (shadow-base) sits on the whole bar, so it shows below the gap
+    code: Corners at the gaps are square (only the outer corners of the bar are rounded); the shadow sits on each segment
+    todo: Set the inner corners of the main button and the instant actions to 0 and move shadow-base from Bulk action bar to its segments
+  - scope: part:icon_button
+    kind: missing_property
+    figma: Bulk action bar / Icon button has no properties; the delete button is colored by hand
+    code: Default (brand) and destructive (danger) instant actions
+    todo: Add a variant property "Type" (Default | Destructive) to Bulk action bar / Icon button
+  - scope: part:action_menu_button
+    kind: missing_property
+    figma: The main button always opens a Menu
+    code: Without Menu actions the main segment is plain text (the count), in the main button's colours and size, without the chevron
+    todo: Add a property "Menu" (On | Off) to Bulk action bar; Off shows the label without the chevron and without a button state
+
+open_questions:
+  - What replaces the Bulk action bar on mobile (Layout Schmal or touch)?

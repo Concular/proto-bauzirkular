@@ -1,0 +1,150 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://concular.com/schemas/bauzirkular/extract/result.schema.json",
+  "title": "ExtractResult",
+  "description": "What an extractor returns for one ExtractJob. A result that does not validate against this schema counts as a failed job. See README.md in this folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["contract_version", "job_id", "extractor", "outcome", "units", "positions"],
+  "properties": {
+    "contract_version": { "description": "The contract version the result is written in, MAJOR.MINOR.", "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "job_id": { "description": "The job_id of the ExtractJob.", "type": "string", "minLength": 1, "maxLength": 128 },
+    "extractor": {
+      "description": "Which implementation produced this, so results stay traceable when it changes.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "version"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1 },
+        "version": { "type": "string", "minLength": 1 }
+      }
+    },
+    "outcome": {
+      "description": "complete: every unit was extracted. partial: some units failed, the positions of the others are in `positions`. failed: nothing usable; `failure` says why.",
+      "enum": ["complete", "partial", "failed"]
+    },
+    "units": {
+      "description": "Progress in the extractor's own unit of work (pages, packets, sheets, GAEB sections...). The framework only counts them.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total", "failed"],
+      "properties": {
+        "total": { "type": "integer", "minimum": 0 },
+        "failed": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "resume_token": {
+      "description": "Opaque. Handed back unchanged in the retry's ExtractJob, so the extractor can redo only what failed. null: a retry starts over.",
+      "type": ["string", "null"],
+      "maxLength": 4096
+    },
+    "positions": {
+      "description": "Everything found so far in this document, including positions of earlier attempts: a result always replaces the previous result of the same job.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/position" }
+    },
+    "failure": { "$ref": "#/$defs/failure" },
+    "warnings": {
+      "description": "For logs and the run's detail view. Not shown as errors.",
+      "type": "array",
+      "items": { "type": "string", "maxLength": 1000 }
+    },
+    "usage": {
+      "description": "Free-form cost and token figures. Stored, not interpreted.",
+      "type": "object"
+    },
+    "started_at": { "type": "string", "format": "date-time" },
+    "finished_at": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "outcome": { "const": "failed" } }, "required": ["outcome"] },
+      "then": { "required": ["failure"], "properties": { "positions": { "maxItems": 0 } } },
+      "else": { "not": { "required": ["failure"] } }
+    }
+  ],
+  "$defs": {
+    "position": {
+      "description": "One thing the document lists: a line of a bill of quantities, a row of a door list, an entry of a schedule.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "confidence", "capture", "source"],
+      "properties": {
+        "id": {
+          "description": "Stable for this document: the same position keeps its id across retries and re-extractions of the same bytes, so the framework can tell new from known.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "type_key": {
+          "description": "Positions of one result with the same type_key are instances of one product. null: the position stands alone.",
+          "type": ["string", "null"],
+          "maxLength": 256
+        },
+        "name": { "description": "Short text, as in the document.", "type": "string", "minLength": 1, "maxLength": 500 },
+        "description": { "description": "Long text, as in the document.", "type": ["string", "null"] },
+        "quantity": { "type": ["number", "null"] },
+        "unit": {
+          "description": "As written in the document (\"St\", \"m2\", \"lfm\"). The framework maps it to Concore's units.",
+          "type": ["string", "null"],
+          "maxLength": 32
+        },
+        "attributes": {
+          "description": "Anything else the document says about the position. Keys are free, or property slugs when the job's property_set was used.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["key", "value"],
+            "properties": {
+              "key": { "type": "string", "minLength": 1, "maxLength": 128 },
+              "value": { "description": "As written in the document.", "type": "string" },
+              "numeric": { "description": "The value as a number, when it is one.", "type": ["number", "null"] },
+              "unit": { "type": ["string", "null"], "maxLength": 32 }
+            }
+          }
+        },
+        "include": {
+          "description": "false: a line the extractor recognised but that is no physical item (a service, a lump sum, a cancelled line). The framework keeps it out of the drafts by default. Absent = true.",
+          "type": "boolean"
+        },
+        "source": {
+          "description": "Where in the document the position is. Give what the format has; an empty object is allowed but makes review harder.",
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "page": { "description": "First page, counted from 1 in the whole document.", "type": ["integer", "null"], "minimum": 1 },
+            "page_end": { "type": ["integer", "null"], "minimum": 1 },
+            "sheet": { "description": "Sheet name of a spreadsheet.", "type": ["string", "null"] },
+            "row": { "description": "Row, counted from 1.", "type": ["integer", "null"], "minimum": 1 },
+            "row_end": { "type": ["integer", "null"], "minimum": 1 },
+            "ref": { "description": "The document's own number of the position, e.g. \"01.02.0030\".", "type": ["string", "null"] }
+          }
+        },
+        "confidence": { "description": "0 to 1. How sure the extractor is that the position reads as returned.", "type": "number", "minimum": 0, "maximum": 1 },
+        "capture": {
+          "description": "How the content was read. structured: taken from a machine-readable format (GAEB, spreadsheet cells) without a model.",
+          "enum": ["structured", "text", "ocr", "handwritten"]
+        },
+        "note": { "description": "A remark for the reviewer, in the job's context.language.", "type": ["string", "null"], "maxLength": 1000 },
+        "extensions": {
+          "description": "Extractor-specific data. Stored with the position, never interpreted by the framework.",
+          "type": "object"
+        }
+      }
+    },
+    "failure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "retryable"],
+      "properties": {
+        "code": {
+          "description": "unsupported_format: the extractor does not handle this kind of file. unreadable: damaged, encrypted or empty. too_large: over the extractor's limit. quota_exhausted: the model provider's quota or budget is used up. unsupported_contract: unknown MAJOR contract version. internal: anything else.",
+          "enum": ["unsupported_format", "unreadable", "too_large", "quota_exhausted", "unsupported_contract", "internal"]
+        },
+        "retryable": { "description": "true: the same job may succeed later without any change.", "type": "boolean" },
+        "message": { "description": "For logs only. Never shown to users.", "type": "string", "maxLength": 2000 }
+      }
+    }
+  }
+}

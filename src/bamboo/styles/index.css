@@ -1,0 +1,9 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import './tokens.css';
+
+@layer base {
+  body {
+    @apply bg-canvas text-fg-default typo-body-md antialiased;
+  }
+}

@@ -1,0 +1,176 @@
+# derived: generated from Figma – do not edit by hand
+name: Button
+status: stable
+role: [action, navigation]
+platform: hybrid
+basis: "@headlessui/react Button"
+figma_node: "6514:92"
+summary: Triggers an action on the current page or navigates to another page.
+
+derived:
+  description: ""
+  properties:
+    - name: Type
+      type: variant
+      values: [Primary, Secondary, Tertiary, Danger, Ghost, Ghost Success, Ghost Warning, Ghost Error, Ghost Suggestion]
+      default: Primary
+    - name: Size
+      type: variant
+      values: [S, M, L]
+      default: S
+    - name: Show icon left
+      type: boolean
+      default: false
+    - name: Show icon right
+      type: boolean
+      default: false
+    - name: Select icon left
+      type: instance_swap
+    - name: Select icon right
+      type: instance_swap
+  interaction_states: [hover, disabled]
+  parts:
+    - name: label
+    - name: icon_left
+      controlled_by: "Show icon left"
+    - name: icon_right
+      controlled_by: "Show icon right"
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "type=primary": [bg/brand, fg/inverse, overlay/hover-on-bold]
+    "type=secondary": [bg/brand-subtle, fg/brand, overlay/hover]
+    "type=tertiary": [line/strong, fg/default, overlay/hover]
+    "type=danger": [bg/danger, fg/inverse, overlay/hover-on-bold]
+    "type=ghost": [fg/brand, overlay/hover]
+    "type=ghost_success": [fg/success, overlay/hover]
+    "type=ghost_warning": [fg/warning, overlay/hover]
+    "type=ghost_error": [fg/danger, overlay/hover]
+    "type=ghost_suggestion": [fg/suggestion, overlay/hover]
+    "state=disabled": [bg/neutral, line/default, fg/disabled]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use a Button to trigger an action or to link to another page
+  - scope: component
+    topic: usage
+    when: Main navigation between areas of the app
+    rule: Do not use Button
+    instead: Navigation (Sidebar)
+  - scope: component
+    topic: usage
+    when: The button contains only an icon and no label
+    rule: Do not use Button
+    instead: Icon Button
+  - scope: value:type=primary
+    topic: meaning
+    rule: Main action of the area; max. 1 Primary per area or dialog
+  - scope: value:type=secondary
+    topic: meaning
+    rule: Important secondary action next to a Primary
+  - scope: value:type=tertiary
+    topic: meaning
+    rule: Neutral action, e.g. "Cancel"
+  - scope: value:type=tertiary
+    topic: usage
+    when: The button is in a toolbar
+    rule: Use Tertiary
+  - scope: value:type=ghost
+    topic: usage
+    when: The button is in a toolbar
+    rule: Do not use Ghost
+    instead: Tertiary
+  - scope: value:type=danger
+    topic: meaning
+    rule: Destructive action (e.g. delete) that requires confirmation
+  - scope: value:type=ghost_success
+    topic: usage
+    rule: Use only on colored surfaces, e.g. in an alert box
+  - scope: value:type=ghost_warning
+    topic: usage
+    rule: Use only on colored surfaces, e.g. in an alert box
+  - scope: value:type=ghost_error
+    topic: usage
+    rule: Use only on colored surfaces, e.g. in an alert box
+  - scope: value:type=ghost_error
+    topic: usage
+    when: Destructive action on a neutral surface
+    rule: Do not use Ghost Error
+    instead: Danger
+  - scope: value:type=ghost_suggestion
+    topic: meaning
+    rule: Starts an AI function, e.g. "Mit KI ausfüllen"
+  - scope: value:type=ghost_suggestion
+    topic: usage
+    rule: May be used on neutral surfaces (bg/surface) as well as on colored surfaces, unlike the other Ghost status types
+  - scope: part:icon_left
+    topic: state
+    when: Type is Ghost Suggestion
+    rule: icon_left is optional; no AI icon is required
+  - scope: prop:type
+    topic: usage
+    when: Choosing Ghost Success, Ghost Warning or Ghost Error
+    rule: Pick the status by the meaning of the action, not by the color of the surface; e.g. Ghost Error may sit in a warning alert box
+  - scope: part:label
+    topic: content
+    rule: Label stays on one line; truncate with an ellipsis when too long and show the full label in a Tooltip
+  - scope: prop:size
+    topic: usage
+    rule: Default size in code is M (differs from the Figma default S)
+  - scope: value:size=s
+    topic: usage
+    rule: Use in tables, toolbars and dense areas
+  - scope: value:size=m
+    topic: usage
+    rule: Use in forms, dialogs and anywhere without a special context
+  - scope: value:size=l
+    topic: usage
+    rule: Use for empty states and prominent entry points
+  - scope: component
+    topic: state
+    when: The button has keyboard focus
+    rule: Show a visible focus ring (focus-visible)
+  - scope: component
+    topic: state
+    when: The action is running (loading)
+    rule: A spinner replaces icon_left, the label stays visible, further clicks are blocked
+
+relations:
+  - type: alternative
+    target: Navigation
+    note: For the main navigation in the sidebar
+  - type: alternative
+    target: Icon Button
+    note: Separate component for buttons without a label
+  - type: used_in
+    target: Alert
+    note: Ghost Success/Warning/Error on the colored surface
+  - type: uses
+    target: Tooltip
+    note: Shows the full label when it is truncated
+
+examples: []
+
+figma_gaps:
+  - scope: prop:size
+    kind: default_differs
+    figma: Default is Size=S
+    code: Default is Size=M
+    todo: Set the default variant of the component set to Size=M
+  - scope: component
+    kind: missing_state
+    figma: No focus state
+    code: Visible focus ring on focus-visible
+    todo: Add variant State=Focus with focus ring for all types
+  - scope: component
+    kind: missing_state
+    figma: No loading state and no spinner
+    code: Spinner replaces icon_left, label stays visible, button is blocked while the action runs
+    todo: Add variant State=Loading for all types with a Spinner in place of icon_left
+
+open_questions:
+  - Type=Ghost (without status) may be superfluous – drop it, or define where it is used if not in toolbars?
+  - Loading – does the button keep its width when the spinner replaces icon_left?
+  - When a button has no icon_left, where does the loading spinner go?

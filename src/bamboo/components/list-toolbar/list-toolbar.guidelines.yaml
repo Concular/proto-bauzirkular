@@ -1,0 +1,133 @@
+# derived: generated from Figma – do not edit by hand
+name: List toolbar
+status: beta
+role: [action, input]
+platform: mobile
+basis: custom
+figma_node: "7095:6934"
+summary: Row above a list on mobile screens that groups, filters and sorts it – a config button for the view, chips for the sort order and grouping, and filter chips.
+
+derived:
+  description: ""
+  properties:
+    - name: Filter chips
+      type: slot
+  interaction_states: []
+  parts:
+    - name: config_button
+      controlled_by: "Icon button / Solid with adjustments"
+    - name: sort_chip
+      controlled_by: "Chip with sort-ascending"
+    - name: group_chip
+      controlled_by: "Chip with section"
+  slots:
+    - name: filter_chips
+  uses: [Icon button / Solid, Chip]
+  placeholders: ["{title}"]
+  tokens:
+    component: [bg/surface, fg/default, bg/brand-subtle, fg/brand, line/strong, color/icon/brand]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use above a list on a mobile screen (e.g. a Resource list) to group, filter and sort it; it holds only these three functions, no other actions
+  - scope: component
+    topic: usage
+    when: Screen is desktop
+    rule: Do not use List toolbar
+    instead: Table (its toolbar with Gruppieren, Filtern and Sortieren)
+  - scope: component
+    topic: composition
+    rule: "Order from left to right: config_button, sort_chip, group_chip, filter_chips"
+  - scope: component
+    topic: composition
+    rule: The item count of the list is not part of the List toolbar; it goes into the subtitle of Header / Mobile
+  - scope: component
+    topic: layout
+    rule: Fixed height toolbar-height/md (56), no vertical padding, controls centered (see src/foundations/header/header.guidelines.yaml)
+  - scope: component
+    topic: layout
+    rule: One row; when the chips do not fit, the row scrolls horizontally and config_button stays fixed on the left
+  - scope: component
+    topic: layout
+    rule: Scrolls away with the list when the user scrolls down and reappears as soon as the user scrolls up, without scrolling back to the top
+  - scope: part:config_button
+    topic: behavior
+    rule: Opens a Bottom sheet "Ansicht konfigurieren" with the sub-levels Sortieren and Gruppieren, a section "Filtern" with all filterable properties as sub-levels, and the action "Ansicht zurücksetzen"
+  - scope: component
+    topic: behavior
+    rule: Changes made in the Bottom sheet (sort order, grouping, filters) apply to the list together with its confirm button; closing without confirming discards them
+  - scope: component
+    topic: behavior
+    when: The user taps "Ansicht zurücksetzen" in the Bottom sheet
+    rule: Sort order, grouping and filters go back to the screen's default view; the reset applies with the confirm button
+  - scope: part:sort_chip
+    topic: state
+    rule: Always visible as Chip Status=Default with the current sort order; never removable (no X), as a list always has a sort order
+  - scope: part:group_chip
+    topic: state
+    when: The list is grouped
+    rule: Chip Status=Default with the grouping and the X; the X removes the grouping
+  - scope: part:group_chip
+    topic: state
+    when: The list is not grouped
+    rule: Chip Status=Ghost with the section icon and no X
+  - scope: component
+    topic: behavior
+    when: The user taps sort_chip or group_chip
+    rule: Opens the "Ansicht konfigurieren" Bottom sheet directly on the Sortieren or Gruppieren sub-level
+  - scope: slot:filter_chips
+    topic: composition
+    rule: Holds one Chip Status=Ghost per filterable property; when the screen defines the most used properties, only those, the rest stay in the Bottom sheet
+  - scope: slot:filter_chips
+    topic: composition
+    rule: 'Active filters move to the front as Chip Status=Default with the label "Key: Value" and the X'
+  - scope: slot:filter_chips
+    topic: behavior
+    when: The user taps a Ghost filter chip
+    rule: 'Opens the "Ansicht konfigurieren" Bottom sheet on the sub-level of that property; after choosing a value the chip becomes Status=Default "Key: Value" with the X'
+  - scope: slot:filter_chips
+    topic: behavior
+    when: The user taps the X of an active filter chip
+    rule: Removes the filter; the chip becomes Status=Ghost again
+
+relations:
+  - type: alternative
+    target: Table
+    note: Counterpart on desktop – the Table toolbar with Gruppieren, Filtern and Sortieren
+  - type: uses
+    target: Chip
+    note: Size Md; sort_chip and active filters Status=Default, available filters and an inactive group_chip Status=Ghost
+  - type: uses
+    target: Icon button / Solid
+    note: config_button with the adjustments icon, size M
+  - type: uses
+    target: Bottom sheet
+    note: '"Ansicht konfigurieren", opened by config_button and the chips'
+  - type: pattern
+    target: Resource list
+    note: The List toolbar sits above the list on mobile; the Resource list header is hidden there
+  - type: pattern
+    target: Header / Mobile
+    note: Shows the item count in its subtitle; the List toolbar sits below it
+
+examples:
+  - figma_node: "7095:7038"
+    note: Bottom sheet "Ansicht konfigurieren" opened by config_button – Sortieren, Gruppieren, Filtern, Ansicht zurücksetzen
+
+figma_gaps:
+  - scope: part:sort_chip
+    kind: other
+    figma: The sort chip shows the x icon on the right
+    code: The sort chip is never removable and has no X
+    todo: Turn off "Show icon right" on the sort chip of List toolbar
+  - scope: part:group_chip
+    kind: missing_value
+    figma: The group chip is only shown active (Status=Default with x)
+    code: Without grouping the group chip is Status=Ghost with the section icon and no X
+    todo: Add an example of List toolbar with the group chip as Status=Ghost, section icon, no x
+  - scope: uses:Chip
+    kind: other
+    figma: The chip icons are bound to color/icon/brand from an older collection
+    code: Chip icons use fg/brand like the label
+    todo: Rebind the chip icons in List toolbar to fg/brand

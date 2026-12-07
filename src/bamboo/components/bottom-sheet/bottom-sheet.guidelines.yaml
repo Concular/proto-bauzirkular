@@ -1,0 +1,207 @@
+# derived: generated from Figma – do not edit by hand
+name: Bottom sheet
+status: stable
+role: [action, navigation, input]
+platform: mobile
+basis: "@headlessui/react Dialog (DialogPanel, DialogTitle)"
+figma_node: "7022:3202"
+summary: Panel that slides up from the bottom of the screen and offers context-related actions, settings and sub-levels in sections – a header with close and confirm, and a list of items.
+
+derived:
+  description: ""
+  properties:
+    - name: content
+      type: slot
+  interaction_states: [hover]
+  parts:
+    - name: header
+      controlled_by: "Bottom sheet / Header"
+    - name: header_handle
+      controlled_by: "Bottom sheet / Header – Ziehgriff"
+    - name: header_leading_button
+      controlled_by: "Bottom sheet / Header – Icon button / Outline with x"
+    - name: header_title
+      controlled_by: "Bottom sheet / Header – Title"
+    - name: header_subtitle
+      controlled_by: "Bottom sheet / Header – Show Subtitle"
+    - name: header_confirm_button
+      controlled_by: "Bottom sheet / Header – Show submit button"
+    - name: header_search
+      controlled_by: "Bottom sheet / Header – Show search"
+    - name: section_title
+      controlled_by: "Bottom sheet / Section / Title"
+    - name: item
+      controlled_by: "Bottom sheet / Item – Selection=Single|Multiple, Selected=True|False, State=Default|Hover|Disabled"
+    - name: item_leading_icon
+      controlled_by: "Bottom sheet / Item – Show leading + Leading icon"
+    - name: item_description
+      controlled_by: "Bottom sheet / Item – Show description + Description"
+    - name: item_meta_text
+      controlled_by: "Bottom sheet / Item – Show meta text + Meta text"
+    - name: item_trailing_icon
+      controlled_by: "Bottom sheet / Item – Show trailing + Trailing icon"
+  slots:
+    - name: content
+  uses: [Icon button / Outline, Input field]
+  placeholders: ["{title}", "{subtitle}", "{meta}", "{audit_name}", "{building}", "{name}", "{amount}", "{email}", "{entity}"]
+  tokens:
+    "Bottom sheet": [bg/surface, fg/default, fg/subtle, fg/subtlest]
+    "part:header": [line/default, fg/default, fg/subtle]
+    "part:header_handle": [line/default]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Screen is mobile (phone or tablet) and the user opens context-related actions, settings or sub-levels from a trigger
+    rule: Use Bottom sheet
+  - scope: component
+    topic: usage
+    when: Screen is mobile (phone or tablet) and the user picks a value from a dropdown
+    rule: Use Bottom sheet; the items are options (Selection=Single or Multiple)
+  - scope: component
+    topic: usage
+    when: Screen is desktop and the user opens actions or sub-levels from a trigger
+    rule: Do not use Bottom sheet
+    instead: Menu
+  - scope: component
+    topic: usage
+    when: Screen is desktop and the user picks a value from a dropdown
+    rule: Do not use Bottom sheet
+    instead: Dropdown (TODO – missing from the design system)
+  - scope: component
+    topic: behavior
+    rule: Closes on swipe down on the sheet and on tap on the overlay, in addition to header_leading_button
+  - scope: component
+    topic: behavior
+    when: The sheet is closed by swipe down, overlay tap or x while it holds unconfirmed adjustments to critical settings
+    rule: Ask with a Status modal whether to discard the adjustments; for other settings, decide per screen whether to discard them without asking
+  - scope: component
+    topic: layout
+    rule: Max. 90 % of the viewport height; the header stays fixed and the content scrolls below it
+  - scope: component
+    topic: layout
+    when: The user moves between levels (sub-level or back)
+    rule: The sheet keeps its height so the view does not jump; it grows when a level needs more room (up to the 90 % limit) and never shrinks while it is open
+  - scope: part:header
+    topic: layout
+    rule: "Stacked rows without vertical padding: header_handle with inset above it, then the title row with the fixed height header-height/lg (64), then header_search as a row with toolbar-height/md (56); the border bottom sits below the last row (see src/foundations/header/header.guidelines.yaml)"
+  - scope: part:header_handle
+    topic: meaning
+    rule: Signals that the sheet can be swiped down to close; dragging it never resizes the sheet
+  - scope: part:header_handle
+    topic: state
+    rule: Always visible, centered at the top of the header, on every level
+  - scope: part:header_handle
+    topic: a11y
+    rule: Decorative (aria-hidden, not focusable); closing without a gesture goes through header_leading_button, Escape or a tap on the overlay
+  - scope: part:header_title
+    topic: state
+    rule: Shows the same title on every level; it does not change on a sub-level
+  - scope: part:header_subtitle
+    topic: state
+    when: The sheet shows a sub-level
+    rule: Shows the labels of the opened levels, separated by " › " (e.g. "Gebäude zuordnen")
+  - scope: part:header_search
+    topic: state
+    rule: Shown only when the screen turns it on for this sheet (Show search); there is no automatic threshold
+  - scope: part:header_search
+    topic: behavior
+    rule: Filters the items of the level that is shown by their label, live while typing; other levels are not searched
+  - scope: part:header_search
+    topic: data
+    when: The search finds no items
+    rule: Show an Empty state with "Keine Treffer für „{query}“" in place of the items; the sheet keeps its height
+  - scope: part:item_meta_text
+    topic: content
+    rule: One line; truncates with "…" when it does not fit next to the label, the label keeps priority
+  - scope: part:header_leading_button
+    topic: state
+    when: The sheet shows its top level
+    rule: Shows icon x and closes the sheet
+  - scope: part:header_leading_button
+    topic: state
+    when: The sheet shows a sub-level
+    rule: Shows icon chevron-left and goes back one level
+  - scope: part:header_confirm_button
+    topic: state
+    when: The sheet holds settings, editable values or a dropdown
+    rule: Always visible, on every level
+  - scope: component
+    topic: usage
+    when: The sheet is opened from an icon button and lists actions, e.g. dots-vertical in Header / Mobile
+    rule: Show no header_subtitle and no header_confirm_button; the header keeps header_leading_button and header_title, the focus is on the items
+  - scope: part:header_confirm_button
+    topic: behavior
+    rule: Confirms all adjustments made anywhere in the sheet and closes it
+  - scope: part:item
+    topic: usage
+    rule: An item is either an action, an entry to a sub-level or an option of a dropdown; options use Selection and Selected, actions and sub-level entries use Selected=False
+  - scope: part:item
+    topic: behavior
+    when: The sheet replaces a dropdown and Selection is Single
+    rule: Tapping an option sets the value and closes the sheet immediately, without header_confirm_button
+  - scope: part:item
+    topic: behavior
+    when: The sheet replaces a dropdown and Selection is Multiple
+    rule: Tapping an option toggles it; the selection is applied with header_confirm_button
+  - scope: part:item
+    topic: state
+    when: The item is selected – an option with Selection=Single or Multiple, or the current value on a sub-level
+    rule: Background overlay/selected, label and icons in fg/brand; Single shows a check on the right, Multiple a checked checkbox on the left
+  - scope: part:item
+    topic: behavior
+    when: The item is an action without a sub-level, e.g. "Daten synchronisieren" or "{email} abmelden"
+    rule: Tapping runs the action; the sheet does not close by itself – the screen defines per case what follows, e.g. opening another view
+  - scope: part:item_trailing_icon
+    topic: meaning
+    when: Trailing icon is chevron-right
+    rule: Tapping the item replaces the sheet content with a sub-level inside the same sheet; header_leading_button becomes back
+  - scope: part:item_trailing_icon
+    topic: meaning
+    when: Trailing icon is pencil
+    rule: Tapping the item opens a sub-level inside the sheet with an input field for the value shown in item_meta_text; the change is applied with header_confirm_button
+  - scope: part:section_title
+    topic: composition
+    when: The items of one level belong to 2 or more topics
+    rule: Group the items into sections, each with a section_title; with one topic, use no section_title
+
+relations:
+  - type: alternative
+    target: Menu
+    note: Counterpart on desktop screens for actions and sub-levels
+  - type: alternative
+    target: Dropdown
+    note: Counterpart on desktop screens for picking a value (TODO – missing from the design system)
+  - type: uses
+    target: Icon button / Outline
+    note: header_leading_button and header_confirm_button
+  - type: uses
+    target: Status modal
+    note: Asks whether to discard unconfirmed adjustments to critical settings
+  - type: uses
+    target: Input field
+    note: header_search, with the search icon on the right
+  - type: uses
+    target: Empty state
+    note: Search without results
+
+examples:
+  - figma_node: "7022:3202"
+    note: Audit settings in the mobile app – audit selection, building, rename, product properties, sync, diagnosis, account
+
+figma_gaps:
+  - scope: part:header_leading_button
+    kind: missing_value
+    figma: Bottom sheet / Header always shows icon x, no property
+    code: x on the top level, chevron-left on a sub-level
+    todo: Add a variant property Leading=Close|Back to Bottom sheet / Header
+  - scope: part:item
+    kind: other
+    figma: Description of Bottom sheet / Item is copied from the option list ("Eintrag einer Auswahlliste (ARIA option) … Aktionen gehören ins Menu")
+    code: Item is an action, a sub-level entry or a dropdown option
+    todo: Rewrite the description of Bottom sheet / Item to cover the three roles
+  - scope: part:item
+    kind: missing_value
+    figma: Selection=Multiple, Selected=True has no overlay/selected background and keeps the label in fg/default
+    code: Selected items with Selection=Multiple get overlay/selected and fg/brand like Selection=Single
+    todo: Set the fill of Bottom sheet / Item – Selection=Multiple, Selected=True to overlay/selected and the label and icons to fg/brand (also for State=Hover)

@@ -1,0 +1,110 @@
+# derived: generated from Figma – do not edit by hand
+name: Header / Mobile
+status: stable
+role: [layout, navigation]
+platform: mobile
+basis: custom
+figma_node: "1887:761"
+summary: Page header of a mobile screen with the entity as title, its parent as subtitle, a back button and icon actions.
+
+derived:
+  description: ""
+  properties:
+    - name: Show back button
+      type: boolean
+      default: true
+    - name: Show subtitle
+      type: boolean
+      default: true
+    - name: Subtitle
+      type: text
+      default: "{building.title}"
+    - name: Actions
+      type: slot
+  interaction_states: []
+  parts:
+    - name: back_button
+      controlled_by: "Show back button"
+    - name: title
+    - name: subtitle
+      controlled_by: "Show subtitle"
+  slots:
+    - name: actions
+  uses: [Icon button / Solid]
+  placeholders: ["{building.title}"]
+  tokens:
+    component: [bg/surface, fg/default, fg/subtlest]
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Use as the header at the top of a mobile screen (phone or tablet), holding the entity of the page and page-wide actions
+  - scope: component
+    topic: usage
+    when: Screen is desktop
+    rule: Do not use Header / Mobile
+    instead: Header / Desktop
+  - scope: component
+    topic: composition
+    rule: Max. 1 Header per screen
+  - scope: component
+    topic: layout
+    rule: Always fixed at the top of the screen; the content scrolls below it
+  - scope: component
+    topic: layout
+    rule: Fixed height header-height/lg (64), no vertical padding, border bottom inside the height (see src/foundations/header/header.guidelines.yaml)
+  - scope: part:back_button
+    topic: behavior
+    rule: Goes back one screen
+  - scope: part:back_button
+    topic: state
+    when: The screen is a top-level screen (no screen to go back to)
+    rule: Hide the back button (Show back button = false)
+  - scope: part:title
+    topic: content
+    rule: The entity the page shows, e.g. the building or room name
+  - scope: part:title
+    topic: content
+    rule: Single line; truncate with "…" when too long
+  - scope: part:subtitle
+    topic: content
+    rule: The parent of the entity, e.g. the building of a room or the project of a building
+  - scope: part:subtitle
+    topic: content
+    when: The page is a list page
+    rule: The subtitle may also give the number of items; the format is free (e.g. "128 Bauteile"). The count lives here on mobile, not in the List toolbar
+  - scope: part:subtitle
+    topic: content
+    rule: Single line; truncate with "…" when too long
+  - scope: slot:actions
+    topic: composition
+    rule: Holds page-wide actions as Icon button / Solid; no fixed limit
+  - scope: slot:actions
+    topic: layout
+    when: The icon buttons do not fit next to the title, which keeps at least 50 % of the header width
+    rule: Move the actions with the lowest priority into a Bottom sheet opened by an icon button dots-vertical as the rightmost action; every action has a priority set by the screen
+  - scope: slot:actions
+    topic: composition
+    when: A screen also exists on desktop with a primary or secondary action in Header / Desktop
+    rule: The action becomes an icon button when an unambiguous icon exists (e.g. search, edit, add); otherwise it goes into the dots-vertical Bottom sheet
+  - scope: component
+    topic: composition
+    rule: Use the same part names and data as Header / Desktop (title, actions), so a screen can pass the same content to both headers
+
+relations:
+  - type: alternative
+    target: Header / Desktop
+    note: Counterpart for desktop screens; kept as its own component and coupled through the same parts and the action mapping rule
+  - type: uses
+    target: Icon button / Solid
+    note: back_button and the actions, size M
+  - type: uses
+    target: Bottom sheet
+    note: Actions that do not fit, opened by the dots-vertical icon button
+
+figma_gaps:
+  - scope: part:title
+    kind: missing_property
+    figma: Title is fixed text ({building.title}), no text property
+    code: Title as a required prop
+    todo: Create a text property "Title" on the title text layer, like "Subtitle"

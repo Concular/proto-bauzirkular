@@ -1,0 +1,124 @@
+# derived: generated from Figma – do not edit by hand
+name: Toast
+status: beta
+role: [feedback]
+platform: hybrid
+basis: custom
+figma_node: "6577:3895"
+summary: Gives short, non-blocking feedback on an action the user just triggered or on a system event (e.g. an import finished in the background) without interrupting the workflow.
+
+derived:
+  description: ""
+  properties:
+    - name: Type
+      type: variant
+      values: [Success, Warning, Error]
+      default: Success
+    - name: Show button
+      type: boolean
+      default: false
+  interaction_states: []
+  parts:
+    - name: status_icon
+    - name: message
+    - name: action
+      controlled_by: "Show button"
+    - name: close_button
+  slots: []
+  uses: [Badge / Status, Text button, Icon button / Solid]
+  placeholders: []
+  tokens:
+    "type=success": [bg/success, fg/inverse]
+    "type=warning": [bg/warning, fg/inverse]
+    "type=error": [bg/danger, fg/inverse]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Feedback on an action the user just triggered (saved, deleted, export failed) or on a system event (import finished in the background)
+    rule: Use Toast
+  - scope: component
+    topic: usage
+    when: The message must stay on the page until the problem is solved
+    rule: Do not use Toast
+    instead: Alert / Box
+  - scope: component
+    topic: usage
+    when: The user has to confirm the result or make a decision
+    rule: Do not use Toast
+    instead: Status modal
+  - scope: component
+    topic: usage
+    when: The error belongs to a single form field
+    rule: Do not use Toast
+    instead: Input field (error text)
+  - scope: component
+    topic: usage
+    when: The hint belongs inside another component (Card, Table …)
+    rule: Do not use Toast
+    instead: Alert / Text
+  - scope: value:type=success
+    topic: meaning
+    rule: The action or system event completed successfully
+  - scope: value:type=warning
+    topic: meaning
+    rule: The action was carried out with a restriction (e.g. 3 of 40 materials could not be assigned), or nothing has failed yet but action is needed soon (e.g. the session is about to expire)
+  - scope: value:type=error
+    topic: meaning
+    rule: The action or system event failed
+  - scope: component
+    topic: behavior
+    when: Type is Success or Warning
+    rule: Dismisses automatically after 5 s
+  - scope: value:type=error
+    topic: behavior
+    rule: Stays until the user closes it with close_button
+  - scope: component
+    topic: behavior
+    rule: The auto-dismiss timer pauses while the Toast is hovered or has keyboard focus and continues afterwards
+  - scope: part:action
+    topic: state
+    rule: "Shown only for one of these actions: undo the action just taken (\"Rückgängig\"), retry a failed action (Type Error), or open the result (e.g. \"Anzeigen\" after an export or import)"
+  - scope: part:message
+    topic: content
+    rule: Max. 3 sentences
+  - scope: component
+    topic: layout
+    when: Layout is Mittel or Breit
+    rule: Toasts appear top right, below the header, stacked
+  - scope: component
+    topic: layout
+    when: Layout is Schmal
+    rule: Toasts appear at the top in full width minus layout-margin, stacked the same way
+
+relations:
+  - type: alternative
+    target: Alert / Box
+    note: Message that stays on the page until the problem is solved
+  - type: alternative
+    target: Status modal
+    note: Result the user has to confirm or decide on
+  - type: alternative
+    target: Alert / Text
+    note: Hint inside another component
+  - type: alternative
+    target: Input field
+    note: Error of a single field as its error text
+  - type: uses
+    target: Text button
+    note: Optional action (undo, retry, open result)
+  - type: uses
+    target: Icon button / Solid
+    note: Close button
+
+figma_gaps:
+  - scope: part:message
+    kind: missing_property
+    figma: The message is a plain text layer without a text property ("This is a success toast message" in every Type)
+    code: message prop
+    todo: Add a text property "Message" to Toast and give each Type a matching sample text
+
+open_questions:
+  - Is a neutral Type Info needed, e.g. for system events such as "Import läuft im Hintergrund"? Figma only has Success, Warning and Error.
+  - Accessibility (basis is custom) – role="status" for Success/Warning and role="alert" for Error? Does focus stay where it is when a Toast appears?
+  - How many Toasts may be visible at once before older ones are collapsed or dropped?

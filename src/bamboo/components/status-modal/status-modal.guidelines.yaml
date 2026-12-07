@@ -1,0 +1,161 @@
+# derived: generated from Figma – do not edit by hand
+name: Status modal
+status: stable
+role: [feedback, action]
+platform: hybrid
+basis: "@headlessui/react Dialog (DialogPanel, DialogTitle, Description)"
+figma_node: "2703:2062"
+summary: Interrupts the user with a status message in a popup over an overlay until they confirm or decide, e.g. before removing a building or after an import has finished.
+
+derived:
+  description: "Wird als Popup mit Overlay dargestellt. Interaktion wird unterbrochen, bis User eine Action auswählt."
+  properties:
+    - name: State
+      type: variant
+      values: [Error, Info, Sucess, Warning]
+      default: Error
+  interaction_states: []
+  parts:
+    - name: status
+    - name: title
+    - name: description
+    - name: close_button
+    - name: actions
+    - name: action_secondary
+    - name: action_primary
+  slots: []
+  uses: [Badge / Status, Icon button / Solid, Button]
+  placeholders: []
+  tokens:
+    "state=error": [bg/raised, line/default, fg/default, bg/sunken, bg/danger-subtle]
+    "state=warning": [bg/raised, line/default, fg/default, bg/sunken, bg/warning-subtle]
+    "state=info": [bg/raised, line/default, fg/default, bg/sunken, bg/brand-subtle]
+    "state=sucess": [bg/raised, line/default, fg/default, bg/success-subtle]
+
+rules:
+  - scope: component
+    topic: usage
+    when: The user has to confirm a result or a risk, or make a decision, before they can continue (e.g. removing a building)
+    rule: Use Status modal
+  - scope: component
+    topic: usage
+    when: The message concerns a page or section and must not block interaction
+    rule: Do not use Status modal
+    instead: Alert / Box
+  - scope: component
+    topic: usage
+    when: Short feedback after an action, e.g. "Gespeichert"
+    rule: Do not use Status modal
+    instead: Toast
+  - scope: component
+    topic: usage
+    when: The popup contains form fields or other content beyond a message and actions
+    rule: Do not use Status modal
+    instead: Modal
+  - scope: value:state=error
+    topic: meaning
+    rule: Something failed or is blocked; the user has to act
+  - scope: value:state=warning
+    topic: meaning
+    rule: The action the user is about to take has consequences or a risk (e.g. data is lost); the user confirms or cancels
+  - scope: value:state=info
+    topic: meaning
+    rule: Neutral hint without pressure to act
+  - scope: value:state=sucess
+    topic: meaning
+    rule: A process has been completed, e.g. an import has finished
+  - scope: value:state=sucess
+    topic: layout
+    rule: Centered layout with Badge / Status Size=XL above the title, no close_button, actions without bg/sunken and both buttons at full width side by side
+    why: Success is a completion screen, not an interruption
+  - scope: uses:Badge / Status
+    topic: composition
+    rule: State of the badge matches State of the modal; Size=L for Error, Warning and Info, Size=XL for Sucess
+  - scope: part:close_button
+    topic: state
+    rule: Shown for Error, Warning and Info; hidden for Sucess
+  - scope: part:close_button
+    topic: composition
+    rule: Use Icon button / Outline with Type=Ghost and the x icon, as in Modal
+  - scope: part:close_button
+    topic: behavior
+    rule: Closes the modal exactly like action_secondary; never triggers the action_primary action
+  - scope: component
+    topic: behavior
+    rule: Esc and a click on the overlay close the modal exactly like action_secondary; never trigger the action_primary action
+  - scope: component
+    topic: behavior
+    when: The modal has only action_primary
+    rule: Esc and a click on the overlay still close the modal without triggering the action_primary action
+  - scope: part:action_secondary
+    topic: state
+    when: There is nothing to cancel, e.g. an Info or Sucess message the user only acknowledges
+    rule: Omit action_secondary; show only action_primary
+  - scope: part:action_secondary
+    topic: composition
+    rule: Button Type=Tertiary, Size=M, placed left of action_primary
+  - scope: part:action_primary
+    topic: composition
+    when: The action is destructive, e.g. removing a building
+    rule: Button Type=Danger, Size=M
+  - scope: part:action_primary
+    topic: composition
+    when: The action is not destructive
+    rule: Button Type=Primary, Size=M
+  - scope: part:action_primary
+    topic: content
+    rule: Label is a verb that names the action, e.g. "Gebäude entfernen", not "OK"
+  - scope: part:action_secondary
+    topic: content
+    rule: Label is usually "Abbrechen"
+  - scope: part:title
+    topic: content
+    rule: States the result or the question; may wrap to several lines, no character limit
+  - scope: part:description
+    topic: content
+    rule: Max. 3 sentences, no links
+  - scope: component
+    topic: layout
+    when: Layout is Mittel or Breit
+    rule: Fixed width of 384 px (w-96), centered over the overlay
+  - scope: component
+    topic: layout
+    when: Layout is Schmal
+    rule: Full width minus layout-margin on both sides, vertically centered; buttons at full width stacked vertically
+
+relations:
+  - type: alternative
+    target: Alert / Box
+    note: Non-blocking message about a page or section, shown inline in the content
+  - type: alternative
+    target: Toast
+    note: Short feedback after an action
+  - type: alternative
+    target: Modal
+    note: Popup with form fields, configuration or settings, also in several steps
+  - type: uses
+    target: Badge / Status
+    note: Shows the State as an icon
+  - type: uses
+    target: Button
+    note: action_secondary (Tertiary) and action_primary (Primary or Danger)
+  - type: uses
+    target: Icon button / Outline
+    note: close_button, Type=Ghost
+
+examples: []
+
+figma_gaps:
+  - scope: part:close_button
+    kind: other
+    figma: Uses Icon button / Solid with Type=Default
+    code: Uses Icon button / Outline with Type=Ghost
+    todo: Swap close_button to Icon button / Outline Type=Ghost in all variants (Ghost is still missing in Figma, see the Icon button guideline)
+  - scope: part:action_primary
+    kind: missing_value
+    figma: action_primary is always Button Type=Primary, also in State=Warning
+    code: Button Type=Danger when the action is destructive
+    todo: Add an example of State=Warning with action_primary set to Button Type=Danger
+
+open_questions:
+  - The value is spelled "Sucess" in Figma – rename it to "Success"?

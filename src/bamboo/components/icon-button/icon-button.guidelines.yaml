@@ -1,0 +1,146 @@
+# derived: generated from Figma – do not edit by hand
+name: Icon button
+status: stable
+role: [action, navigation]
+platform: hybrid
+basis: "@headlessui/react Button"
+figma_node: "6543:92"
+summary: Triggers an action that is clear from a commonly understood icon alone, without a visible label.
+
+derived:
+  description: ""
+  properties:
+    - name: Type
+      type: variant
+      values: [Primary, Secondary, Tertiary, Danger, Ghost error, Ghost, Inverse]
+      default: Primary
+    - name: Size
+      type: variant
+      values: [L, M, S]
+      default: S
+    - name: Select icon
+      type: instance_swap
+  interaction_states: [hover, disabled]
+  parts:
+    - name: icon
+      controlled_by: "Select icon"
+  slots: []
+  uses: []
+  placeholders: []
+  tokens:
+    "type=primary": [bg/brand, fg/inverse]
+    "type=secondary": [bg/brand-subtle, fg/brand]
+    "type=tertiary": [line/strong, fg/default]
+    "type=danger": [bg/danger, fg/inverse]
+    "type=ghost": [fg/default]
+    "type=ghost_error": [fg/danger]
+    "type=inverse": [fg/inverse]
+    "state=disabled": [bg/neutral, line/default, fg/disabled]
+
+rules:
+  - scope: component
+    topic: usage
+    when: The icon is commonly understood without text (close, edit, delete, more menu, arrows)
+    rule: Use Icon Button
+  - scope: component
+    topic: usage
+    when: The action is not unambiguous from the icon alone
+    rule: Do not use Icon Button
+    instead: Button with label
+  - scope: component
+    topic: a11y
+    rule: aria-label is required and describes the action (e.g. "Delete entry")
+  - scope: component
+    topic: behavior
+    when: Hover or keyboard focus
+    rule: Show a tooltip with the same text as the aria-label
+  - scope: value:type=primary
+    topic: meaning
+    rule: Main action of the area; max. 1 Primary per area or dialog
+  - scope: value:type=secondary
+    topic: meaning
+    rule: Important secondary action next to a Primary
+  - scope: value:type=tertiary
+    topic: meaning
+    rule: Neutral action
+  - scope: value:type=tertiary
+    topic: usage
+    when: The icon button is in a toolbar
+    rule: Use Tertiary
+  - scope: value:type=danger
+    topic: meaning
+    rule: Destructive action (e.g. delete) that requires confirmation
+  - scope: value:type=ghost
+    topic: usage
+    when: The icon button is outside a toolbar – headers, table rows, cards, the close X of a modal or sheet, menu triggers
+    rule: Use Ghost
+  - scope: value:type=ghost
+    topic: usage
+    when: Close X in an alert box or another colored surface
+    rule: Use Ghost; there is no Ghost Success, Ghost Warning or Ghost Suggestion for the icon button
+  - scope: value:type=ghost_error
+    topic: usage
+    rule: Use only on colored surfaces, e.g. in an alert box
+  - scope: value:type=ghost_error
+    topic: usage
+    when: Destructive action on a neutral surface
+    rule: Do not use Ghost error
+    instead: Danger
+  - scope: value:type=inverse
+    topic: usage
+    rule: Use only on dark or bold surfaces (e.g. bg/inverse) and over images or media previews
+  - scope: prop:type
+    topic: state
+    when: Hover
+    rule: All types use overlay/hover; only Inverse uses overlay/hover-on-bold (unlike the Button, Primary and Danger do not use overlay/hover-on-bold)
+  - scope: prop:size
+    topic: usage
+    rule: Default size in code is M (differs from the Figma default S)
+  - scope: value:size=s
+    topic: usage
+    rule: Use in tables, toolbars and dense areas
+  - scope: value:size=m
+    topic: usage
+    rule: Use in forms, dialogs and anywhere without a special context
+  - scope: value:size=l
+    topic: usage
+    rule: Use for empty states and prominent entry points
+  - scope: component
+    topic: state
+    when: The icon button has keyboard focus
+    rule: Show a visible focus ring (focus-visible)
+  - scope: component
+    topic: state
+    rule: No loading state and no spinner
+
+relations:
+  - type: alternative
+    target: Button
+    note: When the action needs a label
+  - type: uses
+    target: Tooltip
+    note: Shows the accessible name on hover and focus
+
+examples: []
+
+figma_gaps:
+  - scope: prop:size
+    kind: default_differs
+    figma: Default is Size=S
+    code: Default is Size=M
+    todo: Set the default variant of the component set to Size=M
+  - scope: component
+    kind: missing_state
+    figma: No focus state
+    code: Visible focus ring on focus-visible
+    todo: Add variant State=Focus with focus ring for all types
+  - scope: component
+    kind: missing_part
+    figma: No tooltip component
+    code: Tooltip with the aria-label text on hover and focus
+    todo: Create a tooltip component in Figma and show it on the icon button
+  - scope: value:type=tertiary
+    kind: other
+    figma: Hover additionally binds the legacy token color/background/neutral/subtle/hovered
+    code: Hover uses overlay/hover only
+    todo: Remove the color/background/neutral/subtle/hovered binding from State=Hover, Type=Tertiary in all sizes

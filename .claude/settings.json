@@ -1,0 +1,24 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm run dev)",
+      "Bash(npm run build)",
+      "Bash(npm run lint)",
+      "Bash(npm run typecheck)",
+      "Bash(npm run check)",
+      "Bash(npm run check:*)",
+      "Bash(npm run api:*)",
+      "Bash(npm run bamboo:sync)"
+    ],
+    "deny": [
+      "Edit(src/bamboo/**)",
+      "Write(src/bamboo/**)",
+      "Edit(src/server/concore/generated/**)",
+      "Write(src/server/concore/generated/**)",
+      "Edit(openapi/**)",
+      "Write(openapi/**)",
+      "Read(.env.local)",
+      "Read(.env)"
+    ]
+  }
+}

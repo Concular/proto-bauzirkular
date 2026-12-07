@@ -1,0 +1,181 @@
+# derived: generated from Figma – do not edit by hand
+name: Modal
+status: stable
+role: [input, action]
+platform: hybrid
+basis: "@headlessui/react Dialog (DialogPanel, DialogTitle, Description)"
+figma_node: "4815:504"
+summary: Lets the user complete a task with its own content – a form, a configuration or settings, also in several steps – in a popup over the page and finish or cancel it without leaving the page.
+
+derived:
+  description: "Für Formulare, Konfigurationen und Einstellungen"
+  properties:
+    - name: Title
+      type: text
+      default: "{title}"
+    - name: Show description
+      type: boolean
+      default: false
+    - name: Description
+      type: text
+      default: "{title}"
+    - name: Show leading
+      type: boolean
+      default: false
+    - name: Show trailing
+      type: boolean
+      default: false
+    - name: leading
+      type: slot
+    - name: trailing
+      type: slot
+    - name: content
+      type: slot
+  interaction_states: []
+  parts:
+    - name: header
+    - name: title
+    - name: description
+      controlled_by: "Show description"
+    - name: close_button
+    - name: actions
+    - name: action_secondary
+    - name: action_primary
+  slots:
+    - name: leading
+    - name: trailing
+    - name: content
+  uses: [Icon button / Solid, Button]
+  placeholders: ["{title}"]
+  tokens:
+    component: [bg/raised, line/default, fg/default, fg/subtle, overlay/modal/width-lg]
+
+rules:
+  - scope: component
+    topic: usage
+    when: The user completes or cancels a task with its own content – a form, a configuration or settings – without leaving the page
+    rule: Use Modal
+  - scope: component
+    topic: usage
+    when: The task has several steps
+    rule: Use Modal with a Stepper as the first element of the content slot
+  - scope: component
+    topic: usage
+    when: The user only confirms or decides, without form content
+    rule: Do not use Modal
+    instead: Status modal
+  - scope: component
+    topic: usage
+    when: Context actions or a selection from a list
+    rule: Do not use Modal
+    instead: Menu
+  - scope: component
+    topic: layout
+    rule: "Width by content: overlay/modal/width-md for a single-column form (default), width-lg for two columns or a table, width-xl for a wide table or a preview; width-sm is reserved for Status modal"
+  - scope: component
+    topic: layout
+    when: Layout is Mittel or Breit
+    rule: Centered over the overlay; max. height is the viewport minus 2× layout-margin; header and actions stay in place, only the content slot scrolls
+  - scope: part:header
+    topic: layout
+    rule: Fixed height header-height/lg (64), no vertical padding, border bottom inside the height (see src/foundations/header/header.guidelines.yaml)
+  - scope: component
+    topic: layout
+    when: Layout is Schmal
+    rule: Full width minus layout-margin on both sides, vertically centered; buttons at full width stacked vertically
+  - scope: component
+    topic: behavior
+    rule: The close button, Esc and a click on the overlay act like action_secondary
+  - scope: component
+    topic: behavior
+    when: The form has unsaved changes and the user closes or cancels
+    rule: First ask with a Status modal State=Warning whether to discard the changes; close only after the user confirms
+  - scope: slot:leading
+    topic: composition
+    rule: Only the Avatar of the entity being edited (project, building, person), Size=L; Shape as in the Avatar guideline (Circle = person, Square = project or company)
+  - scope: slot:leading
+    topic: state
+    when: The task does not concern a single entity
+    rule: Hide leading
+  - scope: slot:trailing
+    topic: composition
+    rule: Max. 1 element – a Chip for the status (e.g. "Entwurf") or a short meta text in fg/subtle (e.g. "Zuletzt gespeichert 10:42"); no actions
+  - scope: part:description
+    topic: state
+    when: The title alone does not say what the task refers to (e.g. which project)
+    rule: Show the description
+  - scope: part:description
+    topic: content
+    rule: Max. 1 sentence
+  - scope: part:close_button
+    topic: composition
+    rule: Use Icon button / Outline with Type=Ghost and the x icon
+  - scope: part:action_secondary
+    topic: composition
+    rule: Button Type=Tertiary
+  - scope: part:action_secondary
+    topic: content
+    rule: Label is "Abbrechen"; in a multi-step task "Zurück" from step 2 on
+  - scope: part:action_primary
+    topic: composition
+    when: The action is not destructive
+    rule: Button Type=Primary
+  - scope: part:action_primary
+    topic: composition
+    when: The action is destructive, e.g. deleting a building
+    rule: Button Type=Danger
+  - scope: part:action_primary
+    topic: content
+    rule: Label is a verb plus the object, e.g. "Gebäude speichern", "Bauprodukt anlegen" – never the verb alone
+  - scope: part:action_primary
+    topic: content
+    when: Multi-step task
+    rule: '"Weiter" on every step except the last; on the last step a verb plus the object, e.g. "Bauteile importieren"'
+  - scope: part:action_primary
+    topic: state
+    rule: Disabled until all required fields of the current step are valid
+  - scope: part:action_primary
+    topic: behavior
+    rule: Shows loading while saving; the modal closes only after the action has succeeded and stays open with the errors otherwise
+
+relations:
+  - type: alternative
+    target: Status modal
+    note: Only confirming or deciding, without form content
+  - type: alternative
+    target: Menu
+    note: Context actions or a selection from a list
+  - type: uses
+    target: Stepper
+    note: "First element of the content slot in multi-step tasks (TODO: Stepper missing from the design system)"
+  - type: uses
+    target: Avatar
+    note: In the leading slot, Size=L
+  - type: uses
+    target: Chip
+    note: Status in the trailing slot
+  - type: uses
+    target: Button
+    note: action_secondary (Tertiary) and action_primary (Primary or Danger)
+  - type: uses
+    target: Icon button / Outline
+    note: close_button, Type=Ghost
+
+examples: []
+
+figma_gaps:
+  - scope: component
+    kind: default_differs
+    figma: Width bound to overlay/modal/width-lg
+    code: Default width overlay/modal/width-md, width chosen by content (md, lg, xl)
+    todo: Add a variant property "Size" (Md, Lg, Xl) bound to overlay/modal/width-md/-lg/-xl with Md as default
+  - scope: part:close_button
+    kind: other
+    figma: Uses Icon button / Solid with Type=Default
+    code: Uses Icon button / Outline with Type=Ghost
+    todo: Swap close_button to Icon button / Outline Type=Ghost (Ghost is still missing in Figma, see the Icon button guideline)
+  - scope: part:action_primary
+    kind: missing_value
+    figma: action_primary is always Button Type=Primary
+    code: Button Type=Danger when the action is destructive
+    todo: Add an example of the Modal with action_primary set to Button Type=Danger

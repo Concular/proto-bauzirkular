@@ -1,0 +1,23 @@
+{
+  "$comment": "Which parts of the Concular API V2 this prototype uses. `tags` are OpenAPI tags; run `npm run api:update` after changing them.",
+  "tags": [
+    "Marketplace",
+    "User",
+    "EventSourcing",
+    "Passport",
+    "DashboardLCA",
+    "Upload",
+    "Audits",
+    "BuildingProduct",
+    "Property catalog",
+    "PropertyConfiguration",
+    "DynamicColumn",
+    "Building",
+    "Organisations",
+    "Manufacturer",
+    "Material",
+    "EPD",
+    "ProductDraft",
+    "Inventory"
+  ]
+}

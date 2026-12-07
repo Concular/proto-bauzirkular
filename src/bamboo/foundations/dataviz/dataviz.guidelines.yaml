@@ -1,0 +1,218 @@
+# Data visualization guidelines – Concular DS (draft v0.1, 2026-10-27)
+# Foundation, not a component: invariants every chart, KPI tile and sparkline must meet.
+# Short form of the MUST rules: CLAUDE.md, section "Charts". Token values per mode: Storybook "Foundations/Tokens".
+name: Data visualization
+status: draft
+summary: Defines the invariants every chart must meet – colors, accessibility, numbers, scales, anatomy, states, tokens and export – not which chart type to use.
+
+levels:
+  must: Strict – enforced by a token, component or test. Deviation only through a design system change.
+  should: Frame with a default. Deviation allowed when justified in the PR or Figma comment.
+  free: No rule beyond the tokens.
+
+scope: All charts, KPI tiles and sparklines in the platform. Domain-specific rules (life cycle phases, benchmarks) follow in a later version.
+
+tokens:
+  - family: categorical
+    tokens: [data/1, data/2, data/3, data/4, data/5, data/6]
+    use: Distinguishable groups without ranking, assigned in this fixed order
+  - family: neutral
+    tokens: [data/neutral]
+    use: '"Sonstige", context, values that are not highlighted'
+  - family: sequential
+    tokens: [data/sequential/1, data/sequential/2, data/sequential/3, data/sequential/4, data/sequential/5]
+    use: Ordered values of one quantity (intensity, heatmap); light steps only with a border
+  - family: diverging
+    tokens: [data/diverging/negative, data/diverging/mid, data/diverging/positive]
+    use: Deviation from a reference value in both directions; mid is decorative
+  - family: chart elements
+    tokens: [chart/grid, chart/axis, chart/reference]
+    use: Gridlines (decorative); axes and zero line; target, limit and average lines including their labels
+  - family: status
+    tokens: [bg/success, bg/warning, bg/danger]
+    use: Rating (good / warning / critical) – never as a series color
+
+principles:
+  - "Pick the scale by data type: categories → categorical, ordered values → sequential, deviation from a reference → diverging. Never a categorical palette for ordered values."
+  - "Less color is the default: one series = data/1. To highlight, use data/1 for what matters and data/neutral for the rest."
+  - 'Fixed order, fixed limit: data/1 to data/6 always in this order. More than 6 groups are combined into "Sonstige"; no extra colors.'
+  - "No clashes of meaning: data colors avoid the status hues (green, red) and the brand indigo, so data is read neither as a rating nor as clickable."
+  - "All modes maintained: every data token has values for Light, Dark, Light Kontrast and Dark Kontrast; new tokens only with all four."
+  - "Checks for data colors: min. 3:1 against bg/surface in every mode; neighbouring colors distinguishable with color vision deficiency (checked by simulation); light and dark alternate in the order."
+  - "No text on data areas: values sit next to the area or in the tooltip, not on the color."
+  - "Extend through roles: if a color is missing, request a new role in the design system – never set a color locally."
+
+rules:
+  # Color
+  - id: DV-COL-01
+    level: must
+    rule: Series colors only from data/1–n, in fixed order. No primitives, no hex values.
+    check: Lint, Figma variable check
+  - id: DV-COL-02
+    level: must
+    rule: Max. 6 series. Combine the rest into "Sonstige" in data/neutral.
+    check: Component prop
+  - id: DV-COL-03
+    level: must
+    rule: One series = data/1. Highlighting one series = data/1, the rest data/neutral.
+    check: Review
+  - id: DV-COL-04
+    level: must
+    rule: Status (good / warning / critical) only with bg/success, bg/warning, bg/danger – never mixed with series colors.
+    check: Review
+  # Accessibility
+  - id: DV-A11Y-01
+    level: must
+    rule: Data elements ≥ 3:1 against the background, text ≥ 4.5:1. Charts sit on bg/surface, not on bg/canvas.
+    check: axe, token contrast test
+  - id: DV-A11Y-02
+    level: must
+    rule: "Color is never the only cue: add a direct label, a legend with values, a line style or markers."
+    check: Review
+  - id: DV-A11Y-03
+    level: must
+    rule: Every chart has a table view of the same data and is operable by keyboard (focus = hover).
+    check: Required prop dataTable
+  - id: DV-A11Y-04
+    level: must
+    rule: Adjacent areas (stack, donut, treemap) are separated by a 1–2 px line in bg/surface.
+    check: Component default
+  # Numbers
+  - id: DV-NUM-01
+    level: must
+    rule: "All numbers go through one central format function: de-DE, decimal comma, thousands dot, real minus (−), space before the unit, Tsd./Mio."
+    check: Unit test, lint against toFixed
+  - id: DV-NUM-02
+    level: must
+    rule: The unit is always in the axis title or subtitle, never only in the tooltip.
+    check: Required prop unit
+  # Scales
+  - id: DV-SCL-01
+    level: must
+    rule: Bars and areas start at 0. A non-zero baseline only for lines and points.
+    check: Component default
+  - id: DV-SCL-02
+    level: must
+    rule: No interpolation across gaps in the data; the gap stays visible. Negative values sit below a visible zero line.
+    check: Visual test
+  - id: DV-SCL-03
+    level: must
+    rule: Charts that are compared side by side use the same scale.
+    check: Review
+  # Anatomy
+  - id: DV-ANA-01
+    level: must
+    rule: "Every chart sits in ChartCard: title, subtitle (unit, period or reference), chart area, optional legend, footer (source, data as of), actions (table, download)."
+    check: Component, required props
+  # States
+  - id: DV-STA-01
+    level: must
+    rule: States Loading, Empty, Error and partial data exist. Loading = skeleton at final size; no empty state during the first load; when reloading, the old data stays.
+    check: One story per state
+  - id: DV-STA-02
+    level: must
+    rule: '"0" and "no data" look different (0 = a value, no data = "—" or a gap).'
+    check: Visual test
+  # Tokens
+  - id: DV-TOK-01
+    level: must
+    rule: Colors, stroke widths, spacing and type in a chart come only from tokens (data/*, chart/*, text styles).
+    check: Lint
+  # Export – the ChartCard action menu offers SVG and PNG (both without background) and the raw data as CSV
+  - id: DV-EXP-01
+    level: must
+    rule: "Export the content of the ChartCard without card surface, border and shadow: title, subtitle (unit, period), chart, legend, source and data as of. Transparent background."
+    check: Visual test
+  - id: DV-EXP-02
+    level: must
+    rule: Graphic exports always use the Light token values, regardless of the active mode.
+    check: Unit test export
+    why: Dark text on a transparent background fits most documents
+  - id: DV-EXP-03
+    level: must
+    rule: "SVG stays editable: texts as <text> with fallback font (Inter, Arial, sans-serif), tokens resolved to hex, groups with meaningful ids (serie-nord, achse-y, legende), no foreignObject, no tooltips or controls."
+    check: Lint on the export file
+  - id: DV-EXP-04
+    level: must
+    rule: PNG at 2× the displayed size, transparent background.
+    check: Visual test
+  - id: DV-EXP-05
+    level: must
+    rule: "CSV with raw values: UTF-8 with BOM, semicolon separator, decimal comma, no thousands separator, ASCII minus, no units in cells. The unit is in the column header (\"Menge (t)\"); missing values stay empty (not \"—\")."
+    check: Unit test export
+  - id: DV-EXP-06
+    level: must
+    rule: The CSV contains the chart's values with the same filtering and grouping; "Sonstige" is additionally broken down. No comment or meta rows.
+    check: Unit test export
+  - id: DV-EXP-07
+    level: must
+    rule: "File name: <chart-title>_<period>_<data-as-of>.<ext>, e.g. materialmenge-nach-kategorie_2025-11_2026-10_2026-10-27.csv"
+    check: Unit test
+
+  # SHOULD – the team chooses; these rules give direction and only exclude clear mistakes
+  - level: should
+    rule: Labels – prefer direct labels. A legend only from 2 series; its order = the visual order; default position top left.
+  - level: should
+    rule: Tooltip – category, value + unit, for shares the percentage. Max. 4 lines; width via overlay/tooltip/max-width.
+  - level: should
+    rule: Density – Top N + "Sonstige" from 7 categories. Sort by value, except for a natural order (time, process steps).
+  - level: should
+    rule: "ChartCard size classes: S (< 320 px: sparkline/KPI, no axis titles, legend in the tooltip), M (320–640 px: standard), L (> 640 px: annotations, direct labels). Density Compact reduces paddings, not font sizes."
+  - level: should
+    rule: Reference lines (target, limit, average) are dashed in chart/reference, always with a label and the value.
+  - level: should
+    rule: Type – axis and tick labels body/sm in fg/subtle, value labels data/numeric, title heading/card.
+
+chart_choice:
+  # Pick by the statement, not from a catalogue (level: should)
+  - statement: Comparison between items
+    suitable: [bar, dot, table]
+    excluded: [3D, pie with more than 5 items]
+  - statement: Change over time
+    suitable: [line, area, columns]
+    excluded: [pie, unsorted categories on the time axis]
+  - statement: Part of a whole
+    suitable: [stacked bar, 100 % bar, donut (max. 5 segments), treemap]
+    excluded: [pie or donut with negative values]
+  - statement: Distribution
+    suitable: [histogram, box plot, strip plot]
+    excluded: [average without spread]
+  - statement: Relationship
+    suitable: [scatter plot, bubble]
+    excluded: [dual y-axis without justification]
+  - statement: Deviation from a target or reference
+    suitable: [bars around zero, bullet, line with reference line]
+    excluded: [traffic-light colors without a value]
+
+detail_levels:
+  # Each level links to the next; totals and rounding are identical on every level (level: should)
+  - level: 1
+    name: Inline
+    content: Value + delta in text or a table cell
+  - level: 2
+    name: KPI
+    content: Tile with value, unit, delta, optional sparkline
+  - level: 3
+    name: Chart
+    content: Full chart in ChartCard
+  - level: 4
+    name: Detail
+    content: Table or drill-down with all data points
+
+free:
+  - Which chart type for which screen or feature
+  - Orientation (horizontal/vertical), bar widths, number of ticks
+  - Gridlines – optional; if used, sparingly in chart/grid
+  - Animation – free, but prefers-reduced-motion is respected
+  - Dashboard layout and number of charts per page (principle – one chart = one statement)
+  - Choice of chart library
+
+enforcement:
+  # Not built yet – see open_questions
+  - "ChartCard with required props title, unit, source, dataTable – TODO: ChartCard missing from the design system"
+  - "formatValue() for all numbers – TODO: missing from the design system"
+  - "getDataColor(role, index) instead of direct color values – TODO: missing from the design system"
+  - "Lint against hex literals in chart files – TODO: the repo has no ESLint config yet"
+
+open_questions:
+  - Should graphic exports also have a dark variant (for dark slides), or is Light enough?

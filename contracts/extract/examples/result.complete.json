@@ -1,0 +1,58 @@
+{
+  "contract_version": "1.0",
+  "job_id": "run-2026-11-30-1204.doc-tuerliste",
+  "extractor": { "name": "reference", "version": "0.1.0" },
+  "outcome": "complete",
+  "units": { "total": 1, "failed": 0 },
+  "resume_token": null,
+  "positions": [
+    {
+      "id": "sheet1-row14",
+      "type_key": "innentuer-holz-t30-1010",
+      "name": "Innentür Holz T30",
+      "description": "Holztür mit Stahlzarge, Brandschutz T30",
+      "quantity": 1,
+      "unit": "St",
+      "attributes": [
+        { "key": "breite", "value": "1010 mm", "numeric": 1010, "unit": "mm" },
+        { "key": "raum", "value": "0.14" }
+      ],
+      "source": { "sheet": "Türliste", "row": 14, "ref": "EG-014" },
+      "confidence": 0.97,
+      "capture": "structured"
+    },
+    {
+      "id": "sheet1-row15",
+      "type_key": "innentuer-holz-t30-1010",
+      "name": "Innentür Holz T30",
+      "description": "Holztür mit Stahlzarge, Brandschutz T30",
+      "quantity": 1,
+      "unit": "St",
+      "attributes": [
+        { "key": "breite", "value": "1010 mm", "numeric": 1010, "unit": "mm" },
+        { "key": "raum", "value": "0.15" }
+      ],
+      "source": { "sheet": "Türliste", "row": 15, "ref": "EG-015" },
+      "confidence": 0.97,
+      "capture": "structured"
+    },
+    {
+      "id": "sheet1-row31",
+      "type_key": null,
+      "name": "Demontage und Entsorgung Altzargen",
+      "description": null,
+      "quantity": 1,
+      "unit": "psch",
+      "attributes": [],
+      "include": false,
+      "source": { "sheet": "Türliste", "row": 31 },
+      "confidence": 0.9,
+      "capture": "structured",
+      "note": "Pauschale Leistung, kein Bauteil."
+    }
+  ],
+  "warnings": [],
+  "usage": { "model_calls": 0 },
+  "started_at": "2026-11-30T12:04:10Z",
+  "finished_at": "2026-11-30T12:04:24Z"
+}

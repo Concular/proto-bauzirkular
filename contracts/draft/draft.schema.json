@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://concular.com/schemas/bauzirkular/draft/draft.schema.json",
+  "title": "Draft",
+  "description": "A product or an instance that was extracted from a document (or added by hand) and is not, or not yet, an item in Concore. `item` is what Concore's create call takes; everything else is the prototype's own. See README.md in this folder.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "draft_id", "state", "needs_review", "review_reasons", "edited_by_user", "version", "sources", "unmapped_attributes", "commit", "item", "created_at", "updated_at"],
+  "properties": {
+    "schema_version": { "description": "Version of this schema, MAJOR.MINOR.", "type": "string", "pattern": "^1\\.[0-9]+$" },
+    "draft_id": { "description": "The draft's id. Sent to Concore as the item's id, so a repeated commit cannot create a second item.", "type": "string", "format": "uuid" },
+    "state": {
+      "description": "draft: editable, not in Concore. committing: a commit is in flight; no edits. committed: exists in Concore as commit.concore_item_id; read-only here. discarded: set aside by a person; can be restored to draft.",
+      "enum": ["draft", "committing", "committed", "discarded"]
+    },
+    "needs_review": { "description": "true while review_reasons is not empty.", "type": "boolean" },
+    "review_reasons": {
+      "description": "Why a person should look before committing. mandatory_missing and unit_unmapped also block the commit.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["low_confidence", "handwritten", "unit_unmapped", "property_unmapped", "property_conflict", "mandatory_missing"] }
+    },
+    "edited_by_user": { "description": "true once a person changed `item`. Extracting the document again leaves such a draft alone.", "type": "boolean" },
+    "version": { "description": "Counted up on every write; a write names the version it read.", "type": "integer", "minimum": 1 },
+    "sources": {
+      "description": "Where the draft comes from. Empty for a draft a person added by hand. A product has one entry per position that was grouped into it.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/source" }
+    },
+    "unmapped_attributes": {
+      "description": "What the document says about the position that no property of the audit took. Shown in the edit view; never sent to Concore.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "value"],
+        "properties": {
+          "key": { "type": "string", "minLength": 1 },
+          "value": { "type": "string" },
+          "numeric": { "type": ["number", "null"] },
+          "unit": { "type": ["string", "null"] },
+          "reason": {
+            "description": "Since 1.1. Why no property took it: no_property (no property has this key), value_invalid (the value does not fit the property's type), no_choice (a select property whose choices name none of it), location (the property holds a location of the building plan), unit (the document's unit maps to none of Concore's).",
+            "enum": ["no_property", "value_invalid", "no_choice", "location", "unit"]
+          }
+        }
+      }
+    },
+    "property_origins": {
+      "description": "Since 1.1. Per slug of item.properties: the attribute key and the position the value came from.",
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["key", "position_id"],
+        "properties": { "key": { "type": "string", "minLength": 1 }, "position_id": { "type": "string", "minLength": 1 } }
+      }
+    },
+    "property_conflicts": {
+      "description": "Since 1.1. Product properties on which the positions of the product disagree. The first value is the one in item.properties (the one most positions give); sets the review reason property_conflict.",
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["slug", "values"],
+        "properties": {
+          "slug": { "type": "string", "minLength": 1 },
+          "values": {
+            "type": "array",
+            "minItems": 2,
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["value", "position_ids"],
+              "properties": { "value": { "$ref": "#/$defs/property_value" }, "position_ids": { "type": "array", "minItems": 1, "items": { "type": "string" } } }
+            }
+          }
+        }
+      }
+    },
+    "commit": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "concore_item_id": { "description": "The item's id in Concore, once committed.", "type": "string", "format": "uuid" },
+        "committed_at": { "type": "string", "format": "date-time" },
+        "error_code": { "description": "Failure code of the last commit attempt (an ActionFailureCode), cleared on success.", "type": "string" }
+      }
+    },
+    "item": { "$ref": "#/$defs/item" },
+    "created_at": { "type": "string", "format": "date-time" },
+    "updated_at": { "type": "string", "format": "date-time" }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "state": { "const": "committed" } }, "required": ["state"] },
+      "then": { "properties": { "commit": { "required": ["concore_item_id", "committed_at"] } } }
+    }
+  ],
+  "$defs": {
+    "source": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["document_id", "run_id", "job_id", "position_id", "extractor", "confidence", "capture"],
+      "properties": {
+        "document_id": { "type": "string", "minLength": 1 },
+        "run_id": { "type": "string", "minLength": 1 },
+        "job_id": { "description": "The ExtractJob whose result held the position.", "type": "string", "minLength": 1 },
+        "position_id": { "description": "The position's id in that ExtractResult.", "type": "string", "minLength": 1 },
+        "page": { "type": ["integer", "null"], "minimum": 1 },
+        "page_end": { "type": ["integer", "null"], "minimum": 1 },
+        "sheet": { "type": ["string", "null"] },
+        "row": { "type": ["integer", "null"], "minimum": 1 },
+        "row_end": { "type": ["integer", "null"], "minimum": 1 },
+        "ref": { "description": "The document's own number of the position.", "type": ["string", "null"] },
+        "extractor": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["name", "version"],
+          "properties": { "name": { "type": "string" }, "version": { "type": "string" } }
+        },
+        "confidence": { "type": "number", "minimum": 0, "maximum": 1 },
+        "capture": { "enum": ["structured", "text", "ocr", "handwritten"] }
+      }
+    },
+    "item": {
+      "description": "Concore's AuditableItemBulkCreateRow (POST /api/v2/ca/items/bulk; the same fields as POST /api/v2/ca/items plus `id`). Commit sends this object unchanged.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "audit_id", "type", "parent_id", "name", "unit", "properties"],
+      "properties": {
+        "id": { "description": "Equal to draft_id.", "type": "string", "format": "uuid" },
+        "audit_id": { "description": "The audit the run was started for.", "type": "string", "format": "uuid" },
+        "type": { "enum": ["PRODUCT", "INSTANCE"] },
+        "parent_id": { "description": "INSTANCE: the draft_id of its product. PRODUCT: null.", "type": ["string", "null"], "format": "uuid" },
+        "name": { "type": "string", "minLength": 1 },
+        "description": { "type": "string" },
+        "notes": { "type": "string" },
+        "amount": { "type": "number", "minimum": 0 },
+        "unit": { "description": "Concore's units. A unit of the document that maps to none of them leaves the extractor's unit in unmapped_attributes (reason unit) and sets review reason unit_unmapped.", "enum": ["m", "m²", "m³", "kg", "Stück"] },
+        "properties": {
+          "description": "Values keyed by the slug of a property of the audit's property set.",
+          "type": "object",
+          "additionalProperties": { "$ref": "#/$defs/property_value" }
+        },
+        "location_id": { "type": ["string", "null"], "format": "uuid" },
+        "availability_date": { "type": ["string", "null"], "format": "date" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "type": { "const": "INSTANCE" } }, "required": ["type"] },
+          "then": { "properties": { "parent_id": { "type": "string" } } },
+          "else": { "properties": { "parent_id": { "type": "null" } } }
+        }
+      ]
+    },
+    "property_value": {
+      "description": "By property type. text, select: a string. multiselect: strings. number: value with an optional unit. boolean: true, false or \"not_specified\".",
+      "anyOf": [
+        { "type": "string" },
+        { "type": "boolean" },
+        { "type": "array", "items": { "type": "string" } },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["value"],
+          "properties": { "value": { "type": "number" }, "unit": { "type": ["string", "null"] } }
+        }
+      ]
+    }
+  }
+}

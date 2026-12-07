@@ -1,0 +1,9 @@
+{
+  "account": "123456789012",
+  "region": "eu-central-1",
+  "name": "acme-reuse",
+  "repo": "https://github.com/your-org/proto-acme-reuse",
+  "branch": "main",
+  "shop": "public",
+  "pullRequestPreview": false
+}

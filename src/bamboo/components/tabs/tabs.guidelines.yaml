@@ -1,0 +1,119 @@
+# derived: generated from Figma – do not edit by hand
+name: Tabs
+status: beta
+role: [navigation]
+platform: hybrid
+basis: "@headlessui/react TabGroup (TabList, Tab, TabPanels, TabPanel)"
+figma_node: "121:2162"
+summary: Navigates between the subpages of one object or, inside a container such as a Modal or Drawer, between views of that container.
+
+derived:
+  description: ""
+  properties:
+    - name: Slot
+      type: slot
+    - name: Item / State
+      type: variant
+      values: [Default, Disabled, Active]
+      default: Active
+    - name: Item / Show icon left
+      type: boolean
+      default: true
+  interaction_states: [hover, focus]
+  parts:
+    - name: item
+      controlled_by: "Tab / Item"
+    - name: item_icon
+      controlled_by: "Show icon left"
+    - name: item_label
+  slots:
+    - name: items
+  uses: []
+  placeholders: []
+  tokens:
+    component: [control-height/md, control-padding-x/md, control-gap/md, icon-size/md, control/button-md]
+    "item_state=active": [bg/brand-subtle, line/brand, fg/brand]
+    "item_state=default": [line/default, fg/subtle]
+    "item_state=disabled": [line/default, fg/disabled]
+
+rules:
+  - scope: component
+    topic: usage
+    when: Tabs sit directly below the page header
+    rule: Each item is a subpage with its own URL; drive TabGroup selectedIndex from the router so back/forward and deep links work
+  - scope: component
+    topic: usage
+    when: Tabs are used inside a container such as Modal or Drawer
+    rule: Items may switch views inside that container without changing the URL
+  - scope: component
+    topic: usage
+    when: Switching how another component shows its content – a view (list, map, table) or a filter
+    rule: Do not use Tabs
+    instead: Segmented control
+  - scope: component
+    topic: usage
+    when: Choosing the value of a form field
+    rule: Do not use Tabs
+    instead: Segmented selection
+  - scope: component
+    topic: usage
+    when: Navigating between main areas of the app
+    rule: Do not use Tabs
+    instead: Navigation
+  - scope: component
+    topic: usage
+    when: Showing the hierarchy or path back to a parent page
+    rule: Do not use Tabs
+    instead: Breadcrumb
+  - scope: slot:items
+    topic: composition
+    rule: Only Tab / Item; min. 2, no maximum
+  - scope: value:item_state=active
+    topic: state
+    rule: Exactly one item is Active – the current subpage or view
+  - scope: value:item_state=disabled
+    topic: state
+    when: The subpage exists but is currently unavailable (e.g. missing data or permissions)
+    rule: Show the item as Disabled with a Tooltip that names the reason; do not hide it
+  - scope: part:item_icon
+    topic: state
+    rule: Within one Tabs instance either every item shows item_icon or none does
+  - scope: part:item_label
+    topic: content
+    rule: 1–3 words; never wrap or truncate with an ellipsis
+  - scope: component
+    topic: layout
+    rule: Tabs span the full width of the container; the line/default baseline runs across the full width; items are content-width and left-aligned
+  - scope: component
+    topic: layout
+    when: Items do not fit in one row (typically Layout is Schmal)
+    rule: The tab list scrolls horizontally and the Active item is scrolled into view; items never wrap
+
+relations:
+  - type: alternative
+    target: Segmented control
+    note: Switches the view or filter of another component, not subpages
+  - type: alternative
+    target: Segmented selection
+    note: Chooses a form field value
+  - type: alternative
+    target: Navigation
+    note: Main navigation between app areas
+  - type: alternative
+    target: Breadcrumb
+    note: Shows the path back up the hierarchy
+  - type: uses
+    target: Tooltip
+    note: Explains why a Disabled item is unavailable
+
+figma_gaps:
+  - scope: part:item_label
+    kind: missing_property
+    figma: Tab / Item has no text property for the label; the text layer reads "Placeholder"
+    code: label prop on each tab
+    todo: Add a text property "Label" to Tab / Item and bind the text layer to it
+  - scope: component
+    kind: other
+    figma: Tabs hugs its items; the line/default baseline exists only as the bottom stroke of each item
+    code: Tab list fills the container width with a full-width line/default baseline
+    todo: Set Tabs to fill the container width and draw the line/default baseline across the full width

@@ -1,0 +1,28 @@
+# Litestream inside the prototype's Docker image (see docker/entrypoint.sh).
+# Values come from the container's environment; see docs/deploy-linux-litestream.md.
+# Litestream 0.5 format: one `replica` per database.
+
+dbs:
+  - path: ${DATABASE_PATH}
+    replica:
+      type: s3
+      bucket: ${LITESTREAM_S3_BUCKET}
+      path: ${LITESTREAM_S3_PATH}
+      # Hetzner Object Storage / other S3-compatible: https://fsn1.your-objectstorage.com.
+      # Empty for AWS S3.
+      endpoint: ${LITESTREAM_S3_ENDPOINT}
+      region: ${LITESTREAM_S3_REGION}
+      # Credentials: LITESTREAM_ACCESS_KEY_ID / LITESTREAM_SECRET_ACCESS_KEY from the environment.
+
+# Upload changes every 10 s instead of every second: a prototype loses at most ~10 s of writes
+# if the server dies, and S3 PUT requests stay at a few cents a month.
+sync-interval: 10s
+
+# Optional dead-man's switch (e.g. a Healthchecks.io URL): pinged only while backups are
+# healthy, so a missing ping means "backups stopped". Empty = off.
+heartbeat-url: ${LITESTREAM_HEARTBEAT_URL}
+
+# One full snapshot a day, kept for a week: restore to any point in the last 7 days.
+snapshot:
+  interval: 24h
+  retention: 168h

@@ -1,0 +1,43 @@
+{
+  "contract_version": "1.0",
+  "job_id": "run-2026-11-30-1204.doc-fensterliste",
+  "extractor": { "name": "reference", "version": "0.1.0" },
+  "outcome": "partial",
+  "units": { "total": 3, "failed": 1 },
+  "resume_token": "eyJmYWlsZWRfdW5pdHMiOlsyXX0",
+  "positions": [
+    {
+      "id": "p2-01.02.0030",
+      "type_key": "holzfenster-2-fluegelig-1230x1480",
+      "name": "Holzfenster 2-flügelig",
+      "description": "Isolierverglasung, Dreh-Kipp, weiß lackiert",
+      "quantity": 12,
+      "unit": "St",
+      "attributes": [
+        { "key": "breite", "value": "1,23 m", "numeric": 1230, "unit": "mm" },
+        { "key": "hoehe", "value": "1,48 m", "numeric": 1480, "unit": "mm" }
+      ],
+      "source": { "page": 2, "ref": "01.02.0030" },
+      "confidence": 0.88,
+      "capture": "text",
+      "extensions": { "packet": 1 }
+    },
+    {
+      "id": "p9-handnotiz-1",
+      "type_key": null,
+      "name": "Fensterbank Naturstein",
+      "description": null,
+      "quantity": null,
+      "unit": null,
+      "attributes": [],
+      "source": { "page": 9 },
+      "confidence": 0.42,
+      "capture": "handwritten",
+      "note": "Menge handschriftlich ergänzt und nicht sicher lesbar."
+    }
+  ],
+  "warnings": ["Unit 2 (pages 5-8): the model's answer was cut off."],
+  "usage": { "model_calls": 3, "input_tokens": 41200, "output_tokens": 6100 },
+  "started_at": "2026-11-30T12:04:10Z",
+  "finished_at": "2026-11-30T12:05:02Z"
+}

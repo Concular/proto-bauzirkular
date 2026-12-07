@@ -1,0 +1,55 @@
+name: Icons
+status: stable
+role: [display]
+basis: "@tabler/icons-react (outline) + custom icons from Figma"
+summary: One icon set for all of Bamboo UI – Tabler icons in the outline style plus Concular's own icons, drawn by the same rules.
+
+rules:
+  - scope: component
+    topic: usage
+    rule: Import icons only from `src/icons`. Only icons exported there are part of the design system.
+    instead: Importing directly from `@tabler/icons-react` or another icon library
+  - scope: component
+    topic: style
+    rule: Use the outline style only
+    instead: Filled Tabler icons (`Icon…Filled`) or solid icons
+  - scope: component
+    topic: usage
+    when: A screen needs an icon that `src/icons` does not export
+    rule: "Put a placeholder with `TODO: Icon <name> missing from the design system` and mention it. Do not draw an icon or import one from elsewhere."
+  - scope: component
+    topic: usage
+    when: Choosing between a Tabler icon and a custom icon
+    rule: Use a Tabler icon first. Draw a custom icon only for Concular-specific concepts that Tabler cannot express (e.g. material passport, circularity).
+  - scope: component
+    topic: sizing
+    rule: Size icons only with the tokens `size-icon-size-sm`, `size-icon-size-md` or `size-icon-size-lg`. Inside components the component sets the size.
+    instead: The `size` prop, `size-4` or other raw sizes
+  - scope: component
+    topic: color
+    rule: Icons take the text color (`currentColor`). Color them with `text-fg-*` tokens, usually by inheriting from the surrounding text.
+    instead: The `color` prop or hex values
+  - scope: component
+    topic: accessibility
+    rule: Icons are decorative and get `aria-hidden="true"`. The meaning comes from the visible label or, in an Icon button, from its accessible name.
+  - scope: figma
+    topic: construction
+    rule: Custom icons follow the Tabler rules – 24 × 24 frame, about 2 px padding, outline strokes only, stroke weight 2, round caps and joins, no fills, no clipping, no transforms.
+  - scope: figma
+    topic: naming
+    rule: The Figma name matches the code name. Tabler icons keep their Tabler name (`arrow-right` ↔ `IconArrowRight`), custom icons use the `custom/` prefix (`custom/material-passport` ↔ `IconCustomMaterialPassport`).
+  - scope: figma
+    topic: usage
+    rule: The Figma icon page contains only the icons in use, not the whole Tabler set. Components swap icons through an instance-swap property with preferred values.
+  - scope: code
+    topic: workflow
+    rule: New custom icon – export the 24 × 24 frame from Figma as SVG to `src/icons/svg/<kebab-name>.svg` and run `yarn icons`. New Tabler icon – add it to the Figma icon page and to the export list in `src/icons/index.ts`.
+
+relations:
+  - type: used_by
+    target: Button, Icon button, Chip, Input field, Checkbox
+    note: Icon props take any component from `src/icons`.
+
+open_questions:
+  - "Stroke weight at small sizes: in code the stroke scales with the icon (2 at 24 px ≈ 1.33 px at 16 px). Should Figma do the same, or do small icons get a heavier stroke in both places?"
+  - Node ID of the icon page in Figma (for figma_node and Code Connect).
