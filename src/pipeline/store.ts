@@ -22,6 +22,12 @@
  *   sk  P#<productId>                                      a product or component
  *       SYNC                                               the last sync
  *
+ * What drafts are matched against, per organisation (sample data, see `sample-data.ts`):
+ *
+ *   pk  <scope>#RESOURCES
+ *   sk  TAKEBACK#<id>                                      a take-back system
+ *       WANTED#<id>                                        a wanted record ("Gesuch")
+ *
  * Shared by the Next.js server and the Lambda functions; the caller passes the client and the
  * table name.
  */
@@ -38,6 +44,8 @@ import { type CatalogEntry, type CatalogSync, catalogDiff } from './catalog';
 import type { CatalogDraft, CatalogDraftState } from './catalog-drafts';
 import type { Draft, ExtractFailureCode } from './contracts';
 import type { AuditProperty, AuditPropertySet } from './drafts';
+import type { TakebackSystem } from './takeback';
+import type { WantedRecord } from './wanted';
 
 export type JobStatus = 'queued' | 'extracting' | 'extracted' | 'partial' | 'failed';
 
@@ -114,6 +122,7 @@ export type CatalogDraftSummary = Omit<CatalogDraft, 'product' | 'notes'> & { pr
 
 export const catalogProductsKey = (scope: string) => `${scope}#PRODUCTS`;
 export const catalogKey = (scope: string) => `${scope}#CATALOG`;
+export const resourcesKey = (scope: string) => `${scope}#RESOURCES`;
 const catalogSk = (draftId: string) => `PDRAFT#${draftId}`;
 
 export const buildingKey = (scope: string, buildingId: string) => `${scope}#B#${buildingId}`;
@@ -296,6 +305,11 @@ export class PipelineStore {
         // Fine for a spike; a busy audit wants an index by item type.
         await this.queryAll(pk, `DRAFT#${auditId}#`, { filter: { expression: '#item.#type = :product', names: { '#item': 'item', '#type': 'type' }, values: { ':product': 'PRODUCT' } } });
     return items.map(PipelineStore.stored);
+  }
+
+  /** Every draft of an audit, products and instances. One query. */
+  async listAuditDrafts(pk: string, auditId: string): Promise<StoredDraft[]> {
+    return (await this.queryAll(pk, `DRAFT#${auditId}#`)).map(PipelineStore.stored);
   }
 
   async listInstanceDrafts(pk: string, product: DraftRef): Promise<StoredDraft[]> {
@@ -541,5 +555,29 @@ export class PipelineStore {
       ...removed.map((productId) => ({ DeleteRequest: { Key: { pk, sk: `P#${productId}` } } })),
     ]);
     return { written: write.length, removed: removed.length, count: new Set([...(complete ? [] : existing), ...fresh].map((entry) => entry.product_id)).size };
+  }
+
+  // ------------------------------------------------------------ take-back systems and wanted records
+
+  async listTakebackSystems(pk: string): Promise<TakebackSystem[]> {
+    return (await this.queryAll(pk, 'TAKEBACK#')).map((item) => PipelineStore.strip<TakebackSystem>(item));
+  }
+
+  async listWantedRecords(pk: string): Promise<WantedRecord[]> {
+    return (await this.queryAll(pk, 'WANTED#')).map((item) => PipelineStore.strip<WantedRecord>(item));
+  }
+
+  /** Replace everything in the partition with these records: what is not among them is removed. */
+  async replaceResources(pk: string, takeback: TakebackSystem[], wanted: WantedRecord[]): Promise<void> {
+    const puts = [
+      ...takeback.map((system) => ({ pk, sk: `TAKEBACK#${system.id}`, kind: 'takeback_system', ...system })),
+      ...wanted.map((record) => ({ pk, sk: `WANTED#${record.id}`, kind: 'wanted_record', ...record })),
+    ];
+    const kept = new Set(puts.map((item) => item.sk));
+    const existing = [...(await this.queryAll(pk, 'TAKEBACK#')), ...(await this.queryAll(pk, 'WANTED#'))];
+    await this.batch([
+      ...existing.filter((item) => !kept.has(String(item.sk))).map((item) => ({ DeleteRequest: { Key: { pk, sk: item.sk } } })),
+      ...puts.map((Item) => ({ PutRequest: { Item } })),
+    ]);
   }
 }

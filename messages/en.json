@@ -15,7 +15,9 @@
     "runs": "Analysis runs",
     "drafts": "Draft items",
     "catalog": "Product catalogue",
-    "catalogDrafts": "Catalogue drafts"
+    "catalogDrafts": "Catalogue drafts",
+    "takeback": "Take-back systems",
+    "wanted": "Wanted"
   },
   "header": {
     "moreActions": "More actions",
@@ -711,7 +713,43 @@
       "tabDetails": "Details",
       "tabInstances": "Instances ({count})",
       "instancesHint": "“Instances” is the number of positions in the documents a product was built from.",
-      "open": "Open product"
+      "open": "Open product",
+      "score": {
+        "column": "Score",
+        "title": "Score",
+        "total": "Total",
+        "hint": "An estimate from the synced product catalogue and the sample take-back systems and wanted records. The building’s place is not known, so distances stay open.",
+        "environment": "Environment",
+        "reference": "Reference product",
+        "referenceValue": "{name} (match {match})",
+        "gwpAvoided": "GWP of making it new, which reuse avoids",
+        "gwpPerUnit": "GWP per unit (reference product)",
+        "cpx": "Concular CPX",
+        "noReference": "No comparable product was found in the product catalogue.",
+        "takeback": "Take-back systems",
+        "noTakeback": "No take-back system fits.",
+        "takebackNotLoaded": "No take-back systems are loaded.",
+        "wanted": "Wanted",
+        "noWanted": "No open wanted record fits.",
+        "wantedNotLoaded": "No wanted records are loaded.",
+        "wantedMatch": "{amount} wanted in {city}",
+        "matchValue": "{score} · {reasons}",
+        "fit": {
+          "yes": "fits: {criteria}",
+          "partial": "partly: {criteria}",
+          "unknown": "open: {criteria}"
+        },
+        "criterion": {
+          "class": "product class",
+          "manufacturer": "manufacturer",
+          "material": "material",
+          "condition": "condition",
+          "amount": "amount",
+          "age": "age",
+          "dimensions": "dimensions",
+          "distance": "distance"
+        }
+      }
     },
     "bulk": {
       "action": "Run action for {amount} {instance}",
@@ -907,5 +945,64 @@
       "density_missing": "Density missing"
     },
     "unanswered": "open"
+  },
+  "resources": {
+    "loadSamples": "Load sample data",
+    "loading": "Loading sample data …",
+    "loaded": "Sample data loaded: {takeback, plural, one {# take-back system} other {# take-back systems}}, {wanted, plural, one {# wanted record} other {# wanted records}}.",
+    "sampleHint": "Sample data, invented",
+    "classes": "Product classes"
+  },
+  "takeback": {
+    "title": "Take-back systems",
+    "searchPlaceholder": "Name, manufacturer, product class, place, material …",
+    "empty": "No take-back systems are loaded yet. Load the sample data.",
+    "noMatch": "No take-back system matches the search.",
+    "name": "System",
+    "manufacturer": "Manufacturer",
+    "locations": "Drop-off points",
+    "accepts": "Accepted",
+    "requirements": "Requirements",
+    "cost": "Cost",
+    "location": "{postalCode} {city}",
+    "locationPickup": "{postalCode} {city} (collection within {km} km)",
+    "ownOnly": "own products only",
+    "anyMaker": "other makes too",
+    "minAmount": "from {amount}",
+    "maxAge": "at most {years, plural, one {# year} other {# years}} old",
+    "costs": {
+      "free": "free",
+      "fee": "for a fee",
+      "refund": "with a refund"
+    }
+  },
+  "wanted": {
+    "title": "Wanted",
+    "searchPlaceholder": "Title, product class, material, place, requester …",
+    "empty": "No wanted records are loaded yet. Load the sample data.",
+    "noMatch": "No wanted record matches the search or filter.",
+    "name": "Wanted",
+    "amount": "Amount",
+    "amountFrom": "{amount} (from {min})",
+    "dimensions": "Dimensions (mm)",
+    "requirements": "Material and condition",
+    "place": "Place",
+    "placeValue": "{postalCode} {city}",
+    "placeRadius": "{postalCode} {city}, within {km} km",
+    "neededBy": "Needed by",
+    "maxPrice": "Maximum price per unit",
+    "requester": "Requester",
+    "status": "Status",
+    "dimension": {
+      "width": "W",
+      "height": "H",
+      "depth": "D",
+      "length": "L"
+    },
+    "statuses": {
+      "open": "Open",
+      "reserved": "Reserved",
+      "closed": "Closed"
+    }
   }
 }
