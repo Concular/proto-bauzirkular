@@ -212,13 +212,33 @@ function productDraft(positions: Position[], instances: Draft[], productId: stri
  * Read a position's attributes against the audit's properties. An attribute whose key is a
  * property slug and whose value fits the property's type is `matched`, whatever level the property
  * is on; every other attribute is `unmapped`, with the reason.
+ *
+ * A key that is no slug still finds its property through the label: `dicke` is the audit's
+ * `tiefe` where that is labelled "Tiefe/Dicke". Only where exactly one property carries the name,
+ * and only while no attribute of the position names that property by its slug.
  */
 function readAttributes(attributes: PositionAttribute[], propertySet: AuditPropertySet) {
   const bySlug = new Map(propertySet.properties.map((property) => [slugKey(property.slug), property]));
+  const byLabel = new Map<string, AuditProperty[]>();
+  for (const property of propertySet.properties) {
+    for (const part of property.label.split('/')) {
+      const key = slugKey(foldText(part));
+      if (key) byLabel.set(key, [...(byLabel.get(key) ?? []), property]);
+    }
+  }
+  const named = new Set(attributes.flatMap((attribute) => bySlug.get(slugKey(attribute.key))?.slug ?? []));
   const matched: { property: AuditProperty; value: PropertyValue; key: string }[] = [];
   const unmapped: UnmappedAttribute[] = [];
   for (const attribute of attributes) {
-    const property = bySlug.get(slugKey(attribute.key));
+    let property = bySlug.get(slugKey(attribute.key));
+    if (!property) {
+      const labelled = byLabel.get(slugKey(foldText(attribute.key))) ?? [];
+      if (labelled.length === 1 && !named.has(labelled[0]!.slug)) {
+        property = labelled[0];
+        // The first attribute to reach a property this way keeps it.
+        named.add(labelled[0]!.slug);
+      }
+    }
     if (!property) {
       unmapped.push({ ...attribute, reason: 'no_property' });
       continue;
@@ -300,6 +320,43 @@ function choiceKey(text: string): string {
 }
 
 /**
+ * A name as people spell it either way: lower case, umlauts written out (`Strähle` and `Straehle`
+ * are the same), other accents dropped, punctuation as spaces.
+ */
+function foldText(text: string): string {
+  return text
+    .toLowerCase()
+    .replace(/ä/g, 'ae')
+    .replace(/ö/g, 'oe')
+    .replace(/ü/g, 'ue')
+    .replace(/ß/g, 'ss')
+    .normalize('NFKD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+}
+
+/**
+ * The one choice a text names when it is not spelled like any label: the same name with umlauts
+ * written out or other punctuation, or, for manufacturers, a company named shorter or longer than
+ * its entry ("Strähle Raum-Systeme GmbH" for the entry "Straehle"). `undefined` when no choice or
+ * more than one fits: "Knauf" names seventeen entries and none of them.
+ */
+function looseChoice(text: string, property: AuditProperty): PropertyChoice | undefined {
+  const key = foldText(text);
+  if (!key) return undefined;
+  const folded = (property.choices ?? []).map((choice) => ({ choice, key: foldText(choice.label) })).filter((entry) => entry.key);
+  const same = folded.filter((entry) => entry.key === key);
+  if (same.length > 0) return same.length === 1 ? same[0]!.choice : undefined;
+  if (property.optionSource !== 'manufacturer') return undefined;
+  const longer = folded.filter((entry) => entry.key.startsWith(`${key} `));
+  if (longer.length > 0) return longer.length === 1 ? longer[0]!.choice : undefined;
+  // The entry that is the start of the text; the longest, so that "Knauf Gips" wins over "Knauf".
+  const shorter = folded.filter((entry) => key.startsWith(`${entry.key} `)).sort((a, b) => b.key.length - a.key.length);
+  return shorter.length === 1 || (shorter.length > 1 && shorter[0]!.key.length > shorter[1]!.key.length) ? shorter[0]!.choice : undefined;
+}
+
+/**
  * A select value as Concore stores it: the choice whose value or label the text names. Without
  * loaded choices the text is kept; with them, a text that names none is refused (`null`) unless
  * users may add choices.
@@ -314,6 +371,8 @@ function toChoice(value: PropertyValue, property: AuditProperty): PropertyValue 
     const found = choices.find((choice) => choiceKey(choice.value) === key) ?? (byLabel.length === 1 ? byLabel[0] : undefined);
     if (found) return found.value;
     if (byLabel.length > 1) return null;
+    const loose = looseChoice(text, property);
+    if (loose) return loose.value;
     return property.openChoices ? text : null;
   };
   if (typeof value === 'string') return pick(value);

@@ -76,6 +76,22 @@ export function formatAmount(value: number, maximumFractionDigits = 2, locale: L
   return realMinus(numberFormat(locale, { maximumFractionDigits }).format(value));
 }
 
+/**
+ * An environmental indicator value, with the precision the Concular app shows: one decimal from
+ * 10, two from 1, four below. `—` without a value.
+ */
+export function formatIndicator(value: number | null | undefined, locale: Locale = DEFAULT_LOCALE): string {
+  if (value === null || value === undefined) return EMPTY_VALUE;
+  const size = Math.abs(value);
+  return formatAmount(value, size >= 10 ? 1 : size >= 1 ? 2 : 4, locale);
+}
+
+/** A score with exactly `digits` decimals (`0,50`); `—` without a value. */
+export function formatScore(value: number | null | undefined, digits = 2, locale: Locale = DEFAULT_LOCALE): string {
+  if (value === null || value === undefined) return EMPTY_VALUE;
+  return realMinus(numberFormat(locale, { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(value));
+}
+
 /** An amount with its unit, `12,5 m²`; the amount alone without a unit; `—` without a value. */
 export function formatQuantity(
   value: number | string | null | undefined,

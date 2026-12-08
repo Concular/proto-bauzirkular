@@ -33,7 +33,7 @@ export function UrlTable<T extends object>({
   onRowClick?: (row: T) => void;
   search: { value: string; placeholder: string };
   /** The status switch; `''` is "all". */
-  status?: { value: string; options: { value: string; label: string }[] };
+  status?: { value: string; options: { value: string; label: string }[]; /** For a switch that is not a status: its name and its "all" option. */ label?: string; allLabel?: string };
   empty: TableEmptyContent;
   noMatch: string;
 }) {
@@ -77,9 +77,9 @@ export function UrlTable<T extends object>({
         search={{ label: t('marketplace.searchLabel'), value: query, onChange: setQuery, placeholder: search.placeholder }}
         collections={
           status && {
-            label: t('marketplace.statusFilter'),
+            label: status.label ?? t('marketplace.statusFilter'),
             size: 's',
-            options: [{ value: '', label: t('marketplace.allStatuses') }, ...status.options],
+            options: [{ value: '', label: status.allLabel ?? t('marketplace.allStatuses') }, ...status.options],
             value: status.value,
             onChange: (value) => go({ status: value, page: 1 }),
           }

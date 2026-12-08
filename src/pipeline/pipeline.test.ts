@@ -6,7 +6,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
+import { marshall } from '@aws-sdk/util-dynamodb';
 import ExcelJS from 'exceljs';
+import { catalogDiff, catalogEntry, fold, searchCatalog } from './catalog';
+import { catalogBlockers, newCatalogDraft, toCatalogProduct, toComponentBody, toCreateBody, toDraftPath, validateCatalogDraft } from './catalog-drafts';
 import { type ExtractJob, validateDraft, validateExtractJob, validateExtractResult } from './contracts';
 import { type AuditPropertySet, answerableProperties, applyPropertyEdits, buildDrafts, commitBlockers, editableProperties, withReview } from './drafts';
 import { runReferenceExtractor } from './extract';
@@ -170,6 +173,59 @@ test('a pasted answer without extractor and version gets them; text without an a
   assert.deepEqual(parseManualAnswer('   '), { ok: false, reason: 'empty' });
   assert.deepEqual(parseManualAnswer('Sorry, I cannot open the links.'), { ok: false, reason: 'no_json' });
   assert.deepEqual(parseManualAnswer('{"hello": 1}'), { ok: false, reason: 'no_json' });
+});
+
+test('a manufacturer and a dimension are found although the document names them differently', () => {
+  const plain = { mandatoryProduct: false, mandatoryInstance: false } as const;
+  const propertySet: AuditPropertySet = {
+    id: 'set-4',
+    name: 'Potentialanalyse',
+    properties: [
+      {
+        slug: 'hersteller', label: 'Hersteller', type: 'multiselect', on: 'instance', ...plain, optionSource: 'manufacturer',
+        choices: [
+          { value: 'm-1', label: 'Straehle' },
+          { value: 'm-2', label: 'Knauf Gips KG' },
+          { value: 'm-3', label: 'Knauf Insulation' },
+          { value: 'm-4', label: 'Lindner' },
+          { value: 'm-5', label: 'Lindner Group' },
+        ],
+      },
+      { slug: 'oberflaeche', label: 'Oberfläche', type: 'select', on: 'instance', ...plain, choices: [{ value: 'o-1', label: 'Lackiert matt' }] },
+      { slug: 'tiefe', label: 'Tiefe/Dicke', type: 'number', on: 'instance', ...plain },
+      { slug: 'hoehe', label: 'Höhe/Länge', type: 'number', on: 'instance', ...plain },
+    ],
+  };
+  const position = (id: string, attributes: { key: string; value: string }[]) => ({
+    id, type_key: id, name: id, description: null, quantity: 1, unit: 'St', attributes,
+    source: { sheet: 'S', row: 1 }, confidence: 0.95, capture: 'structured' as const,
+  });
+  const result = {
+    ...exampleComplete,
+    positions: [
+      // Umlauts written out, and a thickness under the fixed key instead of the audit's slug.
+      position('a', [{ key: 'hersteller', value: 'Strähle' }, { key: 'dicke', value: '100' }, { key: 'Länge', value: '2500' }]),
+      // The company named in full; one entry is the start of it.
+      position('b', [{ key: 'hersteller', value: 'Strähle Raum-Systeme GmbH' }]),
+      // Seventeen Knaufs on staging: a bare "Knauf" names none of them.
+      position('c', [{ key: 'hersteller', value: 'Knauf' }]),
+      // The start of exactly one entry; and of two entries the longer one that still fits.
+      position('d', [{ key: 'hersteller', value: 'Knauf Gips; Lindner Group SE' }]),
+      // Only manufacturers are matched by their start. The slug wins over a key that means the same property.
+      position('e', [{ key: 'oberflaeche', value: 'Lackiert' }, { key: 'hoehe', value: '2100' }, { key: 'laenge', value: '900' }]),
+    ],
+  } as Parameters<typeof buildDrafts>[0]['result'];
+  const drafts = buildDrafts({ result, auditId: AUDIT_ID, documentId: 'doc-1', runId: 'run-1', propertySet, now: '2026-12-08T12:00:00Z', newId: randomUUID });
+  const instance = (id: string) => drafts.find((draft) => draft.item.type === 'INSTANCE' && draft.sources[0].position_id === id);
+  const unmapped = (id: string) => instance(id)?.unmapped_attributes.map((a) => `${a.key}:${a.reason}`);
+  assert.deepEqual(instance('a')?.item.properties, { hersteller: 'm-1', tiefe: { value: 100 }, hoehe: { value: 2500 } });
+  assert.deepEqual(instance('b')?.item.properties, { hersteller: 'm-1' });
+  assert.deepEqual(unmapped('c'), ['hersteller:no_choice']);
+  assert.deepEqual(instance('d')?.item.properties, { hersteller: ['m-2', 'm-5'] });
+  assert.deepEqual(instance('e')?.item.properties, { hoehe: { value: 2100 } });
+  assert.deepEqual(unmapped('e'), ['oberflaeche:no_choice', 'laenge:no_property']);
+
+  for (const language of ['de', 'en'] as const) assert.ok(buildManualPrompt({ language, auditName: 'A', properties: [], jobs: [] }).includes('`tiefe` (Tiefe/Dicke)'), language);
 });
 
 test('the manual prompt carries the rules that keep the inventory clean', () => {
@@ -365,4 +421,206 @@ test('a person edits Eigenschaften: checked by type and choice, origin dropped, 
 
   const cleared = applyPropertyEdits(reviewed, { breite: null }, propertySet);
   assert.ok(cleared.ok && !('breite' in cleared.draft.item.properties));
+});
+
+// ---------------------------------------------------------------- catalogue drafts
+
+const CATALOG_IDS = {
+  din: '6f0c2a52-6f0e-4f6e-9a55-0d6d2c1c7a10',
+  epdA: '0b7f7a1e-3c53-4c0a-8f63-2f0f4a8f2b11',
+  epdB: '1c8f7a1e-3c53-4c0a-8f63-2f0f4a8f2b12',
+  material: 'b3a9f0d4-52c1-4b7e-9d0a-7f1e6c2d9a12',
+  cpx: 'c4a9f0d4-52c1-4b7e-9d0a-7f1e6c2d9a13',
+  cpxDefault: 'd5a9f0d4-52c1-4b7e-9d0a-7f1e6c2d9a14',
+};
+
+/** A `ProductCreateIN` body as Concore's own editor sends it: refs, positions, nulls. */
+const CONCORE_BODY = {
+  name: '  Wand, gedämmt ',
+  classification: { din_category_id: CATALOG_IDS.din, reference_unit: 'm2', life_span: 50, product_class_id: null },
+  circularity: { cpx: { preuse_id: CATALOG_IDS.cpx, separability_id: '', deconstructability_id: null } },
+  environmental: {
+    graphic_group: 'g-b',
+    groups: [
+      // Out of order on purpose: position decides.
+      { ref: 'g-b', position: 1, rows: [{ ref: 'r-3', position: 0, epd_id: CATALOG_IDS.epdB, material_id: CATALOG_IDS.material, factor: 2 }] },
+      {
+        ref: 'g-a',
+        position: 0,
+        rows: [
+          { ref: 'r-2', position: 1, epd_id: CATALOG_IDS.epdB, material_id: CATALOG_IDS.material, factor: 0.5, contaminations: [{ compatibility_class: 'S2', contaminant_row_ref: 'r-1', contaminant_label: null }] },
+          { ref: 'r-1', position: 0, epd_id: CATALOG_IDS.epdA, material_id: CATALOG_IDS.material, factor: 0.12, contaminations: null },
+        ],
+      },
+    ],
+  },
+  media: { file_ids: [] },
+  properties: { product: { 'lcc:cost': 12.5, empty: '' }, epd: { 'r-1': { 'circularity:bbsr_density': 30 } } },
+};
+
+test('the catalogue draft examples satisfy their schema', async () => {
+  const { readFile } = await import('node:fs/promises');
+  for (const name of ['product', 'component']) {
+    const example = JSON.parse(await readFile(new URL(`../../contracts/catalog-draft/examples/${name}.json`, import.meta.url), 'utf8'));
+    const validation = validateCatalogDraft(example);
+    assert.ok(validation.ok, validation.ok ? '' : `${name}: ${validation.problems.join('; ')}`);
+    assert.deepEqual(catalogBlockers(example.product, example.kind), [], name);
+    assert.deepEqual(toCatalogProduct(example.product), example.product, name);
+  }
+});
+
+test('a component draft: layers in order, described layers judged as products', () => {
+  const inline = { classification: { din_category_id: CATALOG_IDS.din, reference_unit: 'M3', life_span: 50 }, environmental: { epd_groups: [{ position: 0, rows: [{ position: 0, epd_id: CATALOG_IDS.epdA, material_id: CATALOG_IDS.material, factor: 1 }] }] } };
+  // As Concore's own product drafts carry layers: `order`, and the name on the layer.
+  const draft = newCatalogDraft({
+    product: {
+      name: 'Außenwand',
+      classification: { reference_unit: 'M2', din_category_id: null },
+      layers: [
+        { order: 1, unit_conversion: 0.12, thickness: 120, name: 'Mineralwolle 120 mm', product: inline },
+        { order: 0, unit_conversion: 0.2, thickness: 200, product_id: CATALOG_IDS.epdB },
+      ],
+    },
+    now: new Date('2026-12-08T10:20:00Z'),
+    random: randomUUID(),
+  });
+  assert.equal(draft.kind, 'COMPONENT');
+  const validation = validateCatalogDraft(draft);
+  assert.ok(validation.ok, validation.ok ? '' : validation.problems.join('; '));
+  assert.doesNotThrow(() => marshall(draft, { removeUndefinedValues: false }));
+  assert.deepEqual(draft.product.layers?.map((layer) => [layer.product_id, layer.product?.name, layer.unit_conversion]), [
+    [CATALOG_IDS.epdB, undefined, 0.2],
+    [undefined, 'Mineralwolle 120 mm', 0.12],
+  ]);
+  assert.deepEqual(catalogBlockers(draft.product, 'COMPONENT'), []);
+  // Judged as a product it is none.
+  assert.ok(catalogBlockers(draft.product, 'PRODUCT').some((issue) => issue.path === 'layers' && issue.code === 'not_allowed'));
+
+  assert.throws(() => toComponentBody(draft.product, []), /Layer 1 has no product/);
+  const body = toComponentBody(draft.product, [undefined, CATALOG_IDS.epdA]);
+  assert.deepEqual(body.classification, { din_category_id: null, reference_unit: 'M2', life_span: null, product_class_id: null });
+  assert.deepEqual(body.component_parts.items.map((part) => [part.ref, part.position, part.product_id, part.unit_conversion, part.thickness]), [
+    ['part-0', 0, CATALOG_IDS.epdB, 0.2, 200],
+    ['part-1', 1, CATALOG_IDS.epdA, 0.12, 120],
+  ]);
+
+  const broken = toCatalogProduct({ name: 'Wand', classification: { reference_unit: 'M2' }, layers: [{ unit_conversion: 0 }, { unit_conversion: 1, product_id: CATALOG_IDS.din, product: { name: 'x' } }, { unit_conversion: 1, name: 'Putz', product: { classification: { reference_unit: 'M2' } } }] });
+  assert.deepEqual(catalogBlockers(broken, 'COMPONENT').map((issue) => `${issue.path} ${issue.code}`), [
+    'layers.0.unit_conversion not_positive',
+    'layers.0.product missing',
+    'layers.1.product_id ambiguous',
+    'layers.2.product.classification.din_category_id missing',
+    'layers.2.product.classification.life_span missing',
+    'layers.2.product.groups missing',
+  ]);
+  assert.equal(toDraftPath('component_parts.items[1].unit_conversion'), 'layers.1.unit_conversion');
+});
+
+test('a Concore create body → stored shape → the same create body', () => {
+  const draft = newCatalogDraft({ product: CONCORE_BODY, now: new Date('2026-12-08T10:15:00Z'), random: randomUUID() });
+  const validation = validateCatalogDraft(draft);
+  assert.ok(validation.ok, validation.ok ? '' : validation.problems.join('; '));
+
+  // Stored: order instead of positions and refs, no nulls or empties, row properties on the row.
+  assert.deepEqual(draft.product, {
+    name: 'Wand, gedämmt',
+    classification: { din_category_id: CATALOG_IDS.din, reference_unit: 'M2', life_span: 50 },
+    cpx: { preuse_id: CATALOG_IDS.cpx },
+    groups: [
+      {
+        rows: [
+          { epd_id: CATALOG_IDS.epdA, material_id: CATALOG_IDS.material, factor: 0.12, properties: { 'circularity:bbsr_density': 30 } },
+          { epd_id: CATALOG_IDS.epdB, material_id: CATALOG_IDS.material, factor: 0.5, contaminations: [{ compatibility_class: 'S2', contaminant_row_index: 0 }] },
+        ],
+      },
+      { rows: [{ epd_id: CATALOG_IDS.epdB, material_id: CATALOG_IDS.material, factor: 2 }] },
+    ],
+    graphic_group_index: 1,
+    properties: { 'lcc:cost': 12.5 },
+  });
+  // DynamoDB takes it as it is: marshalling throws on undefined, NaN and Infinity.
+  assert.doesNotThrow(() => marshall(draft, { removeUndefinedValues: false }));
+  // Storing is idempotent.
+  assert.deepEqual(toCatalogProduct(draft.product), draft.product);
+
+  assert.deepEqual(catalogBlockers(draft.product), []);
+  const defaults = { preuse_id: CATALOG_IDS.cpxDefault, separability_id: CATALOG_IDS.cpxDefault, deconstructability_id: CATALOG_IDS.cpxDefault, reusability_id: CATALOG_IDS.cpxDefault };
+  const { body, cpxDefaulted } = toCreateBody(draft.product, defaults);
+  assert.deepEqual(cpxDefaulted, ['separability', 'deconstructability', 'reusability']);
+  assert.equal(body.circularity.cpx.preuse_id, CATALOG_IDS.cpx);
+  assert.equal(body.circularity.cpx.reusability_id, CATALOG_IDS.cpxDefault);
+  assert.deepEqual(body.environmental.groups.map((group) => [group.ref, group.position, group.rows.map((row) => [row.ref, row.position, row.epd_id])]), [
+    ['g0', 0, [['g0.r0', 0, CATALOG_IDS.epdA], ['g0.r1', 1, CATALOG_IDS.epdB]]],
+    ['g1', 1, [['g1.r0', 0, CATALOG_IDS.epdB]]],
+  ]);
+  assert.equal(body.environmental.graphic_group, 'g1');
+  assert.equal(body.environmental.groups[0]?.rows[1]?.contaminations?.[0]?.contaminant_row_ref, 'g0.r0');
+  assert.deepEqual(body.properties, { product: { 'lcc:cost': 12.5 }, epd: { 'g0.r0': { 'circularity:bbsr_density': 30 } } });
+  assert.throws(() => toCreateBody(draft.product, {}), /No CPX option/);
+});
+
+test('an incomplete catalogue draft is stored and says what is missing', () => {
+  const draft = newCatalogDraft({
+    product: { name: 'Stahltür', classification: { reference_unit: 'Stück', life_span: 0 }, environmental: { epd_groups: [{ position: 0, rows: [{ position: 0, epd_id: 'kein-id', factor: Number.NaN }] }] } },
+    now: new Date('2026-12-08T10:15:00Z'),
+    random: randomUUID(),
+    sources: [{ kind: 'agent', author: 'assay' }],
+  });
+  const validation = validateCatalogDraft(draft);
+  assert.ok(validation.ok, validation.ok ? '' : validation.problems.join('; '));
+  assert.doesNotThrow(() => marshall(draft, { removeUndefinedValues: false }));
+  assert.deepEqual(catalogBlockers(draft.product), [
+    { path: 'classification.din_category_id', code: 'missing' },
+    { path: 'classification.reference_unit', code: 'missing' },
+    { path: 'classification.life_span', code: 'not_positive' },
+    { path: 'groups.0.rows.0.epd_id', code: 'not_an_id' },
+    { path: 'groups.0.rows.0.material_id', code: 'missing' },
+    { path: 'groups.0.rows.0.factor', code: 'missing' },
+  ]);
+  assert.throws(() => toCreateBody(draft.product, {}), /not complete/);
+  // An empty draft is a draft too.
+  assert.ok(validateCatalogDraft(newCatalogDraft({ product: {}, now: new Date(), random: randomUUID() })).ok);
+  assert.equal(toDraftPath('environmental.groups[0].rows[1].epd_id'), 'groups.0.rows.1.epd_id');
+  assert.equal(toDraftPath('properties.epd.g0.r1.circularity:bbsr_density'), 'groups.0.rows.1.properties.circularity:bbsr_density');
+});
+
+// ---------------------------------------------------------------- synced catalogue
+
+test('the synced catalogue is searched by folded words and diffed by hash', () => {
+  const base = { revision: 1, is_public: false, modified_at: '2026-12-01T00:00:00Z' };
+  const wool = catalogEntry({ ...base, product_id: 'p1', type: 'PRODUCT', name: 'Mineralwolle-Dämmung 120 mm', reference_unit: 'M2', din: { id: 'd1', number: '335', name: 'Außenwandbekleidungen' }, materials: [{ id: 'm1', name: 'Mineralwolle' }] });
+  const door = catalogEntry({ ...base, product_id: 'p2', type: 'PRODUCT', name: 'Stahltür T30', reference_unit: 'PCS', din: { id: 'd2', number: '344', name: 'Innentüren' }, materials: [{ id: 'm2', name: 'Stahl' }] });
+  const wall = catalogEntry({ ...base, product_id: 'c1', type: 'COMPONENT', name: 'Außenwand gedämmt', reference_unit: 'M2', din: { id: 'd3', number: '330' }, parts: [{ product_id: 'p1', name: 'Mineralwolle-Dämmung 120 mm' }] });
+  const entries = [door, wall, wool];
+  const ids = (query: Parameters<typeof searchCatalog>[1]) => searchCatalog(entries, query).map((hit) => hit.entry.product_id);
+
+  assert.equal(fold('Außenwand, gedämmt (120 mm)'), 'aussenwand gedammt 120 mm');
+  // In the name beats in a part's name; umlauts and case do not matter.
+  assert.deepEqual(ids({ text: 'DAMMUNG mineralwolle' }), ['p1', 'c1']);
+  // The middle of a word counts from four letters on.
+  assert.deepEqual(ids({ text: 'wolle' }), ['p1', 'c1']);
+  assert.deepEqual(ids({ text: 'tur' }), []);
+  assert.deepEqual(ids({ text: 'stahl' }), ['p2']);
+  assert.deepEqual(ids({ din_number: '33' }), ['c1', 'p1']);
+  assert.deepEqual(ids({ type: 'COMPONENT' }), ['c1']);
+  assert.deepEqual(ids({ text: 'wand', reference_unit: 'PCS' }), []);
+  assert.deepEqual(ids({}), ['c1', 'p1', 'p2']);
+
+  // Scores: bounds leave out entries without the score; a sort puts them last.
+  const scored = [
+    catalogEntry({ ...base, product_id: 's1', type: 'PRODUCT', name: 'A', scores: { gwp: { total: 12 }, cpx: { score: 0.4 }, bbsr: { rp: 80, zp: -10 } } }),
+    catalogEntry({ ...base, product_id: 's2', type: 'PRODUCT', name: 'B', scores: { gwp: { total: -3 }, cpx: { score: 0.9 } } }),
+    catalogEntry({ ...base, product_id: 's3', type: 'PRODUCT', name: 'C' }),
+  ];
+  const scoredIds = (query: Parameters<typeof searchCatalog>[1]) => searchCatalog(scored, query).map((hit) => hit.entry.product_id);
+  assert.deepEqual(scoredIds({ sort: 'gwp' }), ['s2', 's1', 's3']);
+  assert.deepEqual(scoredIds({ sort: 'cpx' }), ['s2', 's1', 's3']);
+  assert.deepEqual(scoredIds({ sort: 'rp' }), ['s1', 's2', 's3']);
+  assert.deepEqual(scoredIds({ max_gwp: 0 }), ['s2']);
+  assert.deepEqual(scoredIds({ min_cpx: 0.4, min_zp: -20 }), ['s1']);
+  assert.notEqual(scored[0]!.hash, catalogEntry({ ...base, product_id: 's1', type: 'PRODUCT', name: 'A' }).hash);
+
+  const renamed = catalogEntry({ ...base, product_id: 'p2', type: 'PRODUCT', name: 'Stahltür T90', reference_unit: 'PCS' });
+  assert.deepEqual(catalogDiff(entries, [wool, renamed]), { write: [renamed], remove: ['c1'] });
+  assert.doesNotThrow(() => marshall(wall, { removeUndefinedValues: true }));
 });
