@@ -8,11 +8,12 @@ import { AlertBox, AlertText, Button, Card, Chip, InputField, KeyValue, Panel, R
 import { IconChevronDown, IconChevronUp, IconTrash } from '@bamboo/icons';
 import { Textarea } from '@/components/app/textarea';
 import { usePanelTexts } from '@/components/app/use-panel-texts';
-import { formatAmount, formatLocaleNumber, formatPercent, formatQuantity, parseLocaleNumber } from '@/lib/format';
+import { formatAmount, formatIndicator, formatLocaleNumber, formatPercent, formatQuantity, formatScore, parseLocaleNumber } from '@/lib/format';
 import { chipStatus } from '@/lib/marketplace';
 import { attributeLabel, DRAFT_UNITS, draftTone, orderedReasons, reviewTone } from '@/lib/pipeline';
 import type { ConcoreUnit, ReviewReason } from '@/pipeline/contracts';
 import type { PropertyInput } from '@/pipeline/drafts';
+import type { Fit, MatchReason } from '@/pipeline/matching';
 import { deleteDraftAction, updateDraftAction, type DraftField } from '@/server/actions/pipeline';
 import type { DraftDetail, DraftView } from '@/server/queries/pipeline';
 import { type FieldValue, PropertyFields, toFieldValue, toPropertyInput } from './property-fields';
@@ -198,6 +199,81 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3 className="typo-heading-section text-fg-default">{title}</h3>
       {children}
     </section>
+  );
+}
+
+/** A match never carries a criterion that does not fit. */
+const FIT_ORDER: readonly Exclude<Fit, 'no'>[] = ['yes', 'partial', 'unknown'];
+
+/**
+ * How much the product is worth keeping in use, and what the number is made of: the catalogue
+ * product it is compared with, and the take-back systems and wanted records that fit, each with
+ * the criteria that fit and those still open.
+ */
+function ScoreSection({ product }: { product: DraftView }) {
+  const t = useTranslations();
+  const locale = useLocale();
+  const { unit } = usePipelineMessages();
+  const score = product.score;
+  if (!score) return null;
+  const percent = (value: number) => formatPercent(Math.round(value * 100) / 100, locale);
+  const titled = (title: string, value: number | undefined) => (value === undefined ? title : `${title} · ${percent(value)}`);
+  const reasons = (all: MatchReason[]) =>
+    FIT_ORDER.flatMap((fit) => {
+      const criteria = all.filter((reason) => reason.fit === fit).map((reason) => t(`pipeline.drafts.score.criterion.${reason.criterion}`));
+      return criteria.length > 0 ? [t(`pipeline.drafts.score.fit.${fit}`, { criteria: criteria.join(', ') })] : [];
+    }).join(' · ');
+  const matchValue = (value: number, all: MatchReason[]) => t('pipeline.drafts.score.matchValue', { score: percent(value), reasons: reasons(all) });
+  const environment = score.environment;
+
+  return (
+    <Section title={titled(t('pipeline.drafts.score.title'), score.total)}>
+      <p className="typo-body-sm text-fg-subtle">{t('pipeline.drafts.score.hint')}</p>
+
+      <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.environment'), environment?.score)}</h4>
+      {environment ? (
+        <KeyValueList
+          items={[
+            { key: 'reference', label: t('pipeline.drafts.score.reference'), value: t('pipeline.drafts.score.referenceValue', { name: environment.referenceName, match: percent(environment.match) }) },
+            ...(environment.gwpAvoided === undefined
+              ? []
+              : [{ key: 'gwpAvoided', label: t('pipeline.drafts.score.gwpAvoided'), value: `${formatIndicator(environment.gwpAvoided, locale)} ${environment.gwpUnit ?? ''}`.trim() }]),
+            ...(environment.gwpPerUnit === undefined
+              ? []
+              : [{ key: 'gwpPerUnit', label: t('pipeline.drafts.score.gwpPerUnit'), value: `${formatIndicator(environment.gwpPerUnit, locale)} ${environment.gwpUnit ?? ''}`.trim() }]),
+            ...(environment.cpx === undefined ? [] : [{ key: 'cpx', label: t('pipeline.drafts.score.cpx'), value: formatScore(environment.cpx, 2, locale) }]),
+          ]}
+        />
+      ) : (
+        <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.score.noReference')}</p>
+      )}
+
+      <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.wanted'), score.wanted?.score)}</h4>
+      {score.wanted && score.wanted.matches.length > 0 ? (
+        <KeyValueList
+          items={score.wanted.matches.map((match) => ({
+            key: match.id,
+            label: `${match.title} (${t('pipeline.drafts.score.wantedMatch', { amount: formatQuantity(match.amount, unit(match.unit), locale), city: match.city })})`,
+            value: matchValue(match.score, match.reasons),
+          }))}
+        />
+      ) : (
+        <p className="typo-body-md text-fg-subtle">{t(score.wanted ? 'pipeline.drafts.score.noWanted' : 'pipeline.drafts.score.wantedNotLoaded')}</p>
+      )}
+
+      <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.takeback'), score.takeback?.score)}</h4>
+      {score.takeback && score.takeback.matches.length > 0 ? (
+        <KeyValueList
+          items={score.takeback.matches.map((match) => ({
+            key: match.id,
+            label: `${match.name} (${[match.manufacturer, match.city].filter(Boolean).join(', ')})`,
+            value: matchValue(match.score, match.reasons),
+          }))}
+        />
+      ) : (
+        <p className="typo-body-md text-fg-subtle">{t(score.takeback ? 'pipeline.drafts.score.noTakeback' : 'pipeline.drafts.score.takebackNotLoaded')}</p>
+      )}
+    </Section>
   );
 }
 
@@ -411,6 +487,8 @@ function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; 
           <KeyValueList items={product.properties.map((property) => ({ key: property.slug, label: property.label, value: property.value }))} />
         )}
       </Section>
+
+      <ScoreSection product={product} />
 
       {product.conflicts.length > 0 && (
         <Section title={t('pipeline.drafts.conflicts')}>

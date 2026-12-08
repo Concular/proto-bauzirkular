@@ -15,7 +15,9 @@
     "runs": "Analyseläufe",
     "drafts": "Entwürfe",
     "catalog": "Produktkatalog",
-    "catalogDrafts": "Katalogentwürfe"
+    "catalogDrafts": "Katalogentwürfe",
+    "takeback": "Rücknahmesysteme",
+    "wanted": "Gesuche"
   },
   "header": {
     "moreActions": "Weitere Aktionen",
@@ -711,7 +713,43 @@
       "tabDetails": "Details",
       "tabInstances": "Instanzen ({count})",
       "instancesHint": "„Instanzen“ ist die Anzahl der Positionen in den Dokumenten, aus denen ein Produkt gebildet wurde.",
-      "open": "Produkt öffnen"
+      "open": "Produkt öffnen",
+      "score": {
+        "column": "Bewertung",
+        "title": "Bewertung",
+        "total": "Gesamt",
+        "hint": "Eine Schätzung aus dem synchronisierten Produktkatalog und den Beispieldaten für Rücknahmesysteme und Gesuche. Der Gebäudestandort ist nicht bekannt, Entfernungen bleiben daher offen.",
+        "environment": "Umwelt",
+        "reference": "Vergleichsprodukt",
+        "referenceValue": "{name} (Übereinstimmung {match})",
+        "gwpAvoided": "GWP der Neuherstellung, das Wiederverwendung vermeidet",
+        "gwpPerUnit": "GWP je Einheit (Vergleichsprodukt)",
+        "cpx": "Concular CPX",
+        "noReference": "Im Produktkatalog wurde kein vergleichbares Produkt gefunden.",
+        "takeback": "Rücknahmesysteme",
+        "noTakeback": "Kein Rücknahmesystem passt.",
+        "takebackNotLoaded": "Es sind keine Rücknahmesysteme geladen.",
+        "wanted": "Gesuche",
+        "noWanted": "Kein offenes Gesuch passt.",
+        "wantedNotLoaded": "Es sind keine Gesuche geladen.",
+        "wantedMatch": "{amount} gesucht in {city}",
+        "matchValue": "{score} · {reasons}",
+        "fit": {
+          "yes": "passt: {criteria}",
+          "partial": "teilweise: {criteria}",
+          "unknown": "offen: {criteria}"
+        },
+        "criterion": {
+          "class": "Produktklasse",
+          "manufacturer": "Hersteller",
+          "material": "Material",
+          "condition": "Zustand",
+          "amount": "Menge",
+          "age": "Alter",
+          "dimensions": "Maße",
+          "distance": "Entfernung"
+        }
+      }
     },
     "bulk": {
       "action": "Aktion für {amount} {instance} ausführen",
@@ -907,5 +945,64 @@
       "density_missing": "Rohdichte fehlt"
     },
     "unanswered": "offen"
+  },
+  "resources": {
+    "loadSamples": "Beispieldaten laden",
+    "loading": "Lade Beispieldaten …",
+    "loaded": "Beispieldaten geladen: {takeback, plural, one {# Rücknahmesystem} other {# Rücknahmesysteme}}, {wanted, plural, one {# Gesuch} other {# Gesuche}}.",
+    "sampleHint": "Beispieldaten, frei erfunden",
+    "classes": "Produktklassen"
+  },
+  "takeback": {
+    "title": "Rücknahmesysteme",
+    "searchPlaceholder": "Name, Hersteller, Produktklasse, Ort, Material …",
+    "empty": "Es sind noch keine Rücknahmesysteme geladen. Laden Sie die Beispieldaten.",
+    "noMatch": "Kein Rücknahmesystem passt zur Suche.",
+    "name": "System",
+    "manufacturer": "Hersteller",
+    "locations": "Annahmestellen",
+    "accepts": "Angenommen wird",
+    "requirements": "Anforderungen",
+    "cost": "Kosten",
+    "location": "{postalCode} {city}",
+    "locationPickup": "{postalCode} {city} (Abholung bis {km} km)",
+    "ownOnly": "nur eigene Produkte",
+    "anyMaker": "auch Fremdfabrikate",
+    "minAmount": "ab {amount}",
+    "maxAge": "höchstens {years, plural, one {# Jahr} other {# Jahre}} alt",
+    "costs": {
+      "free": "kostenlos",
+      "fee": "gegen Gebühr",
+      "refund": "mit Vergütung"
+    }
+  },
+  "wanted": {
+    "title": "Gesuche",
+    "searchPlaceholder": "Titel, Produktklasse, Material, Ort, Anfragende …",
+    "empty": "Es sind noch keine Gesuche geladen. Laden Sie die Beispieldaten.",
+    "noMatch": "Kein Gesuch passt zur Suche oder zum Filter.",
+    "name": "Gesuch",
+    "amount": "Menge",
+    "amountFrom": "{amount} (ab {min})",
+    "dimensions": "Maße (mm)",
+    "requirements": "Material und Zustand",
+    "place": "Ort",
+    "placeValue": "{postalCode} {city}",
+    "placeRadius": "{postalCode} {city}, Umkreis {km} km",
+    "neededBy": "Benötigt bis",
+    "maxPrice": "Höchstpreis je Einheit",
+    "requester": "Anfragende",
+    "status": "Status",
+    "dimension": {
+      "width": "B",
+      "height": "H",
+      "depth": "T",
+      "length": "L"
+    },
+    "statuses": {
+      "open": "Offen",
+      "reserved": "Reserviert",
+      "closed": "Geschlossen"
+    }
   }
 }

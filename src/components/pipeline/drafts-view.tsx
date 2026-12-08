@@ -7,7 +7,7 @@ import { Button, Chip, EmptyState, Menu, ProgressLinear, StatusModal, Table, use
 import { IconArrowBackUp, IconArrowRight, IconCheck, IconChevronDown, IconSearchOff, IconTrash, IconX } from '@bamboo/icons';
 import { AppHeader } from '@/components/app/app-header';
 import { useTableTexts } from '@/components/app/use-table-texts';
-import { formatAmount, formatDateTime, formatQuantity } from '@/lib/format';
+import { formatAmount, formatDateTime, formatPercent, formatQuantity } from '@/lib/format';
 import { chipStatus } from '@/lib/marketplace';
 import { draftTone, openDraftParam } from '@/lib/pipeline';
 import { toSearch } from '@/lib/search-params';
@@ -378,6 +378,13 @@ export function DraftsView({
               sortable: false,
             },
             { id: 'instances', header: t('pipeline.drafts.instances'), value: (row) => formatAmount(row.positions, 0, locale), sortable: false },
+            // How much the product is worth keeping in use; the Panel says what the number is made of.
+            {
+              id: 'score',
+              header: t('pipeline.drafts.score.column'),
+              value: (row) => (row.score?.total === undefined ? '' : formatPercent(Math.round(row.score.total * 100) / 100, locale)),
+              sortable: false,
+            },
             {
               id: 'state',
               type: 'status',

@@ -11,6 +11,9 @@
  * No AWS, no Concore, no environment variables in here.
  */
 import { createHash } from 'node:crypto';
+import { fold } from './text';
+
+export { fold };
 
 export type CatalogEntryType = 'PRODUCT' | 'COMPONENT';
 
@@ -79,17 +82,6 @@ export interface CatalogSync {
   count?: number;
   written?: number;
   removed?: number;
-}
-
-/** Lower case, without accents, `ß` as `ss`, punctuation as spaces: `Dämmung, 120 mm` → `dammung 120 mm`. */
-export function fold(text: string): string {
-  return text
-    .toLowerCase()
-    .replace(/ß/g, 'ss')
-    .normalize('NFKD')
-    .replace(/[̀-ͯ]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ')
-    .trim();
 }
 
 /** Complete an entry: its search text and its hash. */

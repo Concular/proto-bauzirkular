@@ -2,7 +2,7 @@ import 'server-only';
 import { DynamoDBClient } from '@aws-sdk/client-dynamodb';
 import { SQSClient } from '@aws-sdk/client-sqs';
 import { DynamoDBDocumentClient } from '@aws-sdk/lib-dynamodb';
-import { buildingKey, catalogKey, catalogProductsKey, PipelineStore } from '@/pipeline/store';
+import { buildingKey, catalogKey, catalogProductsKey, PipelineStore, resourcesKey } from '@/pipeline/store';
 import { currentScope } from '@/server/db/scope';
 
 /**
@@ -60,6 +60,12 @@ export async function catalogPartition(): Promise<{ pk: string; scope: string }>
 export async function catalogProductsPartition(): Promise<{ pk: string; scope: string }> {
   const { scope } = await currentScope();
   return { pk: catalogProductsKey(scope), scope };
+}
+
+/** The partition of the organisation's take-back systems and wanted records. */
+export async function resourcesPartition(): Promise<{ pk: string; scope: string }> {
+  const { scope } = await currentScope();
+  return { pk: resourcesKey(scope), scope };
 }
 
 /** True for an error thrown by the AWS SDK (as opposed to Concore or our own code). */

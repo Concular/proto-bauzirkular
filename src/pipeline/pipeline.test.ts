@@ -14,7 +14,12 @@ import { type ExtractJob, validateDraft, validateExtractJob, validateExtractResu
 import { type AuditPropertySet, answerableProperties, applyPropertyEdits, buildDrafts, commitBlockers, editableProperties, withReview } from './drafts';
 import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
+import { classFit, distanceKm, sameName } from './matching';
+import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
+import { offerOfDraft, scoreOffer } from './scoring';
+import { matchTakeback, searchTakeback } from './takeback';
 import { mapUnit } from './units';
+import { matchWanted, searchWanted } from './wanted';
 
 const CSV = [
   'Tür-Nr;Bezeichnung;Breite (mm);Höhe (mm);Brand_Schutz;Raum',
@@ -623,4 +628,91 @@ test('the synced catalogue is searched by folded words and diffed by hash', () =
   const renamed = catalogEntry({ ...base, product_id: 'p2', type: 'PRODUCT', name: 'Stahltür T90', reference_unit: 'PCS' });
   assert.deepEqual(catalogDiff(entries, [wool, renamed]), { write: [renamed], remove: ['c1'] });
   assert.doesNotThrow(() => marshall(wall, { removeUndefinedValues: true }));
+});
+
+// ---------------------------------------------------------------- take-back, wanted, scoring
+
+const BERLIN = { lat: 52.52, lon: 13.405 };
+
+test('product classes cover the classes below them, and names match as people write them', () => {
+  assert.equal(classFit('AB.03', 'AB.03.04'), 'yes');
+  assert.equal(classFit('AB.03.04', 'ab-03-04'), 'yes');
+  assert.equal(classFit('AB.03.04', 'AB.03'), 'partial');
+  assert.equal(classFit('AB.03', 'AB.030'), 'no');
+  assert.equal(classFit('AB.03.04', 'AB.03.05'), 'no');
+  assert.ok(sameName('SCHÜCO', 'Schüco International KG'));
+  assert.ok(sameName('PVC, PVC-U', 'PVC'));
+  assert.ok(!sameName('Leicht gebraucht', 'Stark gebraucht'));
+  assert.ok(Math.abs(distanceKm(BERLIN, { lat: 53.551, lon: 9.994 }) - 255) < 10);
+});
+
+test('the sample records are searchable by text, class and place', () => {
+  assert.equal(new Set([...SAMPLE_TAKEBACK, ...SAMPLE_WANTED].map((record) => record.id)).size, SAMPLE_TAKEBACK.length + SAMPLE_WANTED.length);
+  // DynamoDB takes them as they are.
+  for (const record of [...SAMPLE_TAKEBACK, ...SAMPLE_WANTED]) marshall(record);
+
+  assert.deepEqual(searchTakeback(SAMPLE_TAKEBACK, { text: 'teppich interface' }).map((hit) => hit.system.id), ['tb-carpet-tiles']);
+  // The general floor system lists the parent class and so covers linoleum too.
+  assert.deepEqual(searchTakeback(SAMPLE_TAKEBACK, { product_class: 'AB.03.05', material: 'Linoleum' }).map((hit) => hit.system.id).sort(), ['tb-floors-general', 'tb-linoleum']);
+  const near = searchTakeback(SAMPLE_TAKEBACK, { product_class: 'AB.02.01', near: BERLIN, max_km: 50 });
+  assert.deepEqual(near.map((hit) => [hit.system.id, hit.nearest?.location.city]), [['tb-steel-doors', 'Berlin']]);
+
+  assert.deepEqual(searchWanted(SAMPLE_WANTED, { product_class: 'HU.03.02' }).map((hit) => hit.record.id), ['w-sills']);
+  assert.deepEqual(searchWanted(SAMPLE_WANTED, { text: 'doppelboden', status: 'open' }).map((hit) => hit.record.id), ['w-raised-floor']);
+  assert.equal(searchWanted(SAMPLE_WANTED, { status: 'open', near: BERLIN })[0]?.record.id, 'w-carpet-office');
+});
+
+test('an offer finds the take-back systems and wanted records that fit, with reasons', () => {
+  const tiles = { name: 'Teppichfliese 50 x 50 cm', product_class: 'AB.03.04', amount: 640, unit: 'm²' as const, manufacturers: ['Interface, Inc.'], condition: 'Leicht gebraucht', year: 2015, dimensions: { width: 500, length: 500 } };
+  const takeback = matchTakeback(tiles, SAMPLE_TAKEBACK, new Date('2026-12-08'));
+  assert.deepEqual(takeback.map((match) => match.system.id), ['tb-carpet-tiles', 'tb-floors-general']);
+  assert.deepEqual(takeback[0]?.reasons.map((reason) => `${reason.criterion}:${reason.fit}`), ['class:yes', 'manufacturer:yes', 'condition:yes', 'amount:yes', 'distance:unknown']);
+  // Another maker's tiles: the own-products system is out, the general one stays.
+  assert.deepEqual(matchTakeback({ ...tiles, manufacturers: ['Desso'] }, SAMPLE_TAKEBACK).map((match) => match.system.id), ['tb-floors-general']);
+  // With a place, the nearest location is named and judged against the pickup radius.
+  const placed = matchTakeback({ ...tiles, location: BERLIN }, SAMPLE_TAKEBACK)[0];
+  assert.equal(placed?.nearest?.location.city, 'Leipzig');
+  assert.equal(placed?.reasons.at(-1)?.fit, 'yes');
+
+  const wanted = matchWanted(tiles, SAMPLE_WANTED);
+  assert.deepEqual(wanted.map((match) => [match.record.id, match.coverage]), [['w-carpet-small', 1], ['w-carpet-office', 0.711]]);
+  // 84 m² are below the office's smallest lot; tiles of another size are out as well.
+  assert.deepEqual(matchWanted({ ...tiles, amount: 84 }, SAMPLE_WANTED).map((match) => match.record.id), ['w-carpet-small']);
+  assert.deepEqual(matchWanted({ ...tiles, dimensions: { width: 600, length: 600 } }, SAMPLE_WANTED).map((match) => match.record.id), ['w-carpet-small']);
+  // A requirement the offer contradicts rules a record out: steel doors are not wanted in wood.
+  assert.ok(!matchWanted({ name: 'Tür', product_class: 'AB.02.01', amount: 4, unit: 'Stück', material: 'Holz' }, SAMPLE_WANTED).some((match) => match.record.id === 'w-steel-doors'));
+  assert.deepEqual(matchTakeback({ ...tiles, amount: 120 }, SAMPLE_TAKEBACK).map((match) => match.system.id), ['tb-floors-general']);
+  // Without a product class nothing matches: the class is the join.
+  assert.deepEqual([matchTakeback({ name: 'Wand W1' }, SAMPLE_TAKEBACK), matchWanted({ name: 'Wand W1' }, SAMPLE_WANTED)], [[], []]);
+  // Closed and reserved records never match.
+  assert.deepEqual(matchWanted({ name: 'Fensterbank', product_class: 'HU.03.02', amount: 48.6, unit: 'm', material: 'Aluminium' }, SAMPLE_WANTED), []);
+});
+
+test('a draft is scored from the catalogue, the take-back systems and the wanted records', () => {
+  const draft = (type: 'PRODUCT' | 'INSTANCE', properties: Record<string, unknown>) =>
+    ({ item: { type, name: 'Innentür Holz T30', amount: 24, unit: 'Stück', properties } }) as unknown as Parameters<typeof offerOfDraft>[0];
+  const offer = offerOfDraft(
+    draft('PRODUCT', { produktklasse: 'AB.02.01', breite: { value: 1010, unit: 'mm' }, 'hoehe-laenge': { value: 2.135, unit: 'm' }, 'tiefe-dicke': '42', material: 'mat-1', hersteller: ['JELD-WEN'] }),
+    [draft('INSTANCE', { gebrauchszustand: 'Leicht gebraucht', einbaujahr: '1998' }), draft('INSTANCE', { gebrauchszustand: 'Leicht gebraucht' }), draft('INSTANCE', { gebrauchszustand: 'Beschädigt' })],
+    // The material is stored as an id; its name comes from the run's choices.
+    { label: (slug, value) => (slug === 'material' && value === 'mat-1' ? 'Holz allgemein' : value) },
+  );
+  assert.deepEqual(offer.dimensions, { width: 1010, height: 2135, depth: 42, length: 2135 });
+  assert.deepEqual([offer.product_class, offer.material, offer.condition, offer.year, offer.manufacturers], ['AB.02.01', 'Holz allgemein', 'Leicht gebraucht', 1998, ['JELD-WEN']]);
+
+  const entry = (id: string, name: string, unit: string, gwp: number, cpx: number) =>
+    catalogEntry({ product_id: id, revision: 1, type: 'PRODUCT', name, reference_unit: unit, is_public: true, modified_at: '2026-12-01T00:00:00Z', scores: { gwp: { unit: 'kg CO₂e', total: gwp * 1.2, a1_a3: gwp }, cpx: { score: cpx } } });
+  const catalog = [entry('p-door', 'Innentür Holz Röhrenspan', 'PCS', 60, 0.6), entry('p-door-m2', 'Innentür Holz', 'M2', 30, 0.5), entry('p-wall', 'Holzständerwand', 'M2', 20, 0.7), entry('p-ceiling', 'Decke Stahlbeton oberseitig gedämmt verputzt Innentür', 'PCS', 900, 0.2)];
+
+  const score = scoreOffer(offer, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, new Date('2026-12-08'));
+  // The reference in the draft's unit wins, so its GWP can be multiplied with the amount.
+  assert.deepEqual([score.environment?.reference.product_id, score.environment?.gwp_avoided, score.environment?.cpx], ['p-door', 1440, 0.6]);
+  assert.deepEqual(score.takeback?.matches.map((match) => match.system.id), ['tb-wood-doors']);
+  assert.deepEqual(score.wanted?.matches.map((match) => match.record.id), ['w-inner-doors', 'w-inner-doors-any']);
+  assert.ok(score.total !== undefined && score.total > 0.5 && score.total < 1, String(score.total));
+
+  // Without data a part is absent, and the total covers what is left.
+  const bare = scoreOffer(offer, { catalog: [], takeback: [], wanted: SAMPLE_WANTED });
+  assert.deepEqual([bare.environment, bare.takeback, bare.total], [undefined, undefined, bare.wanted?.score]);
+  assert.equal(scoreOffer(offer, { catalog: [], takeback: [], wanted: [] }).total, undefined);
 });
