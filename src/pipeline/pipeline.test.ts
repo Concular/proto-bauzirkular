@@ -17,9 +17,9 @@ import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
 import { offerOfDraft, scoreOffer } from './scoring';
-import { matchTakeback, searchTakeback } from './takeback';
+import { editTakebackSystem, matchTakeback, searchTakeback } from './takeback';
 import { mapUnit } from './units';
-import { matchWanted, searchWanted } from './wanted';
+import { editWantedRecord, matchWanted, searchWanted } from './wanted';
 
 const CSV = [
   'Tür-Nr;Bezeichnung;Breite (mm);Höhe (mm);Brand_Schutz;Raum',
@@ -660,6 +660,27 @@ test('the sample records are searchable by text, class and place', () => {
   assert.deepEqual(searchWanted(SAMPLE_WANTED, { product_class: 'HU.03.02' }).map((hit) => hit.record.id), ['w-sills']);
   assert.deepEqual(searchWanted(SAMPLE_WANTED, { text: 'doppelboden', status: 'open' }).map((hit) => hit.record.id), ['w-raised-floor']);
   assert.equal(searchWanted(SAMPLE_WANTED, { status: 'open', near: BERLIN })[0]?.record.id, 'w-carpet-office');
+});
+
+test('an edit replaces what a person may change and keeps the rest', () => {
+  const system = SAMPLE_TAKEBACK.find((entry) => entry.id === 'tb-carpet-tiles')!;
+  const { id: _id, attributes: _attributes, search: _search, ...fields } = system;
+  const edited = editTakebackSystem(system, { ...fields, name: 'Fliesenkreislauf', description: undefined, accepts: { cost: 'free', materials: undefined } });
+  assert.equal(edited.id, system.id);
+  assert.deepEqual(edited.attributes, system.attributes);
+  assert.deepEqual(edited.accepts, { cost: 'free' });
+  assert.equal('description' in edited, false);
+  assert.doesNotThrow(() => marshall(edited, { removeUndefinedValues: false }));
+  assert.deepEqual(searchTakeback([edited], { text: 'fliesenkreislauf' }).length, 1);
+  assert.deepEqual(searchTakeback([edited], { text: 'teppichfliesen-rücknahme' }).length, 0);
+
+  const record = SAMPLE_WANTED.find((entry) => entry.id === 'w-sills')!;
+  const { id: _wantedId, attributes: _wantedAttributes, created_at: _created, search: _wantedSearch, ...wantedFields } = record;
+  const closed = editWantedRecord(record, { ...wantedFields, status: 'closed', max_price: undefined, dimensions: { width: { min: 100, max: undefined } } });
+  assert.equal(closed.created_at, record.created_at);
+  assert.deepEqual(closed.dimensions, { width: { min: 100 } });
+  assert.doesNotThrow(() => marshall(closed, { removeUndefinedValues: false }));
+  assert.deepEqual(searchWanted([closed], { status: 'open' }), []);
 });
 
 test('an offer finds the take-back systems and wanted records that fit, with reasons', () => {

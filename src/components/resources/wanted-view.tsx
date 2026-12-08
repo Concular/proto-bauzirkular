@@ -4,25 +4,41 @@ import { useLocale, useTranslations } from 'next-intl';
 import { IconSearchOff } from '@bamboo/icons';
 import { AppHeader } from '@/components/app/app-header';
 import { UrlTable } from '@/components/app/url-table';
+import { SidePanelLayout } from '@/components/pipeline/side-panel-layout';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { amountRange, formatDate, formatMoney, formatQuantity } from '@/lib/format';
 import { chipStatus, type Tone } from '@/lib/marketplace';
 import type { Page } from '@/lib/paging';
 import { WANTED_STATUS, type WantedStatus } from '@/pipeline/wanted';
-import type { WantedRow } from '@/server/queries/resources';
+import type { WantedDetail, WantedRow } from '@/server/queries/resources';
 import { useLoadSamples } from './use-load-samples';
+import { useResourceList } from './use-resource-list';
+import { WantedPanel } from './wanted-panel';
 
 const STATUS_TONE: Record<WantedStatus, Tone> = { open: 'success', reserved: 'warning', closed: 'neutral' };
 
 /**
  * Wanted records ("Gesuche"): what someone is trying to buy, how much, in which dimensions and
- * where. Sample data that drafts are matched against; the header loads it.
+ * where. Sample data that drafts are matched against; the header loads it. A row opens its edit
+ * form in the Panel (`?open=<id>`); selected rows can be deleted.
  */
-export function WantedView({ page, search, status }: { page: Page<WantedRow>; search: string; status: string }) {
+export function WantedView({
+  page,
+  search,
+  status,
+  open,
+}: {
+  page: Page<WantedRow>;
+  search: string;
+  status: string;
+  /** The record in the Panel, loaded by the page for `?open=`. */
+  open: WantedDetail | null;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const { unit } = usePipelineMessages();
   const samples = useLoadSamples();
+  const list = useResourceList<WantedRow>({ kind: 'wanted', search, status, page: page.page, openId: open?.id, nameOf: (row) => row.title });
 
   const amount = (row: WantedRow) => {
     const wanted = formatQuantity(row.amount, unit(row.unit), locale);
@@ -34,11 +50,30 @@ export function WantedView({ page, search, status }: { page: Page<WantedRow>; se
       <AppHeader title={t('wanted.title')} primaryAction={samples.action}>
         <span className="typo-body-sm text-fg-subtle">{samples.hint}</span>
       </AppHeader>
-      <main className="flex min-h-0 flex-1 flex-col p-layout-margin">
+      <SidePanelLayout
+        maximized={list.maximized}
+        panel={
+          open && (
+            <WantedPanel
+              // Another record, or the same one saved: start the form from it again.
+              key={JSON.stringify(open)}
+              record={open}
+              maximized={list.maximized}
+              onMaximizedChange={list.setMaximized}
+              onClose={list.close}
+              onDelete={() => list.askDelete({ id: open.id, name: open.title })}
+            />
+          )
+        }
+      >
         <UrlTable
           label={t('wanted.title')}
           page={page}
           getRowId={(row) => row.id}
+          onRowClick={list.open}
+          rowActions={list.rowActions}
+          bulkActions={list.bulkActions}
+          params={{ open: open?.id }}
           search={{ value: search, placeholder: t('wanted.searchPlaceholder') }}
           status={{ value: status, options: WANTED_STATUS.map((value) => ({ value, label: t(`wanted.statuses.${value}`) })) }}
           empty={{ icon: IconSearchOff, description: t('wanted.empty') }}
@@ -70,7 +105,8 @@ export function WantedView({ page, search, status }: { page: Page<WantedRow>; se
             { id: 'requester', header: t('wanted.requester'), value: (row) => row.requester, width: 280 },
           ]}
         />
-      </main>
+      </SidePanelLayout>
+      {list.confirmDelete}
     </>
   );
 }

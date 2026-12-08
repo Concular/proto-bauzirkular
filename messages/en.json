@@ -124,7 +124,12 @@
     "invalidValue": "Check this value.",
     "fileTooLarge": "The file is too large (limit 100 MB).",
     "invalidNumber": "Enter a number that is 0 or more.",
-    "noJson": "Paste the answer."
+    "noJson": "Paste the answer.",
+    "coordinate": "Please enter a coordinate in decimal degrees (e.g. 52.468).",
+    "wholeNumber": "Please enter a whole number from 0.",
+    "productClass": "Every line starts with a class code such as AB.03.04.",
+    "url": "Please enter an address that starts with http:// or https://.",
+    "year": "Please enter a four-digit year (e.g. 2015)."
   },
   "actionFailure": {
     "invalid_input": "Please check the highlighted fields.",
@@ -951,7 +956,29 @@
     "loading": "Loading sample data …",
     "loaded": "Sample data loaded: {takeback, plural, one {# take-back system} other {# take-back systems}}, {wanted, plural, one {# wanted record} other {# wanted records}}.",
     "sampleHint": "Sample data, invented",
-    "classes": "Product classes"
+    "classes": "Product classes",
+    "edit": "Edit",
+    "delete": "Delete",
+    "saved": "Your changes have been saved.",
+    "deleteDescription": "Deleted records are no longer matched against drafts. \"Load sample data\" brings the samples back.",
+    "description": "Description",
+    "classesHint": "One class per line: the code, then optionally its label (e.g. AB.03.04 Textile floor coverings). A parent code covers all classes below it.",
+    "materials": "Materials",
+    "conditions": "Conditions of use",
+    "listHint": "Separate several values with commas. Empty means: no restriction.",
+    "conditionsHint": "Values as the audit writes them, separated by commas (e.g. Neu/wie neu, Leicht gebraucht). Empty means: no restriction.",
+    "linesHint": "One requirement per line.",
+    "notStated": "Not stated",
+    "street": "Street",
+    "postalCode": "Postal code",
+    "city": "City",
+    "latitude": "Latitude",
+    "longitude": "Longitude",
+    "coordinatesHint": "Distances are calculated from the coordinates, not from the address. If you change the place, change the coordinates too.",
+    "attributes": "Further details",
+    "attributesHint": "Free details from the sample data. They are searched but not evaluated, and cannot be changed here.",
+    "yes": "Yes",
+    "no": "No"
   },
   "takeback": {
     "title": "Take-back systems",
@@ -974,6 +1001,28 @@
       "free": "free",
       "fee": "for a fee",
       "refund": "with a refund"
+    },
+    "deleted": "{count, plural, =0 {No take-back system deleted.} one {# take-back system deleted.} other {# take-back systems deleted.}}",
+    "deleteTitle": "{count, plural, one {Delete # take-back system?} other {Delete # take-back systems?}}",
+    "deleteOneTitle": "Delete \"{name}\"?",
+    "instance": {
+      "singular": "take-back system",
+      "plural": "take-back systems"
+    },
+    "form": {
+      "manufacturerHint": "As the audit writes the manufacturer: that is how it is recognised.",
+      "url": "Website",
+      "makers": "Makes",
+      "minAmount": "Minimum amount",
+      "minUnit": "Unit of the minimum amount",
+      "maxAge": "Maximum age",
+      "years": "years",
+      "noLocations": "This system has no drop-off point. Without a place, the distance stays open when matching.",
+      "location": "Drop-off point {number}",
+      "addLocation": "Add drop-off point",
+      "removeLocation": "Remove",
+      "pickup": "Pick-up within",
+      "pickupHint": "Empty means: nothing is collected, products are brought."
     }
   },
   "wanted": {
@@ -1003,6 +1052,33 @@
       "open": "Open",
       "reserved": "Reserved",
       "closed": "Closed"
+    },
+    "deleted": "{count, plural, =0 {No wanted record deleted.} one {# wanted record deleted.} other {# wanted records deleted.}}",
+    "deleteTitle": "{count, plural, one {Delete # wanted record?} other {Delete # wanted records?}}",
+    "deleteOneTitle": "Delete \"{name}\"?",
+    "instance": {
+      "singular": "wanted record",
+      "plural": "wanted records"
+    },
+    "form": {
+      "statusHint": "Only open records are matched against drafts.",
+      "unit": "Unit",
+      "minLot": "Smallest lot",
+      "dimensionMin": "{dimension} from",
+      "dimensionMax": "{dimension} to",
+      "dimensionName": {
+        "width": "Width",
+        "height": "Height",
+        "depth": "Depth",
+        "length": "Length"
+      },
+      "requirements": "Requirements",
+      "manufacturers": "Manufacturers",
+      "minYear": "Installed no earlier than (year)",
+      "radius": "Pick-up within",
+      "radiusHint": "How far the requester would travel. Empty means: 100 km.",
+      "requesterName": "Name",
+      "requesterOrganisation": "Organisation"
     }
   }
 }

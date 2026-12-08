@@ -567,6 +567,32 @@ export class PipelineStore {
     return (await this.queryAll(pk, 'WANTED#')).map((item) => PipelineStore.strip<WantedRecord>(item));
   }
 
+  async getTakebackSystem(pk: string, id: string): Promise<TakebackSystem | undefined> {
+    const item = await this.get(pk, `TAKEBACK#${id}`);
+    return item ? PipelineStore.strip<TakebackSystem>(item) : undefined;
+  }
+
+  async getWantedRecord(pk: string, id: string): Promise<WantedRecord | undefined> {
+    const item = await this.get(pk, `WANTED#${id}`);
+    return item ? PipelineStore.strip<WantedRecord>(item) : undefined;
+  }
+
+  /** Write one take-back system over what is stored under its id. */
+  async putTakebackSystem(pk: string, system: TakebackSystem): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk: `TAKEBACK#${system.id}`, kind: 'takeback_system', ...system } }));
+  }
+
+  /** Write one wanted record over what is stored under its id. */
+  async putWantedRecord(pk: string, record: WantedRecord): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk: `WANTED#${record.id}`, kind: 'wanted_record', ...record } }));
+  }
+
+  /** Remove take-back systems or wanted records by id. An id that is not there is skipped. */
+  async deleteResources(pk: string, kind: 'takeback' | 'wanted', ids: string[]): Promise<void> {
+    const prefix = kind === 'takeback' ? 'TAKEBACK#' : 'WANTED#';
+    await this.batch([...new Set(ids)].map((id) => ({ DeleteRequest: { Key: { pk, sk: `${prefix}${id}` } } })));
+  }
+
   /** Replace everything in the partition with these records: what is not among them is removed. */
   async replaceResources(pk: string, takeback: TakebackSystem[], wanted: WantedRecord[]): Promise<void> {
     const puts = [

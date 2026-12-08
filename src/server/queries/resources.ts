@@ -10,7 +10,7 @@ import { getPipeline, resourcesPartition } from '@/server/pipeline/config';
 /**
  * Reads of what drafts are matched against: the organisation's take-back systems and wanted
  * records ("Gesuche") in the pipeline's DynamoDB table. Sample data that
- * `loadSampleResourcesAction` writes; Concore is not called here.
+ * `loadSampleResourcesAction` writes and people then edit; Concore is not called here.
  */
 
 export const RESOURCES_PAGE_SIZE = 50;
@@ -107,9 +107,31 @@ function toWantedRow(record: WantedRecord): WantedRow {
   };
 }
 
+/** The page asked for, or the last one when the list has become shorter (records were deleted). */
 function pageOf<T>(rows: T[], page: number): Page<T> {
-  const start = (page - 1) * RESOURCES_PAGE_SIZE;
-  return toPage(rows.slice(start, start + RESOURCES_PAGE_SIZE), rows.length, page, RESOURCES_PAGE_SIZE);
+  const current = Math.min(page, Math.max(1, Math.ceil(rows.length / RESOURCES_PAGE_SIZE)));
+  const start = (current - 1) * RESOURCES_PAGE_SIZE;
+  return toPage(rows.slice(start, start + RESOURCES_PAGE_SIZE), rows.length, current, RESOURCES_PAGE_SIZE);
+}
+
+/** One record as its edit form needs it: the prototype's own record, without its search text. */
+export type TakebackDetail = Omit<TakebackSystem, 'search'>;
+export type WantedDetail = Omit<WantedRecord, 'search'>;
+
+/** The take-back system the list has open (`?open=`), or `null` when it is gone. */
+export async function getTakebackDetail(id: string): Promise<TakebackDetail | null> {
+  const system = (await loadTakebackSystems()).find((entry) => entry.id === id);
+  if (!system) return null;
+  const { search: _search, ...detail } = system;
+  return detail;
+}
+
+/** The wanted record the list has open (`?open=`), or `null` when it is gone. */
+export async function getWantedDetail(id: string): Promise<WantedDetail | null> {
+  const record = (await loadWantedRecords()).find((entry) => entry.id === id);
+  if (!record) return null;
+  const { search: _search, ...detail } = record;
+  return detail;
 }
 
 /** Take-back systems by name; `search` narrows by text (name, manufacturer, class, place, conditions). */

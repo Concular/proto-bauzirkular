@@ -3,7 +3,7 @@
 import { useEffect, useState, useTransition } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { Button, Table, type TableColumn, type TableEmptyContent } from '@bamboo/components';
+import { Button, Table, type TableBulkActions, type TableColumn, type TableEmptyContent, type TableRowAction, type TableSelection } from '@bamboo/components';
 import { IconChevronLeft, IconChevronRight } from '@bamboo/icons';
 import type { Page } from '@/lib/paging';
 import { toSearch } from '@/lib/search-params';
@@ -14,13 +14,22 @@ import { useTableTexts } from './use-table-texts';
  * `?q=` (toolbar search, debounced), `?status=` (collection switch) and `?page=`. The page
  * (Server Component) reads the same params and fetches the page; this view only rewrites
  * the URL. Sorting is the server's (newest first), so columns are not sortable here.
+ *
+ * With `bulkActions` the rows can be selected. The header checkbox selects every row the search
+ * finds, also those on other pages: the actions get the selection as the Table reports it
+ * (`{ all: true, except }`), and the server resolves it with the same search.
  */
+const NO_SELECTION: TableSelection = { all: false, ids: [] };
+
 export function UrlTable<T extends object>({
   label,
   page,
   columns,
   getRowId,
   onRowClick,
+  rowActions,
+  bulkActions,
+  params: extraParams,
   search,
   status,
   empty,
@@ -31,6 +40,11 @@ export function UrlTable<T extends object>({
   columns: TableColumn<T>[];
   getRowId: (row: T) => string;
   onRowClick?: (row: T) => void;
+  rowActions?: (row: T) => TableRowAction<T>[];
+  /** Makes the rows selectable: the Bulk action bar's actions for a selection and the number of rows it stands for. */
+  bulkActions?: (selection: TableSelection, count: number) => TableBulkActions;
+  /** Other URL params of the page (e.g. `open`) that search, status and paging keep. */
+  params?: Record<string, string | undefined>;
   search: { value: string; placeholder: string };
   /** The status switch; `''` is "all". */
   status?: { value: string; options: { value: string; label: string }[]; /** For a switch that is not a status: its name and its "all" option. */ label?: string; allLabel?: string };
@@ -43,9 +57,14 @@ export function UrlTable<T extends object>({
   const pathname = usePathname();
   const [pending, startTransition] = useTransition();
   const [query, setQuery] = useState(search.value);
+  const [selection, setSelection] = useState<TableSelection>(NO_SELECTION);
+  const selectedCount = selection.all ? Math.max(page.count - selection.except.length, 0) : selection.ids.length;
 
   const go = (next: { q?: string; status?: string; page?: number }) => {
+    // Another status is another list: what was selected in the old one is not carried over.
+    if (next.status !== undefined) setSelection(NO_SELECTION);
     const params = {
+      ...extraParams,
       q: next.q ?? search.value,
       status: next.status ?? status?.value,
       page: next.page && next.page > 1 ? next.page : undefined,
@@ -73,6 +92,11 @@ export function UrlTable<T extends object>({
         total={page.count}
         getRowId={getRowId}
         onRowClick={onRowClick}
+        rowActions={rowActions}
+        selectable={Boolean(bulkActions)}
+        selection={selection}
+        onSelectionChange={setSelection}
+        bulkActions={bulkActions?.(selection, selectedCount)}
         loading={pending}
         search={{ label: t('marketplace.searchLabel'), value: query, onChange: setQuery, placeholder: search.placeholder }}
         collections={
@@ -87,7 +111,8 @@ export function UrlTable<T extends object>({
         filtered={filtered}
         onResetFilters={() => {
           setQuery('');
-          startTransition(() => router.replace(pathname, { scroll: false }));
+          setSelection(NO_SELECTION);
+          startTransition(() => router.replace(`${pathname}${toSearch({ ...extraParams })}`, { scroll: false }));
         }}
         empty={filtered ? { ...empty, description: noMatch } : empty}
         texts={texts}

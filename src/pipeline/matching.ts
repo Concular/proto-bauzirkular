@@ -20,6 +20,20 @@ export interface ProductClassRef {
   label?: string;
 }
 
+/** How a product class code is written: parts joined by dots (`AB.03.04`). */
+export const PRODUCT_CLASS_CODE = /^[A-Za-z0-9]{1,10}(\.[A-Za-z0-9]{1,10})*$/;
+
+/** A copy without the keys whose value is `undefined`, at every depth: DynamoDB stores none. */
+export function compact<T>(value: T): T {
+  if (Array.isArray(value)) return value.map((entry) => compact(entry)) as T;
+  if (value === null || typeof value !== 'object') return value;
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([, entry]) => entry !== undefined)
+      .map(([key, entry]) => [key, compact(entry)]),
+  ) as T;
+}
+
 /** Free extra facts of a record. Searched as text, shown as they are, interpreted by nobody. */
 export type Attributes = Record<string, string | number | boolean | string[]>;
 

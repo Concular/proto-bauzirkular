@@ -124,7 +124,12 @@
     "invalidValue": "Bitte diesen Wert prüfen.",
     "fileTooLarge": "Die Datei ist zu groß (Grenze 100 MB).",
     "invalidNumber": "Bitte eine Zahl ab 0 angeben.",
-    "noJson": "Füge die Antwort ein."
+    "noJson": "Füge die Antwort ein.",
+    "coordinate": "Bitte eine Koordinate in Dezimalgrad angeben (z. B. 52,468).",
+    "wholeNumber": "Bitte eine ganze Zahl ab 0 angeben.",
+    "productClass": "Jede Zeile beginnt mit einem Klassencode wie AB.03.04.",
+    "url": "Bitte eine Adresse angeben, die mit http:// oder https:// beginnt.",
+    "year": "Bitte ein Jahr mit vier Ziffern angeben (z. B. 2015)."
   },
   "actionFailure": {
     "invalid_input": "Bitte die markierten Felder prüfen.",
@@ -951,7 +956,29 @@
     "loading": "Lade Beispieldaten …",
     "loaded": "Beispieldaten geladen: {takeback, plural, one {# Rücknahmesystem} other {# Rücknahmesysteme}}, {wanted, plural, one {# Gesuch} other {# Gesuche}}.",
     "sampleHint": "Beispieldaten, frei erfunden",
-    "classes": "Produktklassen"
+    "classes": "Produktklassen",
+    "edit": "Bearbeiten",
+    "delete": "Löschen",
+    "saved": "Die Änderungen wurden gespeichert.",
+    "deleteDescription": "Gelöschte Einträge werden beim Abgleich mit Entwürfen nicht mehr berücksichtigt. „Beispieldaten laden“ stellt die Beispiele wieder her.",
+    "description": "Beschreibung",
+    "classesHint": "Eine Klasse je Zeile: der Code, danach optional die Bezeichnung (z. B. AB.03.04 Textile Bodenbeläge). Ein übergeordneter Code gilt für alle Klassen darunter.",
+    "materials": "Materialien",
+    "conditions": "Gebrauchszustände",
+    "listHint": "Mehrere Werte mit Komma trennen. Leer bedeutet: keine Einschränkung.",
+    "conditionsHint": "Werte wie im Audit, mit Komma getrennt (z. B. Neu/wie neu, Leicht gebraucht). Leer bedeutet: keine Einschränkung.",
+    "linesHint": "Eine Anforderung je Zeile.",
+    "notStated": "Keine Angabe",
+    "street": "Straße",
+    "postalCode": "PLZ",
+    "city": "Ort",
+    "latitude": "Breitengrad",
+    "longitude": "Längengrad",
+    "coordinatesHint": "Entfernungen werden aus den Koordinaten berechnet, nicht aus der Adresse. Wer den Ort ändert, passt auch die Koordinaten an.",
+    "attributes": "Weitere Angaben",
+    "attributesHint": "Freie Angaben aus den Beispieldaten. Sie werden durchsucht, aber nicht ausgewertet und lassen sich hier nicht ändern.",
+    "yes": "Ja",
+    "no": "Nein"
   },
   "takeback": {
     "title": "Rücknahmesysteme",
@@ -974,6 +1001,28 @@
       "free": "kostenlos",
       "fee": "gegen Gebühr",
       "refund": "mit Vergütung"
+    },
+    "deleted": "{count, plural, =0 {Kein Rücknahmesystem gelöscht.} one {# Rücknahmesystem gelöscht.} other {# Rücknahmesysteme gelöscht.}}",
+    "deleteTitle": "{count, plural, one {# Rücknahmesystem löschen?} other {# Rücknahmesysteme löschen?}}",
+    "deleteOneTitle": "„{name}“ löschen?",
+    "instance": {
+      "singular": "Rücknahmesystem",
+      "plural": "Rücknahmesysteme"
+    },
+    "form": {
+      "manufacturerHint": "So, wie der Hersteller im Audit steht: daran wird er erkannt.",
+      "url": "Webseite",
+      "makers": "Fabrikate",
+      "minAmount": "Mindestmenge",
+      "minUnit": "Einheit der Mindestmenge",
+      "maxAge": "Höchstalter",
+      "years": "Jahre",
+      "noLocations": "Dieses System hat keine Annahmestelle. Ohne Ort bleibt die Entfernung beim Abgleich offen.",
+      "location": "Annahmestelle {number}",
+      "addLocation": "Annahmestelle hinzufügen",
+      "removeLocation": "Entfernen",
+      "pickup": "Abholung im Umkreis",
+      "pickupHint": "Leer bedeutet: Es wird nicht abgeholt, die Produkte werden gebracht."
     }
   },
   "wanted": {
@@ -1003,6 +1052,33 @@
       "open": "Offen",
       "reserved": "Reserviert",
       "closed": "Geschlossen"
+    },
+    "deleted": "{count, plural, =0 {Kein Gesuch gelöscht.} one {# Gesuch gelöscht.} other {# Gesuche gelöscht.}}",
+    "deleteTitle": "{count, plural, one {# Gesuch löschen?} other {# Gesuche löschen?}}",
+    "deleteOneTitle": "„{name}“ löschen?",
+    "instance": {
+      "singular": "Gesuch",
+      "plural": "Gesuche"
+    },
+    "form": {
+      "statusHint": "Nur offene Gesuche werden mit Entwürfen abgeglichen.",
+      "unit": "Einheit",
+      "minLot": "Kleinste Teilmenge",
+      "dimensionMin": "{dimension} von",
+      "dimensionMax": "{dimension} bis",
+      "dimensionName": {
+        "width": "Breite",
+        "height": "Höhe",
+        "depth": "Tiefe",
+        "length": "Länge"
+      },
+      "requirements": "Anforderungen",
+      "manufacturers": "Hersteller",
+      "minYear": "Eingebaut frühestens (Jahr)",
+      "radius": "Abholung im Umkreis",
+      "radiusHint": "So weit würden die Anfragenden fahren. Leer bedeutet: 100 km.",
+      "requesterName": "Name",
+      "requesterOrganisation": "Organisation"
     }
   }
 }
