@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button, Menu, Navigation, type MenuGroup, type NavigationSection } from '@bamboo/components';
-import { IconActivity, IconChevronDown, IconFolder, IconLayoutList, IconLogout2 } from '@bamboo/icons';
+import { IconActivity, IconChevronDown, IconCube, IconFolder, IconLayoutList, IconLogout2, IconPencil } from '@bamboo/icons';
 import { LOCALES } from '@/lib/locale';
 import { selectOrganisationAction } from '@/server/actions/account';
 import { setLocaleAction } from '@/server/actions/locale';
@@ -51,7 +51,14 @@ export function AppShell({ buildings, children }: { buildings: BuildingOption[];
           },
         ]
       : [];
-  const currentId = pathBuildingId ? sections[0]?.items.find((item) => item.id === (page ?? 'documents'))?.id : undefined;
+  // Pages of the organisation, not of a building.
+  sections.push({
+    items: [
+      { id: 'catalog', label: t('nav.catalog'), href: '/catalog', icon: IconCube },
+      { id: 'catalog-drafts', label: t('nav.catalogDrafts'), href: '/catalog-drafts', icon: IconPencil },
+    ],
+  });
+  const currentId = pathname.startsWith('/catalog-drafts') ? 'catalog-drafts' : pathname.startsWith('/catalog') ? 'catalog' : pathBuildingId ? sections[0]?.items.find((item) => item.id === (page ?? 'documents'))?.id : undefined;
 
   const menu: MenuGroup[] = [
     {

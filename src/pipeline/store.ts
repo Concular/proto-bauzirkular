@@ -10,6 +10,18 @@
  *       DRAFT#<auditId>#<documentId>#P#<productId>         a product draft
  *       DRAFT#<auditId>#<documentId>#I#<productId>#<id>    an instance draft
  *
+ * Catalogue drafts (products for Concore's product catalogue) belong to the organisation, not to
+ * a building, and have a partition of their own:
+ *
+ *   pk  <scope>#CATALOG
+ *   sk  PDRAFT#<draftId>                                   draftId starts with its timestamp
+ *
+ * The synced copy of Concore's product catalogue, again per organisation:
+ *
+ *   pk  <scope>#PRODUCTS
+ *   sk  P#<productId>                                      a product or component
+ *       SYNC                                               the last sync
+ *
  * Shared by the Next.js server and the Lambda functions; the caller passes the client and the
  * table name.
  */
@@ -22,6 +34,8 @@ import {
   QueryCommand,
   UpdateCommand,
 } from '@aws-sdk/lib-dynamodb';
+import { type CatalogEntry, type CatalogSync, catalogDiff } from './catalog';
+import type { CatalogDraft, CatalogDraftState } from './catalog-drafts';
 import type { Draft, ExtractFailureCode } from './contracts';
 import type { AuditProperty, AuditPropertySet } from './drafts';
 
@@ -94,6 +108,13 @@ export class StoreConflictError extends Error {
     this.name = 'StoreConflictError';
   }
 }
+
+/** A catalogue draft as a list shows it: without EPD groups, properties and notes. */
+export type CatalogDraftSummary = Omit<CatalogDraft, 'product' | 'notes'> & { product: Pick<CatalogDraft['product'], 'name' | 'classification'> };
+
+export const catalogProductsKey = (scope: string) => `${scope}#PRODUCTS`;
+export const catalogKey = (scope: string) => `${scope}#CATALOG`;
+const catalogSk = (draftId: string) => `PDRAFT#${draftId}`;
 
 export const buildingKey = (scope: string, buildingId: string) => `${scope}#B#${buildingId}`;
 
@@ -414,5 +435,111 @@ export class PipelineStore {
     await this.batch(existing.filter(({ draft }) => !keptIds.has(draft.draft_id)).map(({ ref }) => ({ DeleteRequest: { Key: { pk, sk: draftSk(ref) } } })));
     await this.putDrafts(pk, documentId, [...freshProducts, ...freshInstances]);
     return { products: freshProducts.length, instances: freshInstances.length, kept: kept.length };
+  }
+
+  // ------------------------------------------------------------ catalogue drafts
+
+  /** `kind` is the record type on every item of the table, so a draft's own kind is stored as `draft_kind`. */
+  private static catalogItem(pk: string, draft: CatalogDraft): Item {
+    const { kind, ...rest } = draft;
+    return { pk, sk: catalogSk(draft.draft_id), ...rest, kind: 'catalog_draft', ...(kind ? { draft_kind: kind } : {}) };
+  }
+
+  private static catalogDraft<T extends { kind?: CatalogDraft['kind'] }>(item: Item): T {
+    const { draft_kind: kind, ...rest } = PipelineStore.strip<Item>(item);
+    return { ...rest, ...(kind ? { kind } : {}) } as T;
+  }
+
+  /** Add new drafts. An id that exists already is overwritten: ids are the caller's, made with `newCatalogDraftId`. */
+  async putCatalogDrafts(pk: string, drafts: CatalogDraft[]): Promise<void> {
+    await this.batch(drafts.map((draft) => ({ PutRequest: { Item: PipelineStore.catalogItem(pk, draft) } })));
+  }
+
+  /**
+   * Drafts of the organisation, newest first, optionally of one state. Only the fields a list
+   * shows are read, so a draft with many EPD rows costs no more than a small one.
+   */
+  async listCatalogDrafts(pk: string, state?: CatalogDraftState): Promise<CatalogDraftSummary[]> {
+    const items: Item[] = [];
+    let cursor: Item | undefined;
+    do {
+      const page = await this.client.send(
+        new QueryCommand({
+          TableName: this.table,
+          KeyConditionExpression: 'pk = :pk AND begins_with(sk, :prefix)',
+          ProjectionExpression: 'schema_version, draft_id, draft_kind, #state, version, confidence, sources, edited_by_user, #commit, created_at, updated_at, product.#name, product.classification',
+          ExpressionAttributeNames: { '#state': 'state', '#commit': 'commit', '#name': 'name' },
+          ExpressionAttributeValues: { ':pk': pk, ':prefix': 'PDRAFT#', ...(state ? { ':state': state } : {}) },
+          ...(state ? { FilterExpression: '#state = :state' } : {}),
+          ScanIndexForward: false,
+          ExclusiveStartKey: cursor,
+        }),
+      );
+      items.push(...(page.Items ?? []));
+      cursor = page.LastEvaluatedKey;
+    } while (cursor);
+    return items.map((item) => ({ ...PipelineStore.catalogDraft<CatalogDraftSummary>(item), product: (item.product as CatalogDraftSummary['product'] | undefined) ?? {} }));
+  }
+
+  async getCatalogDraft(pk: string, draftId: string): Promise<CatalogDraft | undefined> {
+    const item = await this.get(pk, catalogSk(draftId));
+    return item ? PipelineStore.catalogDraft<CatalogDraft>(item) : undefined;
+  }
+
+  /**
+   * Write a changed draft. `draft.version` must already be one higher than the version that was
+   * read; the write fails with StoreConflictError when someone else wrote in between. A commit
+   * locks a draft the same way (state `committing`), so it cannot be sent to Concore twice.
+   */
+  async saveCatalogDraft(pk: string, draft: CatalogDraft): Promise<void> {
+    try {
+      await this.client.send(
+        new PutCommand({
+          TableName: this.table,
+          Item: PipelineStore.catalogItem(pk, draft),
+          ConditionExpression: '#version = :expected',
+          ExpressionAttributeNames: { '#version': 'version' },
+          ExpressionAttributeValues: { ':expected': draft.version - 1 },
+        }),
+      );
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) throw new StoreConflictError();
+      throw error;
+    }
+  }
+
+  async deleteCatalogDraft(pk: string, draftId: string): Promise<void> {
+    await this.batch([{ DeleteRequest: { Key: { pk, sk: catalogSk(draftId) } } }]);
+  }
+
+  // ------------------------------------------------------------ synced catalogue
+
+  /** Every entry of the organisation's copy. One query; about 1 MB (some hundred entries) per round trip. */
+  async listCatalogEntries(pk: string): Promise<CatalogEntry[]> {
+    return (await this.queryAll(pk, 'P#')).map((item) => PipelineStore.strip<CatalogEntry>(item));
+  }
+
+  async getCatalogSync(pk: string): Promise<CatalogSync | undefined> {
+    const item = await this.get(pk, 'SYNC');
+    return item ? PipelineStore.strip<CatalogSync>(item) : undefined;
+  }
+
+  async putCatalogSync(pk: string, sync: CatalogSync): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk: 'SYNC', kind: 'catalog_sync', ...sync } }));
+  }
+
+  /**
+   * Turn the copy into `fresh`: write what is new or changed, and remove what is gone when
+   * `complete` says that `fresh` is everything Concore has (an interrupted read removes nothing).
+   */
+  async replaceCatalogEntries(pk: string, fresh: CatalogEntry[], complete: boolean): Promise<{ written: number; removed: number; count: number }> {
+    const existing = await this.listCatalogEntries(pk);
+    const { write, remove } = catalogDiff(existing, fresh);
+    const removed = complete ? remove : [];
+    await this.batch([
+      ...write.map((entry) => ({ PutRequest: { Item: { pk, sk: `P#${entry.product_id}`, kind: 'catalog_entry', ...entry } } })),
+      ...removed.map((productId) => ({ DeleteRequest: { Key: { pk, sk: `P#${productId}` } } })),
+    ]);
+    return { written: write.length, removed: removed.length, count: new Set([...(complete ? [] : existing), ...fresh].map((entry) => entry.product_id)).size };
   }
 }

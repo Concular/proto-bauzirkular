@@ -75,7 +75,7 @@ Nur was der Text hergibt: nichts raten, nichts ergänzen. Jedes Attribut gehört
 
 Feste Schlüssel, immer genau so geschrieben, wenn im Text erkennbar: \`bauteiltyp\` (worum es sich handelt, zum Beispiel „Fensterbank“), \`material\` (Hauptmaterial), \`hersteller\` (nur wenn genannt), \`fabrikat\` (konkrete Typenbezeichnung des Herstellers, zum Beispiel „Knauf Diamant 12,5 mm“; nur wenn genannt, eine generische Beschreibung wie „Gipskartonplatte 12,5 mm“ ist kein Fabrikat) und die Maße \`laenge\`, \`breite\`, \`hoehe\`, \`dicke\` (oder \`durchmesser\`, \`querschnitt\`), so vollständig wie angegeben. Bei Stücklisten sind die Maße oft die einzige Größenangabe.
 
-Wo ein Attribut eine der unten genannten Eigenschaften des Audits meint, nimm deren Slug als \`key\`. Weitere Schlüssel sind frei, kurz und klein geschrieben (U-Wert, Festigkeitsklasse, Rohdichte, Oberflächenstufe, Befestigungsart, Normbezüge …).
+Die Eigenschaften des Audits (unten) gehen den festen Schlüsseln vor: Wo ein Attribut eine von ihnen meint, nimm deren Slug als \`key\`, auch statt eines festen Schlüssels. Nennt das Audit zum Beispiel \`tiefe\` (Tiefe/Dicke), steht eine Dicke unter \`tiefe\`, nicht unter \`dicke\`. Passt keine Eigenschaft (oft bei \`bauteiltyp\` und \`fabrikat\`), bleibt der feste Schlüssel. Einen Hersteller schreibst du so, wie er im Dokument steht, auch wenn die Liste des Audits ihn anders schreibt. Weitere Schlüssel sind frei, kurz und klein geschrieben (U-Wert, Festigkeitsklasse, Rohdichte, Oberflächenstufe, Befestigungsart, Normbezüge …).
 
 \`value\` steht so im Text; \`numeric\` ist dieselbe Zahl mit Punkt als Dezimaltrenner, \`unit\` die Einheit wie im Text. Keine Umrechnung.
 
@@ -152,7 +152,7 @@ Only what the text gives: guess nothing, add nothing. Each attribute belongs to 
 
 Fixed keys, always spelled exactly like this when recognisable in the text: \`bauteiltyp\` (what it is, for example "Fensterbank"), \`material\` (main material), \`hersteller\` (manufacturer, only if named), \`fabrikat\` (the manufacturer's concrete model, for example "Knauf Diamant 12,5 mm"; only if named, a generic description such as "Gipskartonplatte 12,5 mm" is not a model) and the dimensions \`laenge\`, \`breite\`, \`hoehe\`, \`dicke\` (or \`durchmesser\`, \`querschnitt\`), as completely as given. In component lists the dimensions are often the only size information.
 
-Where an attribute means one of the audit's properties listed below, use its slug as \`key\`. Other keys are free, short and lower case (U-value, strength class, bulk density, surface grade, fixing type, standards …).
+The audit's properties (below) come before the fixed keys: where an attribute means one of them, use its slug as \`key\`, also in place of a fixed key. If the audit lists \`tiefe\` (Tiefe/Dicke), for example, a thickness goes under \`tiefe\`, not under \`dicke\`. Where no property fits (often for \`bauteiltyp\` and \`fabrikat\`), the fixed key stays. Write a manufacturer as the document spells it, even if the audit's list spells it differently. Other keys are free, short and lower case (U-value, strength class, bulk density, surface grade, fixing type, standards …).
 
 \`value\` is as in the text; \`numeric\` is the same number with a dot as decimal separator, \`unit\` the unit as in the text. No conversion.
 
