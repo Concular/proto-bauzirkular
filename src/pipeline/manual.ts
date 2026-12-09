@@ -44,7 +44,7 @@ Eine Position ist eine abrechenbare Leistung oder ein Produkt mit einer Menge, a
 - wiederholte Kopf- und Fußzeilen
 - Nachlässe, Skonti und Zuschläge ohne Materialbezug
 
-Verwirf nichts, was eine Position ist, nur weil es kein Bauprodukt beschreibt. Planungs-, Montage- und Stundenlohnpositionen, Pauschalen und Abbrüche gehören in die Antwort, mit \`include: false\` (siehe unten). Eine unterschlagene Position ist nicht nachvollziehbar, eine gekennzeichnete schon.
+Verwirf nichts, was eine Position ist, nur weil es kein Bauprodukt beschreibt: Sie kommt mit \`include: false\` in die Antwort (siehe unten). Eine unterschlagene Position ist nicht nachvollziehbar, eine gekennzeichnete schon.
 
 Bei einem Produktdatenblatt ohne Mengenangabe: eine Position mit \`quantity: null\` und dem Hersteller und Fabrikat als Attribute.
 
@@ -54,7 +54,7 @@ Bei einem Produktdatenblatt ohne Mengenangabe: eine Position mit \`quantity: nul
 - \`name\`: der Kurztext, eine Zeile, wie im Dokument.
 - \`description\`: der vollständige Langtext, wortgetreu. Nicht kürzen, zusammenfassen oder korrigieren. \`null\`, wenn es nur einen Kurztext gibt.
 - \`quantity\`: die Menge als Zahl. Deutsche Schreibweise umrechnen (\`1.240,50\` wird \`1240.50\`, \`0,85\` wird \`0.85\`). Bei Aufmaßen mit Einzelmessungen und einer Ergebniszeile zählt das Ergebnis, nicht die Summe der Einzelwerte. Bei durchgestrichenen und ersetzten Werten gilt der gültige Wert, vermerkt in \`note\`.
-- \`unit\`: die Einheit, wie im Dokument geschrieben. Das Inventar kennt nur fünf Einheiten: \`m\`, \`m²\`, \`m³\`, \`kg\` und \`Stück\`. Diese Schreibweisen werden automatisch zugeordnet: \`St\`, \`Stk\`, \`Stck\` (Stück); \`m\`, \`lfm\`, \`lfdm\` (m); \`m2\`, \`qm\` (m²); \`m3\`, \`cbm\` (m³); \`kg\`. Nicht umrechnen (keine Tonnen in Kilogramm, keine Fläche in Länge). Jede andere Einheit (\`t\`, \`l\`, \`h\`, \`Satz\`, \`Anl\` …) bleibt, wie sie steht: Die Position kommt dann in die Prüfung, und die Einheit wird dort von Hand gesetzt.
+- \`unit\`: die Einheit, wie im Dokument geschrieben. Das Inventar kennt nur fünf Einheiten: \`m\`, \`m²\`, \`m³\`, \`kg\` und \`Stück\`; übliche Schreibweisen (\`St\`, \`lfm\`, \`qm\` …) ordnet es selbst zu. Nicht umrechnen (keine Tonnen in Kilogramm, keine Fläche in Länge). Jede andere Einheit (\`t\`, \`l\`, \`h\`, \`Satz\`, \`Anl\` …) bleibt, wie sie steht: Die Position kommt dann in die Prüfung, und die Einheit wird dort von Hand gesetzt.
 
   Pauschalen (\`psch\`, „pauschal“, „Gesamtpreis“) sind der häufigste Fall und werden so behandelt:
   - Ohne eigenes Bauprodukt (Transport, Planung, Baustelleneinrichtung): \`include: false\`.
@@ -75,6 +75,8 @@ Nur was der Text hergibt: nichts raten, nichts ergänzen. Jedes Attribut gehört
 
 Feste Schlüssel, immer genau so geschrieben, wenn im Text erkennbar: \`bauteiltyp\` (worum es sich handelt, zum Beispiel „Fensterbank“), \`material\` (Hauptmaterial), \`hersteller\` (nur wenn genannt), \`fabrikat\` (konkrete Typenbezeichnung des Herstellers, zum Beispiel „Knauf Diamant 12,5 mm“; nur wenn genannt, eine generische Beschreibung wie „Gipskartonplatte 12,5 mm“ ist kein Fabrikat) und die Maße \`laenge\`, \`breite\`, \`hoehe\`, \`dicke\` (oder \`durchmesser\`, \`querschnitt\`), so vollständig wie angegeben. Bei Stücklisten sind die Maße oft die einzige Größenangabe.
 
+Der Einbauort entscheidet, ob ein Bauteil im Rückbau wiedergefunden wird. Feste Schlüssel, sobald das Dokument ihn nennt (oft in einer eigenen Spalte, einer Kopfzeile oder der Abschnittsüberschrift, dann für alle Positionen darunter): \`raumnummer\` (wie geschrieben, nicht zerlegen oder umformatieren, zum Beispiel „1.OG-042“), \`raumbezeichnung\` („WC D“), \`geschoss\` („EG“, „1.OG“) und \`bereich\` (gröbere Zone: Bauteil, Haus, Achse, Mietbereich). Nie aus dem Dateinamen ableiten: Eine erfundene Raumnummer schickt den Rückbau an die falsche Stelle.
+
 Die Eigenschaften des Audits (unten) gehen den festen Schlüsseln vor: Wo ein Attribut eine von ihnen meint, nimm deren Slug als \`key\`, auch statt eines festen Schlüssels. Nennt das Audit zum Beispiel \`tiefe\` (Tiefe/Dicke), steht eine Dicke unter \`tiefe\`, nicht unter \`dicke\`. Passt keine Eigenschaft (oft bei \`bauteiltyp\` und \`fabrikat\`), bleibt der feste Schlüssel. Einen Hersteller schreibst du so, wie er im Dokument steht, auch wenn die Liste des Audits ihn anders schreibt. Weitere Schlüssel sind frei, kurz und klein geschrieben (U-Wert, Festigkeitsklasse, Rohdichte, Oberflächenstufe, Befestigungsart, Normbezüge …).
 
 \`value\` steht so im Text; \`numeric\` ist dieselbe Zahl mit Punkt als Dezimaltrenner, \`unit\` die Einheit wie im Text. Keine Umrechnung.
@@ -84,7 +86,7 @@ Kreislauffähigkeit nur mit festen Schlüsseln und nur, wenn das Dokument es wor
 ## Was nicht ins Inventar gehört: \`include: false\`
 
 Setze \`include: false\` bei Positionen, aus denen kein Bauteil im Bauwerk wird:
-- Dienstleistungen ohne eigenes Bauprodukt: Planung, Stundenlohn, Baustelleneinrichtung, Reinigung, Abnahme, Dokumentation, An- und Abfahrt, Einmessen; Pauschalen ohne eigenes Bauprodukt
+- Dienstleistungen ohne eigenes Bauprodukt: Planung, Stundenlohn, Baustelleneinrichtung, Reinigung, Abnahme, Dokumentation, An- und Abfahrt, Einmessen
 - vorübergehende Hilfskonstruktionen, die wieder verschwinden: Schalung, Gerüst, Abstützung, Vorhaltung
 - Abbruch, Rückbau, Demontage und Entsorgung: Das Bauwerk verliert Substanz. Achte auf den Kontext: Eine Position unter „Rückbau“ oder in einer Abbruchrechnung ist ein Rückbau, auch wenn ihr Kurztext es nicht sagt.
 - Bedarfs-, Alternativ- und Zuschlagspositionen: Sie sind nicht beauftragt oder ändern nur eine andere Position. Sie als verbaut zu zählen wäre derselbe Fehler wie ein falsch gezählter Abbruch.
@@ -121,7 +123,7 @@ A position is a billable service or a product with a quantity: a line of a bill 
 - repeated headers and footers
 - discounts, cash discounts and surcharges without a material
 
-Do not drop anything that is a position just because it does not describe a building product. Planning, assembly and hourly-rate positions, lump sums and demolitions belong in the answer, with \`include: false\` (see below). A dropped position cannot be traced; a marked one can.
+Do not drop anything that is a position just because it does not describe a building product: it goes into the answer with \`include: false\` (see below). A dropped position cannot be traced; a marked one can.
 
 For a product data sheet without a quantity: one position with \`quantity: null\` and the manufacturer and model as attributes.
 
@@ -131,7 +133,7 @@ For a product data sheet without a quantity: one position with \`quantity: null\
 - \`name\`: the short text, one line, as in the document.
 - \`description\`: the complete long text, word for word. Do not shorten, summarise or correct it. \`null\` when there is only a short text.
 - \`quantity\`: the quantity as a number. Convert German notation (\`1.240,50\` becomes \`1240.50\`, \`0,85\` becomes \`0.85\`). For measurement sheets with single measurements and a result line, take the result, not the sum of the single values. For struck-through and replaced values, take the valid one and note it in \`note\`.
-- \`unit\`: the unit as written in the document. The inventory knows only five units: \`m\`, \`m²\`, \`m³\`, \`kg\` and \`Stück\`. These spellings are mapped automatically: \`St\`, \`Stk\`, \`Stck\` (Stück); \`m\`, \`lfm\`, \`lfdm\` (m); \`m2\`, \`qm\` (m²); \`m3\`, \`cbm\` (m³); \`kg\`. Do not convert (no tonnes into kilograms, no area into length). Any other unit (\`t\`, \`l\`, \`h\`, \`Satz\`, \`Anl\` …) stays as written: the position then goes to review and the unit is set by hand there.
+- \`unit\`: the unit as written in the document. The inventory knows only five units: \`m\`, \`m²\`, \`m³\`, \`kg\` and \`Stück\`; it maps the usual spellings (\`St\`, \`lfm\`, \`qm\` …) itself. Do not convert (no tonnes into kilograms, no area into length). Any other unit (\`t\`, \`l\`, \`h\`, \`Satz\`, \`Anl\` …) stays as written: the position then goes to review and the unit is set by hand there.
 
   Lump sums (\`psch\`, "pauschal", "Gesamtpreis") are the most common case and are handled like this:
   - Without a building product of their own (transport, planning, site setup): \`include: false\`.
@@ -152,6 +154,8 @@ Only what the text gives: guess nothing, add nothing. Each attribute belongs to 
 
 Fixed keys, always spelled exactly like this when recognisable in the text: \`bauteiltyp\` (what it is, for example "Fensterbank"), \`material\` (main material), \`hersteller\` (manufacturer, only if named), \`fabrikat\` (the manufacturer's concrete model, for example "Knauf Diamant 12,5 mm"; only if named, a generic description such as "Gipskartonplatte 12,5 mm" is not a model) and the dimensions \`laenge\`, \`breite\`, \`hoehe\`, \`dicke\` (or \`durchmesser\`, \`querschnitt\`), as completely as given. In component lists the dimensions are often the only size information.
 
+The installation location decides whether a component is found again at deconstruction. Fixed keys, as soon as the document names it (often in a column of its own, a header line or the section heading, and then for all positions below): \`raumnummer\` (room number, as written, not split or reformatted, for example "1.OG-042"), \`raumbezeichnung\` (room name, "WC D"), \`geschoss\` (storey, "EG", "1.OG") and \`bereich\` (a coarser zone: building part, house, axis, tenant area). Never derive it from the file name: an invented room number sends the deconstruction to the wrong place.
+
 The audit's properties (below) come before the fixed keys: where an attribute means one of them, use its slug as \`key\`, also in place of a fixed key. If the audit lists \`tiefe\` (Tiefe/Dicke), for example, a thickness goes under \`tiefe\`, not under \`dicke\`. Where no property fits (often for \`bauteiltyp\` and \`fabrikat\`), the fixed key stays. Write a manufacturer as the document spells it, even if the audit's list spells it differently. Other keys are free, short and lower case (U-value, strength class, bulk density, surface grade, fixing type, standards …).
 
 \`value\` is as in the text; \`numeric\` is the same number with a dot as decimal separator, \`unit\` the unit as in the text. No conversion.
@@ -161,7 +165,7 @@ Circularity only with fixed keys and only when the document says it in so many w
 ## What does not belong in the inventory: \`include: false\`
 
 Set \`include: false\` for positions that do not become a component in the building:
-- services without a building product of their own: planning, hourly work, site setup, cleaning, acceptance, documentation, travel, surveying; lump sums without a building product of their own
+- services without a building product of their own: planning, hourly work, site setup, cleaning, acceptance, documentation, travel, surveying
 - temporary auxiliary structures that disappear again: formwork, scaffolding, shoring, rental
 - demolition, deconstruction, dismantling and disposal: the building loses substance. Mind the context: a position under "Rückbau" or in a demolition invoice is a deconstruction even if its short text does not say so.
 - as-needed, alternative and surcharge positions: they are not commissioned or only change another position. Counting them as installed would be the same error as a miscounted demolition.
@@ -285,6 +289,15 @@ function localName(job: ManualJob, index: number): string {
   return `dokument-${index + 1}${extension ? `.${extension}` : ''}`;
 }
 
+/**
+ * The schema's `description` texts repeat the instructions above; in the prompt they only add
+ * length. Dropped there, the schema keeps its structure. A property that is called `description`
+ * (a position's long text) is an object, not a string, and stays.
+ */
+function withoutDescriptions(key: string, value: unknown): unknown {
+  return key === 'description' && typeof value === 'string' ? undefined : value;
+}
+
 /** The text a person pastes into their AI environment. */
 export function buildManualPrompt({ language, auditName, properties, jobs }: PromptInput): string {
   const text = TEXT[language];
@@ -324,7 +337,7 @@ export function buildManualPrompt({ language, auditName, properties, jobs }: Pro
   }
 
   lines.push(`## ${text.answer}`, ...text.answerRules.map((rule) => `- ${rule}`), `- contract_version: \`${EXTRACT_CONTRACT_VERSION}\``, '');
-  lines.push(`### ${text.schema}`, '```json', JSON.stringify(resultSchema), '```', '');
+  lines.push(`### ${text.schema}`, '```json', JSON.stringify(resultSchema, withoutDescriptions), '```', '');
   lines.push(`### ${text.example}`, '```json', JSON.stringify([{ ...exampleResult, job_id: jobs[0]?.jobId ?? exampleResult.job_id, extractor: MANUAL_EXTRACTOR }], null, 2), '```', '');
   return lines.join('\n');
 }
