@@ -542,19 +542,34 @@ export class PipelineStore {
     await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk: 'SYNC', kind: 'catalog_sync', ...sync } }));
   }
 
-  /**
-   * Turn the copy into `fresh`: write what is new or changed, and remove what is gone when
-   * `complete` says that `fresh` is everything Concore has (an interrupted read removes nothing).
-   */
-  async replaceCatalogEntries(pk: string, fresh: CatalogEntry[], complete: boolean): Promise<{ written: number; removed: number; count: number }> {
+  /** Write the entries of `fresh` that are new or changed; nothing is removed. Returns how many were written. */
+  async writeCatalogEntries(pk: string, fresh: CatalogEntry[]): Promise<number> {
+    const { write } = catalogDiff(await this.listCatalogEntries(pk), fresh);
+    await this.batch(write.map((entry) => ({ PutRequest: { Item: { pk, sk: `P#${entry.product_id}`, kind: 'catalog_entry', ...entry } } })));
+    return write.length;
+  }
+
+  /** Remove every entry whose product is not in `keep`: what Concore no longer has after a complete sync. */
+  async removeCatalogEntriesExcept(pk: string, keep: Set<string>): Promise<{ removed: number; count: number }> {
     const existing = await this.listCatalogEntries(pk);
-    const { write, remove } = catalogDiff(existing, fresh);
-    const removed = complete ? remove : [];
-    await this.batch([
-      ...write.map((entry) => ({ PutRequest: { Item: { pk, sk: `P#${entry.product_id}`, kind: 'catalog_entry', ...entry } } })),
-      ...removed.map((productId) => ({ DeleteRequest: { Key: { pk, sk: `P#${productId}` } } })),
-    ]);
-    return { written: write.length, removed: removed.length, count: new Set([...(complete ? [] : existing), ...fresh].map((entry) => entry.product_id)).size };
+    const gone = existing.filter((entry) => !keep.has(entry.product_id));
+    await this.batch(gone.map((entry) => ({ DeleteRequest: { Key: { pk, sk: `P#${entry.product_id}` } } })));
+    return { removed: gone.length, count: existing.length - gone.length };
+  }
+
+  /** The products one page of a running sync returned, kept until the sync ends. */
+  async putCatalogSeen(pk: string, page: number, productIds: string[]): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk: `SEEN#${String(page).padStart(4, '0')}`, kind: 'catalog_seen', product_ids: productIds } }));
+  }
+
+  /** Every product the running sync has seen so far. */
+  async listCatalogSeen(pk: string): Promise<string[]> {
+    return (await this.queryAll(pk, 'SEEN#')).flatMap((item) => (item.product_ids as string[] | undefined) ?? []);
+  }
+
+  async clearCatalogSeen(pk: string): Promise<void> {
+    const items = await this.queryAll(pk, 'SEEN#');
+    await this.batch(items.map((item) => ({ DeleteRequest: { Key: { pk, sk: item.sk } } })));
   }
 
   // ------------------------------------------------------------ take-back systems and wanted records

@@ -11,7 +11,8 @@ import { catalogProductsPartition, getPipeline, isAwsError } from '@/server/pipe
  * Sync the organisation's copy of Concore's product catalogue (`src/pipeline/catalog.ts`).
  *
  * Concore has no "changed since" filter and no feed of deletions, so a sync reads everything the
- * organisation sees through the product search, then writes what differs and removes what is gone.
+ * organisation sees through the product search, page by page (`syncCatalogStepAction`), writes
+ * what differs and, once every page is read, removes what is gone.
  *
  * The scores come with it: the circularity scores are on the product, and the figures that need
  * a quantity (GWP, mass, the overall CPX) are calculated for 1 reference unit, in batches per
@@ -21,10 +22,10 @@ import { catalogProductsPartition, getPipeline, isAwsError } from '@/server/pipe
 const PAGE_SIZE = 100;
 /** A stop for a search that never ends; far above any catalogue seen so far. */
 const MAX_PAGES = 500;
-/** How many calls to Concore run side by side: enough to finish in time, few enough not to swamp it. */
+/** How many batch calculations run side by side: enough to finish in time, few enough not to swamp Concore. */
 const PARALLEL_CALLS = 6;
-/** A sync that has not finished after this long is taken to have died. */
-const SYNC_LOCK_MS = 5 * 60 * 1000;
+/** A running sync whose last step is older than this is not continued: its pages may be stale. */
+const SYNC_RESUME_MS = 10 * 60 * 1000;
 
 /** Run the tasks at most `PARALLEL_CALLS` at a time; results in the tasks' order. The first failure rejects. */
 async function inParallel<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
@@ -173,48 +174,66 @@ function toEntry(product: ProductDetailSchema, scores: CatalogScores | undefined
   });
 }
 
-export async function syncCatalogAction(): Promise<ActionResult<{ count: number; written: number; removed: number }>> {
+export type CatalogSyncStep = { status: 'running'; done: number; total: number } | { status: 'complete'; count: number; written: number; removed: number };
+
+const searchPage = (page: number) =>
+  // By name, so that a product created during the read moves no other product across a page border.
+  unwrap('searchBuildingProducts', searchBuildingProducts({ body: { sort_by: 'name', sort_order: 'asc' }, query: { page, page_size: PAGE_SIZE, include: 'environmental,component_parts,circularity' } }));
+
+/**
+ * One step of a sync: read one page of Concore's product search, calculate its products and
+ * write what differs. The catalogue page calls this until it answers `complete`.
+ *
+ * In steps because the host ends a request after 28 seconds and one page alone can take 9. A
+ * step that fails or is cut off changes nothing, so the next call reads the same page again; a
+ * sync nobody continued for `SYNC_RESUME_MS` starts over. Two callers at once read the same page
+ * twice, which writes the same entries twice and does no harm.
+ */
+export async function syncCatalogStepAction(): Promise<ActionResult<CatalogSyncStep>> {
   try {
     const { store } = getPipeline();
     const { pk } = await catalogProductsPartition();
     const previous = await store.getCatalogSync(pk);
-    if (previous?.status === 'running' && Date.now() - Date.parse(previous.started_at) < SYNC_LOCK_MS) return { ok: false, code: 'transition_not_allowed' };
-
-    const startedAt = new Date().toISOString();
-    await store.putCatalogSync(pk, { status: 'running', started_at: startedAt, count: previous?.count });
+    const resumed = previous?.status === 'running' && previous.next_page !== undefined && Date.now() - Date.parse(previous.updated_at ?? previous.started_at) < SYNC_RESUME_MS ? previous : undefined;
+    const startedAt = resumed?.started_at ?? new Date().toISOString();
+    const page = resumed?.next_page ?? 1;
     try {
-      // By name, so that a product created during the read moves no other product across a page border.
-      const readPage = (page: number) =>
-        unwrap('searchBuildingProducts', searchBuildingProducts({ body: { sort_by: 'name', sort_order: 'asc' }, query: { page, page_size: PAGE_SIZE, include: 'environmental,component_parts,circularity' } }));
-      // The first page says how many there are; the rest are read side by side, because the host
-      // ends a request after 28 seconds and one page can take several.
-      const first = await readPage(1);
-      const total = first.count;
-      const lastPage = Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGES);
-      const rest = await inParallel(Array.from({ length: Math.max(lastPage - 1, 0) }, (_, index) => () => readPage(index + 2)));
+      if (!resumed) await store.clearCatalogSeen(pk);
+      const result = await searchPage(page);
+      const total = result.count;
       // A count that moves during the read means products came or went, and the pages shifted.
-      const steady = rest.every((result) => result.count === total);
-      const products = new Map<string, ProductDetailSchema>();
-      for (const result of [first, ...rest]) for (const product of result.items) products.set(product.id, product);
+      const steady = !resumed || (resumed.steady !== false && resumed.total === total);
+      const { schemes, calculations } = await calculateAll(result.items);
+      const fresh = result.items.map((product) => toEntry(product, toScores(product, schemes.get(product.id), calculations.get(product.id))));
+      const written = (resumed?.written ?? 0) + (await store.writeCatalogEntries(pk, fresh));
+      await store.putCatalogSeen(pk, page, fresh.map((entry) => entry.product_id));
+      const done = (resumed?.done ?? 0) + fresh.length;
+
+      if (fresh.length > 0 && done < total && page < MAX_PAGES) {
+        await store.putCatalogSync(pk, { status: 'running', started_at: startedAt, updated_at: new Date().toISOString(), count: previous?.count, total, done, next_page: page + 1, written, steady });
+        return { ok: true, data: { status: 'running', done, total } };
+      }
+
       // Fewer distinct products than Concore counted, or a catalogue that changed under the read:
       // the read may not be everything, so nothing may be removed.
-      const complete = steady && products.size >= total;
-      const { schemes, calculations } = await calculateAll([...products.values()]);
-      const fresh = [...products.values()].map((product) => toEntry(product, toScores(product, schemes.get(product.id), calculations.get(product.id))));
-      const outcome = await store.replaceCatalogEntries(pk, fresh, complete);
-      await store.putCatalogSync(pk, { status: complete ? 'complete' : 'failed', started_at: startedAt, finished_at: new Date().toISOString(), ...outcome });
+      const seen = new Set(await store.listCatalogSeen(pk));
+      const complete = steady && seen.size >= total;
+      const { removed, count } = complete ? await store.removeCatalogEntriesExcept(pk, seen) : { removed: 0, count: (await store.listCatalogEntries(pk)).length };
+      await store.putCatalogSync(pk, { status: complete ? 'complete' : 'failed', started_at: startedAt, finished_at: new Date().toISOString(), count, written, removed });
+      await store.clearCatalogSeen(pk);
       revalidatePath('/catalog');
       if (!complete) return { ok: false, code: 'unavailable' };
-      return { ok: true, data: outcome };
+      return { ok: true, data: { status: 'complete', count, written, removed } };
     } catch (error) {
-      await store.putCatalogSync(pk, { status: 'failed', started_at: startedAt, finished_at: new Date().toISOString(), count: previous?.count }).catch(() => undefined);
+      // A sync that fails on its first page has nothing to continue from.
+      if (!resumed) await store.putCatalogSync(pk, { status: 'failed', started_at: startedAt, finished_at: new Date().toISOString(), count: previous?.count }).catch(() => undefined);
       throw error;
     }
   } catch (error) {
     if (isAwsError(error)) {
-      console.error('[action syncCatalog]', error);
+      console.error('[action syncCatalogStep]', error);
       return { ok: false, code: 'storage_unavailable' };
     }
-    return actionFailure('syncCatalog', error);
+    return actionFailure('syncCatalogStep', error);
   }
 }

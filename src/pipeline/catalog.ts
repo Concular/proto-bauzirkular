@@ -6,7 +6,7 @@
  * Concore stays the source of truth. The copy holds only what a search and a match need: names,
  * classification, materials, EPDs, a component's parts, and the overall scores (GWP of one
  * reference unit, Concular CPX, BBSR RP and ZP, DGNB ZI per aspect). It is replaced by a sync
- * (`syncCatalogAction`), never edited, and may be deleted at any time.
+ * (`syncCatalogStepAction`), never edited, and may be deleted at any time.
  *
  * No AWS, no Concore, no environment variables in here.
  */
@@ -82,6 +82,17 @@ export interface CatalogSync {
   count?: number;
   written?: number;
   removed?: number;
+  /**
+   * While it runs, a sync reads one page of Concore's product search per step, so that no step
+   * outlasts the host's request limit: the products Concore counted, the products read so far,
+   * the page to read next, and when the last step ended.
+   */
+  total?: number;
+  done?: number;
+  next_page?: number;
+  updated_at?: string;
+  /** False once Concore's count moved between two steps: the pages may have shifted. */
+  steady?: boolean;
 }
 
 /** Complete an entry: its search text and its hash. */
