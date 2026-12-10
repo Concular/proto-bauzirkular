@@ -17,6 +17,7 @@ import {
   type Place,
   type ProductClassRef,
   classesFit,
+  compact,
   distanceFit,
   distanceKm,
   listFit,
@@ -81,6 +82,14 @@ export function takebackSystem(fields: Omit<TakebackSystem, 'search'>): Takeback
     fields.attributes,
   );
   return { ...fields, search };
+}
+
+/** What a person may change of a system: everything but its id and its free attributes. */
+export type TakebackEdit = Omit<TakebackSystem, 'id' | 'attributes' | 'search'>;
+
+/** The system with a person's changes: `edit` replaces what it covers, the search text follows. */
+export function editTakebackSystem(system: TakebackSystem, edit: TakebackEdit): TakebackSystem {
+  return takebackSystem(compact({ ...edit, id: system.id, attributes: system.attributes }));
 }
 
 export interface TakebackQuery {

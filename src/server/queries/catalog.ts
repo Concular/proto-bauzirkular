@@ -7,7 +7,7 @@ import { catalogProductsPartition, getPipeline } from '@/server/pipeline/config'
 /**
  * Reads of the synced product catalogue: the organisation's copy of Concore's building products
  * and components in the pipeline's DynamoDB table (`src/pipeline/catalog.ts`). Concore is not
- * called here; `syncCatalogAction` fills the copy.
+ * called here; `syncCatalogStepAction` fills the copy.
  */
 
 export const CATALOG_PAGE_SIZE = 50;
@@ -33,7 +33,8 @@ export type CatalogRow = {
   zp: number | undefined;
 };
 
-export type CatalogSyncStatus = { status: CatalogSync['status']; startedAt: string; finishedAt: string | undefined; count: number | undefined } | null;
+/** `done` of `total` products while a sync runs (or was left unfinished). */
+export type CatalogSyncStatus = { status: CatalogSync['status']; startedAt: string; finishedAt: string | undefined; count: number | undefined; done: number | undefined; total: number | undefined } | null;
 
 /** The whole copy, read once per request. */
 const loadEntries = cache(async (): Promise<CatalogEntry[]> => {
@@ -74,7 +75,7 @@ export async function getCatalogSyncStatus(): Promise<CatalogSyncStatus> {
   const { store } = getPipeline();
   const { pk } = await catalogProductsPartition();
   const sync = await store.getCatalogSync(pk);
-  return sync ? { status: sync.status, startedAt: sync.started_at, finishedAt: sync.finished_at, count: sync.count } : null;
+  return sync ? { status: sync.status, startedAt: sync.started_at, finishedAt: sync.finished_at, count: sync.count, done: sync.done, total: sync.total } : null;
 }
 
 /** Names for ids, as far as the copy knows them: products, DIN categories, EPDs and materials. For display only. */

@@ -4,21 +4,26 @@ import { useLocale, useTranslations } from 'next-intl';
 import { IconSearchOff } from '@bamboo/icons';
 import { AppHeader } from '@/components/app/app-header';
 import { UrlTable } from '@/components/app/url-table';
+import { SidePanelLayout } from '@/components/pipeline/side-panel-layout';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { formatQuantity } from '@/lib/format';
 import type { Page } from '@/lib/paging';
-import type { TakebackRow } from '@/server/queries/resources';
+import type { TakebackDetail, TakebackRow } from '@/server/queries/resources';
+import { TakebackPanel } from './takeback-panel';
 import { useLoadSamples } from './use-load-samples';
+import { useResourceList } from './use-resource-list';
 
 /**
  * Take-back systems: which manufacturer takes which product classes back, where, and under which
- * conditions. Sample data that drafts are matched against; the header loads it.
+ * conditions. Sample data that drafts are matched against; the header loads it. A row opens its
+ * edit form in the Panel (`?open=<id>`); selected rows can be deleted.
  */
-export function TakebackView({ page, search }: { page: Page<TakebackRow>; search: string }) {
+export function TakebackView({ page, search, open }: { page: Page<TakebackRow>; search: string; /** The system in the Panel, loaded by the page for `?open=`. */ open: TakebackDetail | null }) {
   const t = useTranslations();
   const locale = useLocale();
   const { unit } = usePipelineMessages();
   const samples = useLoadSamples();
+  const list = useResourceList<TakebackRow>({ kind: 'takeback', search, page: page.page, openId: open?.id, nameOf: (row) => row.name });
 
   const accepts = (row: TakebackRow) =>
     [
@@ -36,11 +41,30 @@ export function TakebackView({ page, search }: { page: Page<TakebackRow>; search
       <AppHeader title={t('takeback.title')} primaryAction={samples.action}>
         <span className="typo-body-sm text-fg-subtle">{samples.hint}</span>
       </AppHeader>
-      <main className="flex min-h-0 flex-1 flex-col p-layout-margin">
+      <SidePanelLayout
+        maximized={list.maximized}
+        panel={
+          open && (
+            <TakebackPanel
+              // Another system, or the same one saved: start the form from it again.
+              key={JSON.stringify(open)}
+              system={open}
+              maximized={list.maximized}
+              onMaximizedChange={list.setMaximized}
+              onClose={list.close}
+              onDelete={() => list.askDelete({ id: open.id, name: open.name })}
+            />
+          )
+        }
+      >
         <UrlTable
           label={t('takeback.title')}
           page={page}
           getRowId={(row) => row.id}
+          onRowClick={list.open}
+          rowActions={list.rowActions}
+          bulkActions={list.bulkActions}
+          params={{ open: open?.id }}
           search={{ value: search, placeholder: t('takeback.searchPlaceholder') }}
           empty={{ icon: IconSearchOff, description: t('takeback.empty') }}
           noMatch={t('takeback.noMatch')}
@@ -66,7 +90,8 @@ export function TakebackView({ page, search }: { page: Page<TakebackRow>; search
             { id: 'requirements', header: t('takeback.requirements'), value: (row) => row.requirements.join(' · '), width: 420 },
           ]}
         />
-      </main>
+      </SidePanelLayout>
+      {list.confirmDelete}
     </>
   );
 }

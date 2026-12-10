@@ -21,6 +21,7 @@ import {
   type ProductClassRef,
   DIMENSIONS,
   classesFit,
+  compact,
   distanceFit,
   distanceKm,
   listFit,
@@ -80,6 +81,14 @@ export function wantedRecord(fields: Omit<WantedRecord, 'search'>): WantedRecord
     fields.attributes,
   );
   return { ...fields, search };
+}
+
+/** What a person may change of a record: everything but its id, its free attributes and when it was created. */
+export type WantedEdit = Omit<WantedRecord, 'id' | 'attributes' | 'created_at' | 'search'>;
+
+/** The record with a person's changes: `edit` replaces what it covers, the search text follows. */
+export function editWantedRecord(record: WantedRecord, edit: WantedEdit): WantedRecord {
+  return wantedRecord(compact({ ...edit, id: record.id, attributes: record.attributes, created_at: record.created_at }));
 }
 
 export interface WantedQuery {
