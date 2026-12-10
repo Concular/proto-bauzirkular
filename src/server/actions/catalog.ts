@@ -21,8 +21,24 @@ import { catalogProductsPartition, getPipeline, isAwsError } from '@/server/pipe
 const PAGE_SIZE = 100;
 /** A stop for a search that never ends; far above any catalogue seen so far. */
 const MAX_PAGES = 500;
+/** How many calls to Concore run side by side: enough to finish in time, few enough not to swamp it. */
+const PARALLEL_CALLS = 6;
 /** A sync that has not finished after this long is taken to have died. */
 const SYNC_LOCK_MS = 5 * 60 * 1000;
+
+/** Run the tasks at most `PARALLEL_CALLS` at a time; results in the tasks' order. The first failure rejects. */
+async function inParallel<T>(tasks: (() => Promise<T>)[]): Promise<T[]> {
+  const results = new Array<T>(tasks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < tasks.length) {
+      const index = next++;
+      results[index] = await tasks[index]!();
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(PARALLEL_CALLS, tasks.length) }, worker));
+  return results;
+}
 
 const unique = <T,>(values: (T | null | undefined)[]): T[] => [...new Set(values.filter((value): value is T => value !== null && value !== undefined && value !== ''))];
 
@@ -123,9 +139,10 @@ async function calculateAll(products: ProductDetailSchema[]): Promise<{ schemes:
     groups.set(key, group);
   }
   const calculations = new Map<string, ProductCalculationSchema>();
-  for (const group of groups.values()) {
-    for (let start = 0; start < group.products.length; start += BATCH_SIZE) await calculateBatch(group.products.slice(start, start + BATCH_SIZE), group.scheme, calculations);
-  }
+  const batches = [...groups.values()].flatMap((group) =>
+    Array.from({ length: Math.ceil(group.products.length / BATCH_SIZE) }, (_, index) => () => calculateBatch(group.products.slice(index * BATCH_SIZE, (index + 1) * BATCH_SIZE), group.scheme, calculations)),
+  );
+  await inParallel(batches);
   return { schemes, calculations };
 }
 
@@ -167,22 +184,18 @@ export async function syncCatalogAction(): Promise<ActionResult<{ count: number;
     await store.putCatalogSync(pk, { status: 'running', started_at: startedAt, count: previous?.count });
     try {
       // By name, so that a product created during the read moves no other product across a page border.
+      const readPage = (page: number) =>
+        unwrap('searchBuildingProducts', searchBuildingProducts({ body: { sort_by: 'name', sort_order: 'asc' }, query: { page, page_size: PAGE_SIZE, include: 'environmental,component_parts,circularity' } }));
+      // The first page says how many there are; the rest are read side by side, because the host
+      // ends a request after 28 seconds and one page can take several.
+      const first = await readPage(1);
+      const total = first.count;
+      const lastPage = Math.min(Math.ceil(total / PAGE_SIZE), MAX_PAGES);
+      const rest = await inParallel(Array.from({ length: Math.max(lastPage - 1, 0) }, (_, index) => () => readPage(index + 2)));
+      // A count that moves during the read means products came or went, and the pages shifted.
+      const steady = rest.every((result) => result.count === total);
       const products = new Map<string, ProductDetailSchema>();
-      let total = Number.POSITIVE_INFINITY;
-      let read = 0;
-      let steady = true;
-      for (let page = 1; read < total && page <= MAX_PAGES; page += 1) {
-        const result = await unwrap(
-          'searchBuildingProducts',
-          searchBuildingProducts({ body: { sort_by: 'name', sort_order: 'asc' }, query: { page, page_size: PAGE_SIZE, include: 'environmental,component_parts,circularity' } }),
-        );
-        // A count that moves during the read means products came or went, and the pages shifted.
-        if (page > 1 && result.count !== total) steady = false;
-        total = result.count;
-        read += result.items.length;
-        for (const product of result.items) products.set(product.id, product);
-        if (result.items.length === 0) break;
-      }
+      for (const result of [first, ...rest]) for (const product of result.items) products.set(product.id, product);
       // Fewer distinct products than Concore counted, or a catalogue that changed under the read:
       // the read may not be everything, so nothing may be removed.
       const complete = steady && products.size >= total;
