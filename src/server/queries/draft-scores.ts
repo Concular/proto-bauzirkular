@@ -3,6 +3,7 @@ import { cache } from 'react';
 import type { ConcoreUnit, Draft } from '@/pipeline/contracts';
 import type { AuditPropertySet } from '@/pipeline/drafts';
 import type { MatchReason } from '@/pipeline/matching';
+import type { ScoringChoice } from '@/pipeline/store';
 import { type DraftScore, type ScoringData, type ScoringSettings, normalizeScoringSettings, offerOfDraft, scoreOffer } from '@/pipeline/scoring';
 import { catalogProductsPartition, getPipeline, resourcesPartition } from '@/server/pipeline/config';
 import { loadTakebackSystems, loadWantedRecords } from './resources';
@@ -28,9 +29,20 @@ export type DraftScoreView = {
         /** GWP of making the draft's amount new; absent when the reference has another unit. */
         gwpAvoided: number | undefined;
         cpx: number | undefined;
+        /** A person picked the reference (`choice.referenceId`). */
+        chosen: boolean;
       }
     | undefined;
-  /** Absent when no take-back systems are loaded. */
+  /** What a person chose for this score; empty when the automatic guesses stand. */
+  choice: {
+    referenceId: string | undefined;
+    /** The chosen product's name; absent when it is no longer in the synced catalogue. */
+    referenceName: string | undefined;
+    productClass: string | undefined;
+  };
+  /** The draft has no product class, so take-back and wanted are left out (absent below). */
+  missingClass: boolean;
+  /** Absent when no take-back systems are loaded or the draft has no product class. */
   takeback: { score: number; matches: { id: string; name: string; manufacturer: string; city: string | undefined; km: number | undefined; score: number; reasons: MatchReason[] }[] } | undefined;
   /** Absent when no wanted records are loaded. */
   wanted:
@@ -53,10 +65,12 @@ export const loadScoringData = cache(async (): Promise<ScoringData> => {
   return { catalog: await store.listCatalogEntries(pk), takeback, wanted, settings };
 });
 
-function toView(score: DraftScore): DraftScoreView {
+function toView(score: DraftScore, choice: DraftScoreView['choice']): DraftScoreView {
   const environment = score.environment;
   return {
     total: score.total,
+    choice,
+    missingClass: score.missing_class,
     environment: environment && {
       score: environment.score,
       referenceId: environment.reference.product_id,
@@ -66,6 +80,7 @@ function toView(score: DraftScore): DraftScoreView {
       gwpUnit: environment.gwp_unit,
       gwpAvoided: environment.gwp_avoided,
       cpx: environment.cpx,
+      chosen: environment.reference.chosen,
     },
     takeback: score.takeback && {
       score: score.takeback.score,
@@ -105,9 +120,35 @@ export function choiceLabel(propertySet: AuditPropertySet | undefined): ChoiceLa
 }
 
 /**
- * Score a product draft with its instances. The building's place is not known to the prototype
- * (Concore's building list carries no coordinates), so distance stays `unknown` in every match.
+ * Score a product draft with its instances and what a person chose for it. The building's place is
+ * not known to the prototype (Concore's building list carries no coordinates), so distance stays
+ * `unknown` in every match.
  */
-export function scoreDraft(product: Draft, instances: Draft[], data: ScoringData, label?: ChoiceLabel): DraftScoreView {
-  return toView(scoreOffer(offerOfDraft(product, instances, { label }), data));
+export function scoreDraft(product: Draft, instances: Draft[], data: ScoringData, label?: ChoiceLabel, choice?: ScoringChoice): DraftScoreView {
+  const offer = offerOfDraft(product, instances, { label, productClass: choice?.product_class });
+  const referenceId = choice?.reference_product_id;
+  return toView(scoreOffer(offer, data, new Date(), { reference_id: referenceId }), {
+    referenceId,
+    referenceName: referenceId ? data.catalog.find((entry) => entry.product_id === referenceId)?.name : undefined,
+    productClass: choice?.product_class,
+  });
+}
+
+/** Key of a product draft in a map of scoring choices. */
+export const choiceKey = (ref: { auditId: string; documentId: string; productId: string }) => `${ref.auditId}/${ref.documentId}/${ref.productId}`;
+
+export function choicesByProduct(choices: ScoringChoice[]): Map<string, ScoringChoice> {
+  return new Map(choices.map((choice) => [choiceKey({ auditId: choice.audit_id, documentId: choice.document_id, productId: choice.product_id }), choice]));
+}
+
+/**
+ * The product classes a person can choose for scoring: those the take-back systems and wanted
+ * records name, since a class only matters for matching them. By code; the first label wins.
+ */
+export function productClassOptions(data: ScoringData): { code: string; label: string | undefined }[] {
+  const classes = new Map<string, string | undefined>();
+  for (const ref of [...data.takeback.flatMap((system) => system.product_classes), ...data.wanted.flatMap((record) => record.product_classes)]) {
+    if (!classes.get(ref.code)) classes.set(ref.code, ref.label);
+  }
+  return [...classes].map(([code, label]) => ({ code, label })).sort((a, b) => a.code.localeCompare(b.code));
 }

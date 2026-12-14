@@ -728,6 +728,7 @@
         "environment": "Umwelt",
         "reference": "Vergleichsprodukt",
         "referenceValue": "{name} (Übereinstimmung {match})",
+        "referenceChosen": "{name} (von Hand gewählt)",
         "gwpAvoided": "GWP der Neuherstellung, das Wiederverwendung vermeidet",
         "gwpPerUnit": "GWP je Einheit (Vergleichsprodukt)",
         "cpx": "Concular CPX",
@@ -738,6 +739,7 @@
         "wanted": "Gesuche",
         "noWanted": "Kein offenes Gesuch passt.",
         "wantedNotLoaded": "Es sind keine Gesuche geladen.",
+        "noClass": "Ohne Produktklasse lässt sich nichts zuordnen, dieser Teil fällt daher weg.",
         "wantedMatch": "{amount} gesucht in {city}",
         "matchValue": "{score} · {reasons}",
         "fit": {
@@ -754,6 +756,31 @@
           "age": "Alter",
           "dimensions": "Maße",
           "distance": "Entfernung"
+        },
+        "choice": {
+          "reference": "Vergleichsprodukt",
+          "foundByName": "{name} (nach Namen gefunden)",
+          "noneFound": "Keines nach Namen gefunden",
+          "chosenMissing": "Das gewählte Produkt ist nicht mehr im synchronisierten Katalog.",
+          "autoHint": "Durch Vergleich der Namen gefunden. Wählen Sie eines, wenn es falsch ist oder fehlt.",
+          "chosenHint": "Von Hand gewählt: Die Bewertung nutzt dieses Produkt, egal wie es heißt.",
+          "chooseReference": "Vergleichsprodukt wählen",
+          "automatic": "Wieder nach Namen suchen",
+          "productClass": "Produktklasse für die Zuordnung",
+          "productClassNone": "Keine",
+          "productClassClear": "Keine Produktklasse",
+          "productClassHelp": "Rücknahmesysteme und Gesuche werden über die Klasse zugeordnet. Nur für die Bewertung; wird nicht an Concular gesendet.",
+          "saved": "Auswahl für die Bewertung gespeichert.",
+          "pickerTitle": "Vergleichsprodukt wählen",
+          "pickerDescription": "Die Bewertung vergleicht den Entwurf mit diesem Produkt des synchronisierten Katalogs: seinem GWP je Einheit und seinem CPX.",
+          "search": "Katalog durchsuchen",
+          "searchPlaceholder": "z. B. Wand gemauert",
+          "selectHint": "Klicken Sie ein Produkt an, um es zu wählen.",
+          "selected": "Gewählt: {name}",
+          "searching": "Suche läuft …",
+          "noneMatch": "Kein Produkt passt zur Suche.",
+          "apply": "Als Vergleichsprodukt übernehmen",
+          "cancel": "Abbrechen"
         }
       }
     },
@@ -1153,20 +1180,30 @@
       "parts": {
         "title": "Teile der Bewertung",
         "environment": "Umwelt",
-        "environmentHelp": "Das ähnlichste Produkt im synchronisierten Katalog (nach Namen) steht für den Entwurf. Sein GWP (A1–A3) mal die Menge des Entwurfs ist, was Wiederverwendung vermeidet; dazu sein CPX.",
+        "environmentHelp": "Durch Wiederverwendung vermiedenes CO₂ und der CPX des Vergleichsprodukts.",
         "takeback": "Rücknahme",
-        "takebackHelp": "Das beste passende Rücknahmesystem. Ein System, dem der Entwurf widerspricht (Klasse, Hersteller, Material, Zustand, Menge, Alter, Entfernung), passt nicht.",
+        "takebackHelp": "Wie gut das beste Rücknahmesystem passt.",
         "wanted": "Gesuche",
-        "wantedHelp": "Das beste offene Gesuch, das der Entwurf bedienen könnte, gleich beurteilt."
+        "wantedHelp": "Wie gut das beste offene Gesuch passt.",
+        "subtitle": "Wie stark jeder Teil im Verhältnis zu den anderen zählt. Ein Teil ohne Daten fällt weg, statt als 0 zu zählen."
       },
       "environment": {
         "title": "Umwelt",
         "fullGwp": "Volle Bewertung ab",
-        "fullGwpHelp": "Vermiedenes GWP, das 100 % ergibt. Die Skala ist logarithmisch: ein Zehntel davon ergibt etwa 75 %.",
-        "minMatch": "Mindestübereinstimmung der Namen",
-        "minMatchHelp": "Wie ähnlich die Namen sein müssen, damit ein Katalogprodukt als Referenz zählt.",
-        "gwpWeight": "Gewicht des vermiedenen GWP",
-        "cpxWeight": "Gewicht des CPX"
+        "fullGwpHelp": "Vermiedenes CO₂e, das 100 % ergibt; ein Zehntel davon ({tenth} t) ergibt etwa 75 %.",
+        "minMatch": "Namensvergleich",
+        "minMatchHelp": "Ein Katalogprodukt zählt ab {share} Namensübereinstimmung als Vergleichsprodukt.",
+        "subtitle": "Verglichen mit dem Vergleichsprodukt: dem von Hand gewählten, sonst dem namensähnlichsten im synchronisierten Katalog.",
+        "gwp": "Vermiedenes GWP",
+        "cpx": "Concular CPX",
+        "tonnes": "{value} t",
+        "matchSteps": {
+          "0": "Locker",
+          "1": "Mittel",
+          "2": "Streng"
+        },
+        "gwpHelp": "GWP (A1–A3) des Vergleichsprodukts mal die Menge des Entwurfs.",
+        "cpxHelp": "Zirkularitätsindex des Vergleichsprodukts, 0 bis 1."
       },
       "criteria": {
         "title": "Kriterien eines Treffers",
@@ -1180,8 +1217,6 @@
         "dimensions": "Abmessungen",
         "distance": "Entfernung"
       },
-      "weight": "Gewicht",
-      "invalid": "Eine Zahl von {min} bis {max} eingeben.",
       "savedAt": "Für die Organisation gespeichert am {date}",
       "defaultsInUse": "Die Organisation nutzt die Standardeinstellungen",
       "unsaved": "Änderungen nicht gespeichert: Die Vorschau zeigt sie, die Entwürfe noch nicht.",
@@ -1206,7 +1241,14 @@
       "catalogNever": "{count} · nie synchronisiert",
       "takebackSystems": "Rücknahmesysteme",
       "wantedOpen": "Offene Gesuche",
-      "noLocation": "Der Ort des Gebäudes ist nicht bekannt, die Entfernung bleibt daher offen."
+      "noLocation": "Der Ort des Gebäudes ist nicht bekannt, die Entfernung bleibt daher offen.",
+      "levels": {
+        "0": "Aus",
+        "1": "Gering",
+        "2": "Mittel",
+        "3": "Hoch"
+      },
+      "shareHeader": "Anteil"
     },
     "noProducts": "Noch keine Produktentwürfe. Analysieren Sie die Dokumente des Gebäudes, um welche zu erhalten."
   }

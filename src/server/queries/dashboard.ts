@@ -4,7 +4,7 @@ import { commitBlockers } from '@/pipeline/drafts';
 import { DEFAULT_SCORING_SETTINGS, type ScoreInputs, type ScoringSettings, offerOfDraft, scoreInputs } from '@/pipeline/scoring';
 import { buildingPartition, catalogProductsPartition, getPipeline } from '@/server/pipeline/config';
 import { listAudits } from './buildings';
-import { choiceLabel, loadScoringData, loadScoringSettings } from './draft-scores';
+import { choiceKey, choiceLabel, choicesByProduct, loadScoringData, loadScoringSettings } from './draft-scores';
 import { listDocumentRows, listRunRows } from './pipeline';
 
 /**
@@ -60,7 +60,7 @@ export type BuildingDashboard = {
 export async function getBuildingDashboard(buildingId: string): Promise<BuildingDashboard> {
   const { store } = getPipeline();
   const { pk } = await buildingPartition(buildingId);
-  const [documents, runs, audits, stored, data, { settings, updatedAt }, sync] = await Promise.all([
+  const [documents, runs, audits, stored, data, { settings, updatedAt }, sync, choices] = await Promise.all([
     listDocumentRows(buildingId),
     listRunRows(buildingId),
     listAudits(buildingId),
@@ -68,13 +68,14 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
     loadScoringData(),
     loadScoringSettings(),
     catalogProductsPartition().then(({ pk: catalogPk }) => store.getCatalogSync(catalogPk)),
+    store.listScoringChoices(pk).then(choicesByProduct),
   ]);
 
   const products = stored.filter(({ draft }) => draft.item.type === 'PRODUCT');
   const instances = new Map<string, Draft[]>();
   for (const { ref, draft } of stored) {
     if (draft.item.type !== 'INSTANCE') continue;
-    const key = `${ref.auditId}/${ref.documentId}/${ref.productId}`;
+    const key = choiceKey(ref);
     instances.set(key, [...(instances.get(key) ?? []), draft]);
   }
 
@@ -132,19 +133,23 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
       takebackSystems: data.takeback.length,
       wantedOpen: data.wanted.filter((record) => record.status === 'open').length,
     },
-    products: kept.map(({ ref, draft }) => ({
-      auditId: ref.auditId,
-      documentId: ref.documentId,
-      productId: ref.productId,
-      name: draft.item.name,
-      amount: draft.item.amount,
-      unit: draft.item.unit,
-      state: draft.state,
-      inputs: scoreInputs(
-        offerOfDraft(draft, instances.get(`${ref.auditId}/${ref.documentId}/${ref.productId}`) ?? [], { label: labels.get(draft.sources[0]?.run_id ?? '') }),
-        data,
-        now,
-      ),
-    })),
+    products: kept.map(({ ref, draft }) => {
+      const choice = choices.get(choiceKey(ref));
+      return {
+        auditId: ref.auditId,
+        documentId: ref.documentId,
+        productId: ref.productId,
+        name: draft.item.name,
+        amount: draft.item.amount,
+        unit: draft.item.unit,
+        state: draft.state,
+        inputs: scoreInputs(
+          offerOfDraft(draft, instances.get(choiceKey(ref)) ?? [], { label: labels.get(draft.sources[0]?.run_id ?? ''), productClass: choice?.product_class }),
+          data,
+          now,
+          { reference_id: choice?.reference_product_id },
+        ),
+      };
+    }),
   };
 }

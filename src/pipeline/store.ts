@@ -9,6 +9,7 @@
  *       JOB#<runId>#<documentId>                           one document in a run
  *       DRAFT#<auditId>#<documentId>#P#<productId>         a product draft
  *       DRAFT#<auditId>#<documentId>#I#<productId>#<id>    an instance draft
+ *       SCORECHOICE#<auditId>#<documentId>#<productId>      what a person chose for a product draft's score
  *
  * Catalogue drafts (products for Concore's product catalogue) belong to the organisation, not to
  * a building, and have a partition of their own:
@@ -106,6 +107,24 @@ export interface DraftRef {
   productId: string;
   instanceId?: string;
 }
+
+/**
+ * What a person chose for scoring a product draft, where the automatic guess is wrong or has
+ * nothing to go on: the catalogue product it is compared with, and its product class. Kept apart
+ * from the draft: it is the prototype's own, never sent to Concore.
+ */
+export interface ScoringChoice {
+  audit_id: string;
+  document_id: string;
+  product_id: string;
+  /** A product of the synced catalogue. */
+  reference_product_id?: string;
+  /** A product class code, e.g. `AB.03.04`. */
+  product_class?: string;
+  updated_at: string;
+}
+
+const scoringChoiceSk = (ref: Pick<DraftRef, 'auditId' | 'documentId' | 'productId'>) => `SCORECHOICE#${ref.auditId}#${ref.documentId}#${ref.productId}`;
 
 export interface StoredDraft {
   ref: DraftRef;
@@ -358,7 +377,11 @@ export class PipelineStore {
   async deleteDraft(pk: string, ref: DraftRef): Promise<number> {
     const product = { auditId: ref.auditId, documentId: ref.documentId, productId: ref.productId };
     const refs = ref.instanceId ? [ref] : [product, ...(await this.listInstanceDrafts(pk, product)).map((stored) => stored.ref)];
-    await this.batch(refs.map((target) => ({ DeleteRequest: { Key: { pk, sk: draftSk(target) } } })));
+    await this.batch([
+      ...refs.map((target) => ({ DeleteRequest: { Key: { pk, sk: draftSk(target) } } })),
+      // A product's scoring choice goes with it.
+      ...(ref.instanceId ? [] : [{ DeleteRequest: { Key: { pk, sk: scoringChoiceSk(product) } } }]),
+    ]);
     return refs.length;
   }
 
@@ -375,8 +398,10 @@ export class PipelineStore {
     const remaining = allJobs.filter((job) => job.document_id !== documentId);
     const emptyRuns = [...jobRuns].filter((runId) => !remaining.some((job) => job.run_id === runId));
 
+    const choices = (await this.listScoringChoices(pk)).filter((choice) => choice.document_id === documentId);
     await this.batch([
       ...draftItems.map((item) => ({ DeleteRequest: { Key: { pk, sk: String(item.sk) } } })),
+      ...choices.map((choice) => ({ DeleteRequest: { Key: { pk, sk: scoringChoiceSk({ auditId: choice.audit_id, documentId: choice.document_id, productId: choice.product_id }) } } })),
       ...jobs.map((job) => ({ DeleteRequest: { Key: { pk, sk: `JOB#${job.run_id}#${job.document_id}` } } })),
       ...(await Promise.all(emptyRuns.map((runId) => this.runDeletes(pk, runId)))).flat(),
       { DeleteRequest: { Key: { pk, sk: `DOC#${documentId}` } } },
@@ -425,10 +450,33 @@ export class PipelineStore {
     const targets = [...removed, ...orphans];
     await this.batch([
       ...targets.map((stored) => ({ DeleteRequest: { Key: { pk, sk: draftSk(stored.ref) } } })),
+      ...targets.filter((stored) => !stored.ref.instanceId).map((stored) => ({ DeleteRequest: { Key: { pk, sk: scoringChoiceSk(stored.ref) } } })),
       ...jobs.map((job) => ({ DeleteRequest: { Key: { pk, sk: `JOB#${job.run_id}#${job.document_id}` } } })),
       ...(await this.runDeletes(pk, runId)),
     ]);
     return { drafts: targets.length, jobs: jobs.length };
+  }
+
+  // ------------------------------------------------------------ scoring choices
+
+  /** The scoring choices of the building, of one audit when given. */
+  async listScoringChoices(pk: string, auditId?: string): Promise<ScoringChoice[]> {
+    return (await this.queryAll(pk, auditId ? `SCORECHOICE#${auditId}#` : 'SCORECHOICE#')).map((item) => PipelineStore.strip<ScoringChoice>(item));
+  }
+
+  async getScoringChoice(pk: string, ref: Pick<DraftRef, 'auditId' | 'documentId' | 'productId'>): Promise<ScoringChoice | undefined> {
+    const item = await this.get(pk, scoringChoiceSk(ref));
+    return item ? PipelineStore.strip<ScoringChoice>(item) : undefined;
+  }
+
+  /** Write a product draft's scoring choice; one that chooses nothing is removed. */
+  async putScoringChoice(pk: string, choice: ScoringChoice): Promise<void> {
+    const sk = scoringChoiceSk({ auditId: choice.audit_id, documentId: choice.document_id, productId: choice.product_id });
+    if (!choice.reference_product_id && !choice.product_class) {
+      await this.client.send(new DeleteCommand({ TableName: this.table, Key: { pk, sk } }));
+      return;
+    }
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk, kind: 'scoring_choice', ...choice } }));
   }
 
   async putDrafts(pk: string, documentId: string, drafts: Draft[]): Promise<void> {

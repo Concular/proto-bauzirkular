@@ -3,14 +3,16 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/lib/action-result';
-import { CRITERIA, type Criterion } from '@/pipeline/matching';
-import { SCORING_LIMITS, type ScoringSettings } from '@/pipeline/scoring';
+import { CRITERIA, type Criterion, PRODUCT_CLASS_CODE } from '@/pipeline/matching';
+import { SCORING_STEPS, type ScoringSettings } from '@/pipeline/scoring';
 import { actionFailure } from '@/server/action-failure';
-import { getPipeline, isAwsError, resourcesPartition } from '@/server/pipeline/config';
+import { buildingPartition, catalogProductsPartition, getPipeline, isAwsError, resourcesPartition } from '@/server/pipeline/config';
+import { type CatalogRow, searchCatalogRows } from '@/server/queries/catalog';
 
 /**
  * Writes of the organisation's scoring settings (`src/pipeline/scoring.ts`), kept with the
- * take-back systems and wanted records they score against. Every draft score reads them.
+ * take-back systems and wanted records they score against, and of what a person chose for one
+ * product draft's score. Every draft score reads both.
  */
 
 function failure(action: string, error: unknown): ActionResult<never> {
@@ -24,13 +26,15 @@ function failure(action: string, error: unknown): ActionResult<never> {
 /** Every page that shows a draft's score. */
 const revalidate = () => revalidatePath('/buildings', 'layout');
 
-const Weight = z.number().finite().min(SCORING_LIMITS.weight.min).max(SCORING_LIMITS.weight.max);
+/** A value that is one of the steps the settings screen offers. */
+const step = (steps: readonly number[]) => z.number().refine((value) => steps.includes(value));
+const Weight = step(SCORING_STEPS.weight);
 
 const Settings = z.object({
   parts: z.object({ environment: Weight, wanted: Weight, takeback: Weight }),
   environment: z.object({
-    full_gwp_kg: z.number().finite().min(SCORING_LIMITS.full_gwp_kg.min).max(SCORING_LIMITS.full_gwp_kg.max),
-    min_reference_match: z.number().finite().min(SCORING_LIMITS.min_reference_match.min).max(SCORING_LIMITS.min_reference_match.max),
+    full_gwp_kg: step(SCORING_STEPS.full_gwp_kg),
+    min_reference_match: step(SCORING_STEPS.min_reference_match),
     gwp_weight: Weight,
     cpx_weight: Weight,
   }),
@@ -63,5 +67,72 @@ export async function resetScoringSettingsAction(): Promise<ActionResult<null>> 
     return { ok: true, data: null };
   } catch (error) {
     return failure('resetScoringSettings', error);
+  }
+}
+
+// ---------------------------------------------------------------- one draft's choices
+
+const Id = z.string().trim().min(1).max(128).regex(/^[\w-]+$/);
+
+const Choice = z.object({
+  buildingId: Id,
+  auditId: Id,
+  documentId: Id,
+  productId: Id,
+  /** A product of the synced catalogue; null lets the score find one by name again. */
+  referenceId: Id.nullable(),
+  /** A product class code; null leaves the draft's own (if any). */
+  productClass: z.string().trim().max(40).regex(PRODUCT_CLASS_CODE).nullable(),
+});
+
+/** Choose the reference product and the product class a product draft is scored with. */
+export async function setScoringChoiceAction(input: z.input<typeof Choice>): Promise<ActionResult<null>> {
+  const parsed = Choice.safeParse(input);
+  if (!parsed.success) return { ok: false, code: 'invalid_input', fieldErrors: z.flattenError(parsed.error).fieldErrors };
+  const { buildingId, auditId, documentId, productId, referenceId, productClass } = parsed.data;
+  try {
+    const { store } = getPipeline();
+    const { pk } = await buildingPartition(buildingId);
+    const draft = await store.getDraft(pk, { auditId, documentId, productId });
+    if (!draft || draft.draft.item.type !== 'PRODUCT') return { ok: false, code: 'not_found' };
+    if (referenceId) {
+      const { pk: catalogPk } = await catalogProductsPartition();
+      if (!(await store.listCatalogEntries(catalogPk)).some((entry) => entry.product_id === referenceId)) return { ok: false, code: 'not_found' };
+    }
+    await store.putScoringChoice(pk, {
+      audit_id: auditId,
+      document_id: documentId,
+      product_id: productId,
+      ...(referenceId ? { reference_product_id: referenceId } : {}),
+      ...(productClass ? { product_class: productClass } : {}),
+      updated_at: new Date().toISOString(),
+    });
+    revalidatePath(`/buildings/${buildingId}`, 'layout');
+    return { ok: true, data: null };
+  } catch (error) {
+    return failure('setScoringChoice', error);
+  }
+}
+
+export type ReferenceCandidate = Pick<CatalogRow, 'id' | 'name' | 'type' | 'referenceUnit' | 'dinNumber' | 'dinName' | 'gwp' | 'gwpUnit' | 'cpx'>;
+
+/** How many products a reference search returns. */
+const CANDIDATES = 30;
+
+/**
+ * Products of the synced catalogue to choose a reference from, best match first. A read, but
+ * asked as someone types in the panel, so a server function.
+ */
+export async function findReferenceCandidatesAction(text: string): Promise<ActionResult<ReferenceCandidate[]>> {
+  const search = z.string().trim().max(200).safeParse(text);
+  if (!search.success) return { ok: false, code: 'invalid_input' };
+  try {
+    const page = await searchCatalogRows({ search: search.data || undefined, page: 1 });
+    return {
+      ok: true,
+      data: page.items.slice(0, CANDIDATES).map(({ id, name, type, referenceUnit, dinNumber, dinName, gwp, gwpUnit, cpx }) => ({ id, name, type, referenceUnit, dinNumber, dinName, gwp, gwpUnit, cpx })),
+    };
+  } catch (error) {
+    return failure('findReferenceCandidates', error);
   }
 }

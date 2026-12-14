@@ -109,7 +109,7 @@ export function DashboardOverview({ buildingId, data }: { buildingId: string; da
           <div className="grid grid-cols-1 gap-layout-gutter xl:grid-cols-3">
             <div className="flex flex-col gap-gap-stack">
               <div className="flex items-center gap-gap-cluster">
-                <ProgressCircular value={Math.floor((stats.mean ?? 0) * 100)} size="l" label={t('scores.mean')} />
+                <ProgressCircular value={Math.round((stats.mean ?? 0) * 100)} size="l" label={t('scores.mean')} />
                 <KeyValue label={t('scores.mean')} value={formatPercent(Math.round((stats.mean ?? 0) * 100) / 100, locale)} />
               </div>
               <div className="flex flex-col gap-gap-tight">
@@ -131,10 +131,10 @@ export function DashboardOverview({ buildingId, data }: { buildingId: string; da
               empty={{ icon: IconSearchOff, description: t('scores.emptyTop') }}
               texts={texts}
               columns={[
-                { id: 'name', header: t('scores.product'), value: (row) => row.name, width: 220 },
-                { id: 'amount', header: t('scores.amount'), value: (row) => formatQuantity(row.amount, unit(row.unit), locale), width: 110 },
+                { id: 'name', header: t('scores.product'), value: (row) => row.name, width: 150 },
+                { id: 'amount', header: t('scores.amount'), value: (row) => formatQuantity(row.amount, unit(row.unit), locale), width: 90 },
                 // Formatted here, not by the Table: its number cells are de-DE only.
-                { id: 'score', header: t('scores.score'), value: (row) => formatPercent(Math.round(row.total * 100) / 100, locale), width: 90 },
+                { id: 'score', header: t('scores.score'), value: (row) => formatPercent(Math.round(row.total * 100) / 100, locale), width: 80 },
               ]}
             />
           </div>

@@ -728,6 +728,7 @@
         "environment": "Environment",
         "reference": "Reference product",
         "referenceValue": "{name} (match {match})",
+        "referenceChosen": "{name} (chosen by hand)",
         "gwpAvoided": "GWP of making it new, which reuse avoids",
         "gwpPerUnit": "GWP per unit (reference product)",
         "cpx": "Concular CPX",
@@ -738,6 +739,7 @@
         "wanted": "Wanted",
         "noWanted": "No open wanted record fits.",
         "wantedNotLoaded": "No wanted records are loaded.",
+        "noClass": "Without a product class nothing can be matched, so this part is left out.",
         "wantedMatch": "{amount} wanted in {city}",
         "matchValue": "{score} · {reasons}",
         "fit": {
@@ -754,6 +756,31 @@
           "age": "age",
           "dimensions": "dimensions",
           "distance": "distance"
+        },
+        "choice": {
+          "reference": "Reference product",
+          "foundByName": "{name} (found by name)",
+          "noneFound": "None found by name",
+          "chosenMissing": "The chosen product is no longer in the synced catalogue.",
+          "autoHint": "Found by comparing names. Choose one if it is wrong or missing.",
+          "chosenHint": "Chosen by hand: the score uses this product whatever its name.",
+          "chooseReference": "Choose reference product",
+          "automatic": "Find by name again",
+          "productClass": "Product class for matching",
+          "productClassNone": "None",
+          "productClassClear": "No product class",
+          "productClassHelp": "Take-back systems and wanted records are matched by class. Only for the score; not sent to Concular.",
+          "saved": "Score choice saved.",
+          "pickerTitle": "Choose a reference product",
+          "pickerDescription": "The score compares the draft with this product of the synced catalogue: its GWP per unit and its CPX.",
+          "search": "Search the catalogue",
+          "searchPlaceholder": "e.g. Wand gemauert",
+          "selectHint": "Click a product to choose it.",
+          "selected": "Chosen: {name}",
+          "searching": "Searching …",
+          "noneMatch": "No product matches the search.",
+          "apply": "Use as reference",
+          "cancel": "Cancel"
         }
       }
     },
@@ -1153,20 +1180,30 @@
       "parts": {
         "title": "Parts of the score",
         "environment": "Environment",
-        "environmentHelp": "The most similar product in the synced catalogue (by name) stands in for the draft. Its GWP (A1–A3) times the draft’s amount is what reuse avoids; together with its CPX.",
+        "environmentHelp": "Carbon avoided by reuse and the CPX of the reference product.",
         "takeback": "Take-back",
-        "takebackHelp": "The best take-back system that fits the draft. A system that contradicts the draft (class, maker, material, condition, amount, age, distance) is no match.",
+        "takebackHelp": "How well the best take-back system fits.",
         "wanted": "Wanted",
-        "wantedHelp": "The best open wanted record the draft could serve, judged the same way."
+        "wantedHelp": "How well the best open wanted record fits.",
+        "subtitle": "How much each part counts, relative to the others. A part without data is left out instead of counting as 0."
       },
       "environment": {
         "title": "Environment",
-        "fullGwp": "Full score at",
-        "fullGwpHelp": "Avoided GWP that scores 100 %. The scale is logarithmic: a tenth of it scores about 75 %.",
-        "minMatch": "Minimum name match",
-        "minMatchHelp": "How alike the names must be for a catalogue product to count as reference.",
-        "gwpWeight": "Weight of avoided GWP",
-        "cpxWeight": "Weight of CPX"
+        "fullGwp": "Full score from",
+        "fullGwpHelp": "Avoided CO₂e that gives 100 %; a tenth of it ({tenth} t) gives about 75 %.",
+        "minMatch": "Name comparison",
+        "minMatchHelp": "A catalogue product counts as reference from {share} name match.",
+        "subtitle": "Compared with the reference product: the one chosen by hand, or else the most similar name in the synced catalogue.",
+        "gwp": "Avoided GWP",
+        "cpx": "Concular CPX",
+        "tonnes": "{value} t",
+        "matchSteps": {
+          "0": "Lenient",
+          "1": "Medium",
+          "2": "Strict"
+        },
+        "gwpHelp": "GWP (A1–A3) of the reference product times the draft’s amount.",
+        "cpxHelp": "Circularity index of the reference product, 0 to 1."
       },
       "criteria": {
         "title": "Match criteria",
@@ -1180,8 +1217,6 @@
         "dimensions": "Dimensions",
         "distance": "Distance"
       },
-      "weight": "Weight",
-      "invalid": "Enter a number from {min} to {max}.",
       "savedAt": "Saved for the organisation on {date}",
       "defaultsInUse": "The organisation uses the default settings",
       "unsaved": "Changes not saved: the preview shows them, the drafts do not yet.",
@@ -1206,7 +1241,14 @@
       "catalogNever": "{count} · never synced",
       "takebackSystems": "Take-back systems",
       "wantedOpen": "Open wanted records",
-      "noLocation": "The building’s place is not known, so distance is always open."
+      "noLocation": "The building’s place is not known, so distance is always open.",
+      "levels": {
+        "0": "Off",
+        "1": "Low",
+        "2": "Medium",
+        "3": "High"
+      },
+      "shareHeader": "Share"
     },
     "noProducts": "No product drafts yet. Analyse the building’s documents to get some."
   }

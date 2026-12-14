@@ -1,17 +1,18 @@
 'use client';
 
-import { useMemo, useState, useTransition } from 'react';
+import { type ReactNode, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertText, Button, Card, InputField, KeyValue, Table, useToast } from '@bamboo/components';
+import { AlertText, Button, Card, KeyValue, SegmentedSelection, Table, useToast } from '@bamboo/components';
 import { IconSearchOff } from '@bamboo/icons';
 import { useActionMessages } from '@/components/app/use-action-messages';
+import { SectionCard } from '@/components/app/section-card';
 import { useTableTexts } from '@/components/app/use-table-texts';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { scoreStats } from '@/lib/dashboard';
-import { EMPTY_VALUE, formatAmount, formatDateTime, formatLocaleNumber, formatPercent, formatQuantity, parseLocaleNumber } from '@/lib/format';
+import { EMPTY_VALUE, formatAmount, formatDateTime, formatPercent, formatQuantity } from '@/lib/format';
 import { CRITERIA, type Criterion } from '@/pipeline/matching';
-import { SCORING_LIMITS, type ScoringSettings } from '@/pipeline/scoring';
+import { SCORING_STEPS, type ScoringSettings } from '@/pipeline/scoring';
 import { resetScoringSettingsAction, saveScoringSettingsAction } from '@/server/actions/scoring';
 import type { BuildingDashboard } from '@/server/queries/dashboard';
 import { ScoreBars } from './score-bars';
@@ -19,50 +20,17 @@ import { ScoreBars } from './score-bars';
 /** How many changed products the preview lists. */
 const CHANGES_SHOWN = 10;
 
-type FieldId = `part.${'environment' | 'takeback' | 'wanted'}` | `env.${'full_gwp_kg' | 'min_reference_match' | 'gwp_weight' | 'cpx_weight'}` | `criterion.${Criterion}`;
-
-/**
- * One number of the settings: how to read it from the settings and write it back. `percent`
- * fields hold 0 to 1 and are typed as 0 to 100.
- */
-type Field = { id: FieldId; get: (settings: ScoringSettings) => number; set: (settings: ScoringSettings, value: number) => void; min: number; max: number; percent?: boolean };
-
-const weight = { min: SCORING_LIMITS.weight.min, max: SCORING_LIMITS.weight.max };
-const FIELDS: Field[] = [
-  ...(['environment', 'takeback', 'wanted'] as const).map((part) => ({
-    id: `part.${part}` as const,
-    get: (s: ScoringSettings) => s.parts[part],
-    set: (s: ScoringSettings, v: number) => void (s.parts[part] = v),
-    ...weight,
-  })),
-  { id: 'env.full_gwp_kg', get: (s) => s.environment.full_gwp_kg, set: (s, v) => void (s.environment.full_gwp_kg = v), ...SCORING_LIMITS.full_gwp_kg },
-  {
-    id: 'env.min_reference_match',
-    get: (s) => s.environment.min_reference_match,
-    set: (s, v) => void (s.environment.min_reference_match = v),
-    min: 0,
-    max: 100,
-    percent: true,
-  },
-  { id: 'env.gwp_weight', get: (s) => s.environment.gwp_weight, set: (s, v) => void (s.environment.gwp_weight = v), ...weight },
-  { id: 'env.cpx_weight', get: (s) => s.environment.cpx_weight, set: (s, v) => void (s.environment.cpx_weight = v), ...weight },
-  ...CRITERIA.map((criterion) => ({
-    id: `criterion.${criterion}` as const,
-    get: (s: ScoringSettings) => s.criteria[criterion],
-    // The criteria object is read-only in the type; the copy made in `parse` is ours to fill.
-    set: (s: ScoringSettings, v: number) => void ((s.criteria as Record<Criterion, number>)[criterion] = v),
-    ...weight,
-  })),
-];
-
-type Form = Record<FieldId, string>;
+const PARTS = ['environment', 'takeback', 'wanted'] as const;
+type Level = '0' | '1' | '2' | '3';
 
 const sameSettings = (a: ScoringSettings, b: ScoringSettings) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The scoring method of the organisation, explained and editable. Every change is scored at once
- * against this building's product drafts (saved settings against the settings in the form);
- * Save makes them the organisation's, so every draft score uses them.
+ * The scoring method of the organisation, explained and editable. Weights are levels (off, low,
+ * medium, high) that count relative to the others of their group, so the screen shows each one's
+ * share; thresholds are a few fixed steps. Every change is scored at once against this building's
+ * product drafts (saved settings against the settings chosen here); Save makes them the
+ * organisation's, so every draft score uses them.
  */
 export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   const t = useTranslations('dashboard');
@@ -74,27 +42,14 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   const { failure } = useActionMessages();
   const [pending, startTransition] = useTransition();
   const { settings: saved, defaults } = data.scoring;
+  const [preview, setPreview] = useState<ScoringSettings>(saved);
+  const change = (update: (draft: ScoringSettings) => void) =>
+    setPreview((current) => {
+      const next = structuredClone(current);
+      update(next);
+      return next;
+    });
 
-  const toForm = (settings: ScoringSettings): Form =>
-    Object.fromEntries(FIELDS.map((field) => [field.id, formatLocaleNumber(field.percent ? field.get(settings) * 100 : field.get(settings), locale)])) as Form;
-  const [form, setForm] = useState<Form>(() => toForm(saved));
-
-  // The form as settings: a field that does not parse keeps the saved value and shows an error.
-  const { preview, errors } = useMemo(() => {
-    const settings = structuredClone(saved);
-    const fieldErrors: Partial<Record<FieldId, string>> = {};
-    for (const field of FIELDS) {
-      const value = parseLocaleNumber(form[field.id], locale);
-      if (value === null || value < field.min || value > field.max) {
-        fieldErrors[field.id] = t('scoring.invalid', { min: formatAmount(field.min, 2, locale), max: formatAmount(field.max, 2, locale) });
-        continue;
-      }
-      field.set(settings, field.percent ? value / 100 : value);
-    }
-    return { preview: settings, errors: fieldErrors };
-  }, [form, saved, locale, t]);
-
-  const valid = Object.keys(errors).length === 0;
   const dirty = !sameSettings(preview, saved);
   const savedStats = useMemo(() => scoreStats(data.products, saved), [data.products, saved]);
   const previewStats = useMemo(() => scoreStats(data.products, preview), [data.products, preview]);
@@ -110,6 +65,10 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   }, [savedStats, previewStats]);
 
   const percent = (value: number | undefined) => (value === undefined ? EMPTY_VALUE : formatPercent(Math.round(value * 100) / 100, locale));
+  const shareOf = (weight: number, weights: number[]) => {
+    const total = weights.reduce((sum, value) => sum + value, 0);
+    return total > 0 ? weight / total : 0;
+  };
 
   const save = () =>
     startTransition(async () => {
@@ -123,19 +82,18 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
       router.refresh();
     });
 
-  const input = (field: Field, label: string, helperText?: string) => (
-    <InputField
-      key={field.id}
-      label={label}
-      inputMode="decimal"
-      value={form[field.id]}
-      onChange={(event) => setForm((current) => ({ ...current, [field.id]: event.target.value }))}
-      postfix={field.percent ? '%' : field.id === 'env.full_gwp_kg' ? 'kg CO₂e' : undefined}
-      helperText={helperText}
-      error={errors[field.id]}
-    />
+  const levels = SCORING_STEPS.weight.map((level) => ({ value: String(level) as Level, label: t(`scoring.levels.${level}`) }));
+  /** A weight as four levels, with the share of its group it gets. */
+  const weightRow = (key: string, label: string, description: string | undefined, value: number, group: number[], set: (draft: ScoringSettings, level: number) => void) => (
+    <SettingRow key={key} label={label} description={description} share={percent(shareOf(value, group))}>
+      <SegmentedSelection<Level> label={label} hideLabel options={levels} value={String(value) as Level} onChange={(level) => change((draft) => set(draft, Number(level)))} disabled={pending} />
+    </SettingRow>
   );
-  const field = (id: FieldId) => FIELDS.find((candidate) => candidate.id === id)!;
+
+  const partWeights = PARTS.map((part) => preview.parts[part]);
+  const environmentWeights = [preview.environment.gwp_weight, preview.environment.cpx_weight];
+  const criterionWeights = CRITERIA.map((criterion) => preview.criteria[criterion]);
+  const tonnes = (kg: number) => formatAmount(kg / 1000, 0, locale);
 
   return (
     <div className="grid grid-cols-1 gap-layout-gutter xl:grid-cols-2">
@@ -148,39 +106,69 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
             </p>
             {dirty && <AlertText type="warning" description={t('scoring.unsaved')} />}
             <div className="flex flex-wrap gap-gap-cluster">
-              <Button variant="primary" onClick={save} loading={pending} disabled={!dirty || !valid || pending}>
+              <Button variant="primary" onClick={save} loading={pending} disabled={!dirty || pending}>
                 {t('scoring.save')}
               </Button>
-              <Button variant="tertiary" onClick={() => setForm(toForm(saved))} disabled={!dirty || pending}>
+              <Button variant="tertiary" onClick={() => setPreview(saved)} disabled={!dirty || pending}>
                 {t('scoring.discard')}
               </Button>
-              <Button variant="tertiary" onClick={() => setForm(toForm(defaults))} disabled={sameSettings(preview, defaults) || pending}>
+              <Button variant="tertiary" onClick={() => setPreview(defaults)} disabled={sameSettings(preview, defaults) || pending}>
                 {t('scoring.defaults')}
               </Button>
             </div>
           </div>
         </Card>
 
-        <Card title={t('scoring.parts.title')}>
-          <div className="flex flex-col gap-gap-stack">
-            {input(field('part.environment'), `${t('scoring.parts.environment')} · ${t('scoring.weight')}`, t('scoring.parts.environmentHelp'))}
-            {input(field('part.takeback'), `${t('scoring.parts.takeback')} · ${t('scoring.weight')}`, t('scoring.parts.takebackHelp'))}
-            {input(field('part.wanted'), `${t('scoring.parts.wanted')} · ${t('scoring.weight')}`, t('scoring.parts.wantedHelp'))}
-          </div>
-        </Card>
+        <SectionCard title={t('scoring.parts.title')} subtitle={t('scoring.parts.subtitle')}>
+          <SettingRows shareHeader={t('scoring.shareHeader')}>
+            {PARTS.map((part) =>
+              weightRow(part, t(`scoring.parts.${part}`), t(`scoring.parts.${part}Help`), preview.parts[part], partWeights, (draft, level) => void (draft.parts[part] = level)),
+            )}
+          </SettingRows>
+        </SectionCard>
 
-        <Card title={t('scoring.environment.title')}>
-          <div className="grid grid-cols-1 gap-gap-stack md:grid-cols-2">
-            {input(field('env.full_gwp_kg'), t('scoring.environment.fullGwp'), t('scoring.environment.fullGwpHelp'))}
-            {input(field('env.min_reference_match'), t('scoring.environment.minMatch'), t('scoring.environment.minMatchHelp'))}
-            {input(field('env.gwp_weight'), t('scoring.environment.gwpWeight'))}
-            {input(field('env.cpx_weight'), t('scoring.environment.cpxWeight'))}
-          </div>
-        </Card>
+        <SectionCard title={t('scoring.environment.title')} subtitle={t('scoring.environment.subtitle')}>
+          <SettingRows shareHeader={t('scoring.shareHeader')}>
+            {weightRow('gwp', t('scoring.environment.gwp'), t('scoring.environment.gwpHelp'), preview.environment.gwp_weight, environmentWeights, (draft, level) => void (draft.environment.gwp_weight = level))}
+            {weightRow('cpx', t('scoring.environment.cpx'), t('scoring.environment.cpxHelp'), preview.environment.cpx_weight, environmentWeights, (draft, level) => void (draft.environment.cpx_weight = level))}
+            <SettingRow label={t('scoring.environment.fullGwp')} description={t('scoring.environment.fullGwpHelp', { tenth: tonnes(preview.environment.full_gwp_kg / 10) })}>
+              <SegmentedSelection
+                label={t('scoring.environment.fullGwp')}
+                hideLabel
+                options={SCORING_STEPS.full_gwp_kg.map((kg) => ({ value: String(kg), label: t('scoring.environment.tonnes', { value: tonnes(kg) }) }))}
+                value={String(preview.environment.full_gwp_kg)}
+                onChange={(kg) => change((draft) => void (draft.environment.full_gwp_kg = Number(kg)))}
+                disabled={pending}
+              />
+            </SettingRow>
+            <SettingRow label={t('scoring.environment.minMatch')} description={t('scoring.environment.minMatchHelp', { share: percent(preview.environment.min_reference_match) })}>
+              <SegmentedSelection
+                label={t('scoring.environment.minMatch')}
+                hideLabel
+                options={SCORING_STEPS.min_reference_match.map((match, index) => ({ value: String(match), label: t(`scoring.environment.matchSteps.${index as 0 | 1 | 2}`) }))}
+                value={String(preview.environment.min_reference_match)}
+                onChange={(match) => change((draft) => void (draft.environment.min_reference_match = Number(match)))}
+                disabled={pending}
+              />
+            </SettingRow>
+          </SettingRows>
+        </SectionCard>
 
-        <Card title={t('scoring.criteria.title')} subtitle={t('scoring.criteria.help')}>
-          <div className="grid grid-cols-2 gap-gap-stack md:grid-cols-4">{CRITERIA.map((criterion) => input(field(`criterion.${criterion}`), t(`scoring.criteria.${criterion}`)))}</div>
-        </Card>
+        <SectionCard title={t('scoring.criteria.title')} subtitle={t('scoring.criteria.help')}>
+          <SettingRows shareHeader={t('scoring.shareHeader')}>
+            {CRITERIA.map((criterion) =>
+              weightRow(
+                criterion,
+                t(`scoring.criteria.${criterion}`),
+                undefined,
+                preview.criteria[criterion],
+                criterionWeights,
+                // The criteria object is read-only in the type; the clone made in `change` is ours to fill.
+                (draft, level) => void ((draft.criteria as Record<Criterion, number>)[criterion] = level),
+              ),
+            )}
+          </SettingRows>
+        </SectionCard>
       </div>
 
       <div className="flex flex-col gap-gap-stack">
@@ -205,6 +193,9 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
                 </span>
               </div>
               <ScoreBars label={t('scoring.previewSubtitle')} series={previewStats.buckets} compare={savedStats.buckets} />
+              {changes.length === 0 ? (
+                <p className="typo-body-sm text-fg-subtle">{t('scoring.noChanges')}</p>
+              ) : (
               <div className="h-shell-panel-width">
                 <Table
                   label={t('scoring.changesTitle')}
@@ -216,13 +207,14 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
                   empty={{ icon: IconSearchOff, description: t('scoring.noChanges') }}
                   texts={texts}
                   columns={[
-                    { id: 'name', header: t('scores.product'), value: (row) => row.name, width: 200 },
-                    { id: 'amount', header: t('scores.amount'), value: (row) => formatQuantity(row.amount, unit(row.unit), locale), width: 100 },
+                    { id: 'name', header: t('scores.product'), value: (row) => row.name, width: 130 },
+                    { id: 'amount', header: t('scores.amount'), value: (row) => formatQuantity(row.amount, unit(row.unit), locale), width: 80 },
                     { id: 'saved', header: t('scoring.savedSeries'), value: (row) => percent(row.saved), width: 100 },
-                    { id: 'preview', header: t('scoring.previewSeries'), value: (row) => percent(row.preview), width: 120 },
+                    { id: 'preview', header: t('scoring.previewSeries'), value: (row) => percent(row.preview), width: 100 },
                   ]}
                 />
               </div>
+              )}
             </div>
           )}
         </Card>
@@ -244,6 +236,38 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
             <p className="typo-body-sm text-fg-subtle">{t('scoring.noLocation')}</p>
           </div>
         </Card>
+      </div>
+    </div>
+  );
+}
+
+/** Settings one per row, with a header over the share column. */
+function SettingRows({ shareHeader, children }: { shareHeader: string; children: ReactNode }) {
+  return (
+    <div className="flex flex-col">
+      <div className="flex justify-end typo-body-sm text-fg-subtle">
+        <span className="w-control-height-lg text-right">{shareHeader}</span>
+      </div>
+      <div className="flex flex-col divide-y divide-line-default">{children}</div>
+    </div>
+  );
+}
+
+/**
+ * One setting: what it is on the left, its choice on the right, then the share of its group a
+ * weight gets (empty for a threshold). The Segmented selection hides its own label: the row
+ * names it right beside it, and the label stays its accessible name.
+ */
+function SettingRow({ label, description, share, children }: { label: string; description?: string; share?: string; children: ReactNode }) {
+  return (
+    <div className="flex items-center gap-gap-stack py-gap-stack">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <span className="typo-control-label text-fg-default">{label}</span>
+        {description && <span className="typo-body-sm text-fg-subtle">{description}</span>}
+      </div>
+      <div className="flex shrink-0 items-center gap-gap-stack">
+        {children}
+        <span className="w-control-height-lg text-right typo-body-md tabular-nums text-fg-default">{share}</span>
       </div>
     </div>
   );

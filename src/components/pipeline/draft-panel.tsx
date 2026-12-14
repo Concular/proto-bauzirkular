@@ -17,6 +17,7 @@ import type { Fit, MatchReason } from '@/pipeline/matching';
 import { deleteDraftAction, updateDraftAction, type DraftField } from '@/server/actions/pipeline';
 import type { DraftDetail, DraftView } from '@/server/queries/pipeline';
 import { type FieldValue, PropertyFields, toFieldValue, toPropertyInput } from './property-fields';
+import { ScoreChoices } from './score-choices';
 import { usePipelineMessages } from './use-pipeline-messages';
 
 type Values = { name: string; description: string; amount: string; unit: ConcoreUnit; properties: Record<string, FieldValue> };
@@ -210,7 +211,7 @@ const FIT_ORDER: readonly Exclude<Fit, 'no'>[] = ['yes', 'partial', 'unknown'];
  * product it is compared with, and the take-back systems and wanted records that fit, each with
  * the criteria that fit and those still open.
  */
-function ScoreSection({ product }: { product: DraftView }) {
+function ScoreSection({ buildingId, product, classOptions }: { buildingId: string; product: DraftView; classOptions: DraftDetail['classOptions'] }) {
   const t = useTranslations();
   const locale = useLocale();
   const { unit } = usePipelineMessages();
@@ -229,12 +230,19 @@ function ScoreSection({ product }: { product: DraftView }) {
   return (
     <Section title={titled(t('pipeline.drafts.score.title'), score.total)}>
       <p className="typo-body-sm text-fg-subtle">{t('pipeline.drafts.score.hint')}</p>
+      <ScoreChoices buildingId={buildingId} product={product} classOptions={classOptions} />
 
       <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.environment'), environment?.score)}</h4>
       {environment ? (
         <KeyValueList
           items={[
-            { key: 'reference', label: t('pipeline.drafts.score.reference'), value: t('pipeline.drafts.score.referenceValue', { name: environment.referenceName, match: percent(environment.match) }) },
+            {
+              key: 'reference',
+              label: t('pipeline.drafts.score.reference'),
+              value: environment.chosen
+                ? t('pipeline.drafts.score.referenceChosen', { name: environment.referenceName })
+                : t('pipeline.drafts.score.referenceValue', { name: environment.referenceName, match: percent(environment.match) }),
+            },
             ...(environment.gwpAvoided === undefined
               ? []
               : [{ key: 'gwpAvoided', label: t('pipeline.drafts.score.gwpAvoided'), value: `${formatIndicator(environment.gwpAvoided, locale)} ${environment.gwpUnit ?? ''}`.trim() }]),
@@ -258,7 +266,7 @@ function ScoreSection({ product }: { product: DraftView }) {
           }))}
         />
       ) : (
-        <p className="typo-body-md text-fg-subtle">{t(score.wanted ? 'pipeline.drafts.score.noWanted' : 'pipeline.drafts.score.wantedNotLoaded')}</p>
+        <p className="typo-body-md text-fg-subtle">{t(score.wanted ? 'pipeline.drafts.score.noWanted' : score.missingClass ? 'pipeline.drafts.score.noClass' : 'pipeline.drafts.score.wantedNotLoaded')}</p>
       )}
 
       <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.takeback'), score.takeback?.score)}</h4>
@@ -271,7 +279,7 @@ function ScoreSection({ product }: { product: DraftView }) {
           }))}
         />
       ) : (
-        <p className="typo-body-md text-fg-subtle">{t(score.takeback ? 'pipeline.drafts.score.noTakeback' : 'pipeline.drafts.score.takebackNotLoaded')}</p>
+        <p className="typo-body-md text-fg-subtle">{t(score.takeback ? 'pipeline.drafts.score.noTakeback' : score.missingClass ? 'pipeline.drafts.score.noClass' : 'pipeline.drafts.score.takebackNotLoaded')}</p>
       )}
     </Section>
   );
@@ -411,7 +419,7 @@ export function DraftPanel({
           </div>
 
           {tab === 'details' ? (
-            <DetailsTab form={form} product={product} />
+            <DetailsTab buildingId={buildingId} form={form} product={product} classOptions={detail.classOptions} />
           ) : instances.length === 0 ? (
             <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noInstances')}</p>
           ) : (
@@ -455,7 +463,17 @@ export function DraftPanel({
 }
 
 /** The product form, then what the extractor found: properties, unmapped attributes, sources. */
-function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
+function DetailsTab({
+  buildingId,
+  form,
+  product,
+  classOptions,
+}: {
+  buildingId: string;
+  form: ReturnType<typeof useDraftForm>;
+  product: DraftView;
+  classOptions: DraftDetail['classOptions'];
+}) {
   const t = useTranslations();
   const locale = useLocale();
 
@@ -488,7 +506,7 @@ function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; 
         )}
       </Section>
 
-      <ScoreSection product={product} />
+      <ScoreSection buildingId={buildingId} product={product} classOptions={classOptions} />
 
       {product.conflicts.length > 0 && (
         <Section title={t('pipeline.drafts.conflicts')}>

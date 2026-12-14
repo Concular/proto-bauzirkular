@@ -16,7 +16,7 @@ import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
-import { DEFAULT_SCORING_SETTINGS, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputs, scoreOffer } from './scoring';
+import { DEFAULT_SCORING_SETTINGS, findReference, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputs, scoreOffer } from './scoring';
 import { editTakebackSystem, matchTakeback, searchTakeback } from './takeback';
 import { mapUnit } from './units';
 import { editWantedRecord, matchWanted, searchWanted } from './wanted';
@@ -755,7 +755,38 @@ test('a draft is scored from the catalogue, the take-back systems and the wanted
   assert.equal(scoreOffer(offer, { catalog, takeback: [], wanted: [], settings: variants[2] }).environment, undefined);
   assert.equal(scoreFromInputs(inputs, variants[3]!).total, undefined);
   // Stored settings are completed and kept in range.
-  assert.deepEqual(normalizeScoringSettings({ parts: { wanted: 99 }, environment: { min_reference_match: -1 } }).parts.wanted, 10);
-  assert.equal(normalizeScoringSettings({ environment: { min_reference_match: -1 } }).environment.min_reference_match, 0);
+  assert.deepEqual(normalizeScoringSettings({ parts: { wanted: 99 }, environment: { min_reference_match: -1 } }).parts.wanted, 3);
+  assert.equal(normalizeScoringSettings({ environment: { min_reference_match: -1 } }).environment.min_reference_match, 0.3);
+  // Stored values move to the nearest step the settings screen offers (the GWP on a log scale).
+  assert.deepEqual(
+    [normalizeScoringSettings({ environment: { full_gwp_kg: 500 } }).environment.full_gwp_kg, normalizeScoringSettings({ environment: { full_gwp_kg: 40_000 } }).environment.full_gwp_kg, normalizeScoringSettings({ parts: { wanted: 1.4 } }).parts.wanted],
+    [1_000, 100_000, 1],
+  );
   assert.deepEqual(normalizeScoringSettings(undefined), DEFAULT_SCORING_SETTINGS);
+
+  // A word found only inside a longer one is no reference: a wall is not a wall-hung boiler.
+  const boiler = entry('p-boiler', 'Öl-Brennwertgerät < 20 kW (Wandgerät)', 'PCS', 400, 0);
+  const wall = entry('p-wall-brick', 'Wand Mauerwerk', 'PCS', 120, 0.3);
+  assert.equal(findReference({ name: 'Wand W1', unit: 'Stück' }, [boiler]), undefined);
+  assert.equal(findReference({ name: 'Wand W1', unit: 'Stück' }, [boiler, wall])?.entry.product_id, 'p-wall-brick');
+  // Half credit for a fragment: one whole word and one fragment out of two words each.
+  assert.equal(findReference({ name: 'Innentür Holz' }, [entry('p-frame', 'Innentür Holzrahmen', 'PCS', 1, 0)], 0)?.match, 0.75);
+
+  // Without a product class nothing can match: take-back and wanted are left out, not 0.
+  const classless = scoreOffer({ ...offer, product_class: undefined }, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now);
+  assert.deepEqual([classless.missing_class, classless.takeback, classless.wanted, classless.total], [true, undefined, undefined, classless.environment?.score]);
+  assert.equal(score.missing_class, false);
+  const classlessInputs = scoreInputs({ ...offer, product_class: undefined }, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now);
+  assert.deepEqual([classlessInputs.takeback, classlessInputs.wanted], [undefined, undefined]);
+
+  // A person's choice: the chosen product is the reference whatever its name, and a chosen class matches.
+  const chosen = scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [] }, now, { reference_id: 'p-boiler' });
+  assert.deepEqual([chosen.environment?.reference.product_id, chosen.environment?.reference.chosen, chosen.environment?.reference.match, chosen.environment?.gwp_avoided], ['p-boiler', true, 1, 800]);
+  assert.equal(scoreOffer({ name: 'Wand W1' }, { catalog: [boiler], takeback: [], wanted: [] }, now, { reference_id: 'p-gone' }).environment, undefined);
+  const strict = normalizeScoringSettings({ environment: { min_reference_match: 1 } });
+  const chosenInputs = scoreInputs({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [] }, now, { reference_id: 'p-boiler' });
+  assert.equal(scoreFromInputs(chosenInputs, strict).environment, scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [], settings: strict }, now, { reference_id: 'p-boiler' }).environment?.score);
+  const classed = offerOfDraft(draft('PRODUCT', {}), [], { productClass: 'AB.02.01' });
+  assert.equal(classed.product_class, 'AB.02.01');
+  assert.equal(scoreOffer({ ...classed, unit: 'Stück' }, { catalog: [], takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now).missing_class, false);
 });
