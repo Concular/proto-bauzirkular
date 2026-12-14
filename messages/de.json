@@ -4,6 +4,7 @@
     "description": "Ein Prototyp auf der Concular API V2, gebaut mit prototype-starter."
   },
   "nav": {
+    "dashboard": "Übersicht",
     "products": "Produkte",
     "postDemand": "Gesuch aufgeben",
     "purchaseRequests": "Kaufanfragen",
@@ -1081,5 +1082,132 @@
       "requesterName": "Name",
       "requesterOrganisation": "Organisation"
     }
+  },
+  "dashboard": {
+    "title": "Übersicht",
+    "tabs": {
+      "label": "Bereiche der Übersicht",
+      "overview": "Kennzahlen",
+      "scoring": "Bewertung"
+    },
+    "kpi": {
+      "documents": "Dokumente",
+      "analysed": "Analysiert",
+      "runs": "Analyseläufe",
+      "products": "Produktentwürfe",
+      "instances": "Instanzen",
+      "committed": "Übernommen"
+    },
+    "documents": {
+      "title": "Dokumente",
+      "analysedProgress": "Dokumente analysiert",
+      "running": "In Analyse",
+      "failed": "Analyse fehlgeschlagen",
+      "none": "Nicht analysiert",
+      "lastRun": "Letzter Lauf",
+      "open": "Dokumente öffnen"
+    },
+    "drafts": {
+      "title": "Entwürfe",
+      "committedProgress": "Produkte übernommen",
+      "open": "Offen",
+      "review": "Zu prüfen",
+      "blocked": "Noch nicht übernehmbar",
+      "edited": "Von Hand bearbeitet",
+      "discarded": "Verworfen",
+      "openDrafts": "Entwürfe öffnen"
+    },
+    "quantities": {
+      "title": "Mengen",
+      "subtitle": "Mengen der Produktentwürfe, je Einheit",
+      "products": "{count, plural, one {# Produkt} other {# Produkte}}",
+      "empty": "Noch kein Produktentwurf hat eine Menge."
+    },
+    "audits": {
+      "title": "Audits",
+      "line": "{products, plural, one {# Produkt} other {# Produkte}} · {instances, plural, one {# Instanz} other {# Instanzen}}",
+      "empty": "Das Gebäude hat keine Audits."
+    },
+    "scores": {
+      "title": "Bewertungen",
+      "subtitle": "Produktentwürfe nach Bewertung, 0–100 %",
+      "mean": "Mittlere Bewertung",
+      "scored": "Bewertete Produkte",
+      "withReference": "Mit Referenzprodukt",
+      "withTakeback": "Mit Rücknahmesystem",
+      "withWanted": "Mit Gesuch",
+      "avoided": "Durch Wiederverwendung vermiedenes GWP",
+      "none": "Noch kein Produktentwurf hat eine Bewertung.",
+      "bucket": "{from}–{to} %",
+      "count": "{count, plural, one {# Produkt} other {# Produkte}}",
+      "chartTodo": "Einfache Balken: Das Designsystem hat noch keine Chart-Karte.",
+      "top": "Höchste Bewertungen",
+      "product": "Produkt",
+      "amount": "Menge",
+      "score": "Bewertung",
+      "emptyTop": "Noch kein Produktentwurf hat eine Bewertung."
+    },
+    "scoring": {
+      "methodTitle": "Wie ein Entwurf bewertet wird",
+      "method": "Die Bewertung eines Produktentwurfs sagt, wie lohnend es ist, ihn weiter zu nutzen, von 0 bis 100 %. Sie ist das gewichtete Mittel aus drei Teilen. Ein Teil ohne Daten fällt weg, statt als 0 zu zählen, und ein mit 0 gewichteter Teil zählt nicht.",
+      "parts": {
+        "title": "Teile der Bewertung",
+        "environment": "Umwelt",
+        "environmentHelp": "Das ähnlichste Produkt im synchronisierten Katalog (nach Namen) steht für den Entwurf. Sein GWP (A1–A3) mal die Menge des Entwurfs ist, was Wiederverwendung vermeidet; dazu sein CPX.",
+        "takeback": "Rücknahme",
+        "takebackHelp": "Das beste passende Rücknahmesystem. Ein System, dem der Entwurf widerspricht (Klasse, Hersteller, Material, Zustand, Menge, Alter, Entfernung), passt nicht.",
+        "wanted": "Gesuche",
+        "wantedHelp": "Das beste offene Gesuch, das der Entwurf bedienen könnte, gleich beurteilt."
+      },
+      "environment": {
+        "title": "Umwelt",
+        "fullGwp": "Volle Bewertung ab",
+        "fullGwpHelp": "Vermiedenes GWP, das 100 % ergibt. Die Skala ist logarithmisch: ein Zehntel davon ergibt etwa 75 %.",
+        "minMatch": "Mindestübereinstimmung der Namen",
+        "minMatchHelp": "Wie ähnlich die Namen sein müssen, damit ein Katalogprodukt als Referenz zählt.",
+        "gwpWeight": "Gewicht des vermiedenen GWP",
+        "cpxWeight": "Gewicht des CPX"
+      },
+      "criteria": {
+        "title": "Kriterien eines Treffers",
+        "help": "Wie viel jedes Kriterium in einem Rücknahme- oder Gesuchstreffer zählt. Ein passendes Kriterium zählt voll, ein teilweise passendes oder offenes zur Hälfte.",
+        "class": "Produktklasse",
+        "manufacturer": "Hersteller",
+        "material": "Material",
+        "condition": "Zustand",
+        "amount": "Menge",
+        "age": "Alter",
+        "dimensions": "Abmessungen",
+        "distance": "Entfernung"
+      },
+      "weight": "Gewicht",
+      "invalid": "Eine Zahl von {min} bis {max} eingeben.",
+      "savedAt": "Für die Organisation gespeichert am {date}",
+      "defaultsInUse": "Die Organisation nutzt die Standardeinstellungen",
+      "unsaved": "Änderungen nicht gespeichert: Die Vorschau zeigt sie, die Entwürfe noch nicht.",
+      "save": "Für die Organisation speichern",
+      "discard": "Änderungen verwerfen",
+      "defaults": "Auf Standard zurücksetzen",
+      "saved": "Bewertungseinstellungen gespeichert. Alle Entwürfe werden jetzt damit bewertet.",
+      "reset": "Standardeinstellungen wiederhergestellt.",
+      "previewTitle": "Vorschau für dieses Gebäude",
+      "previewSubtitle": "Gespeicherte Einstellungen gegen die Einstellungen oben",
+      "savedSeries": "Gespeichert",
+      "previewSeries": "Diese Einstellungen",
+      "meanChange": "Mittlere Bewertung",
+      "meanValue": "{saved} → {preview}",
+      "changed": "Produkte mit geänderter Bewertung",
+      "changesTitle": "Größte Änderungen",
+      "change": "Änderung",
+      "noChanges": "Keine Bewertung ändert sich.",
+      "sourcesTitle": "Bewertet gegen",
+      "catalog": "Katalogprodukte",
+      "catalogSynced": "{count} · synchronisiert {date}",
+      "catalogNever": "{count} · nie synchronisiert",
+      "takebackSystems": "Rücknahmesysteme",
+      "wantedOpen": "Offene Gesuche",
+      "noLocation": "Der Ort des Gebäudes ist nicht bekannt, die Entfernung bleibt daher offen."
+    },
+    "noProducts": "Noch keine Produktentwürfe. Analysieren Sie die Dokumente des Gebäudes, um welche zu erhalten."
   }
 }

@@ -4,6 +4,7 @@
     "description": "A prototype on the Concular API V2, built from prototype-starter."
   },
   "nav": {
+    "dashboard": "Overview",
     "products": "Products",
     "postDemand": "Post a demand",
     "purchaseRequests": "Purchase requests",
@@ -1081,5 +1082,132 @@
       "requesterName": "Name",
       "requesterOrganisation": "Organisation"
     }
+  },
+  "dashboard": {
+    "title": "Overview",
+    "tabs": {
+      "label": "Overview sections",
+      "overview": "Numbers",
+      "scoring": "Scoring"
+    },
+    "kpi": {
+      "documents": "Documents",
+      "analysed": "Analysed",
+      "runs": "Analysis runs",
+      "products": "Product drafts",
+      "instances": "Instances",
+      "committed": "Committed"
+    },
+    "documents": {
+      "title": "Documents",
+      "analysedProgress": "documents analysed",
+      "running": "Being analysed",
+      "failed": "Analysis failed",
+      "none": "Not analysed",
+      "lastRun": "Last run",
+      "open": "Open documents"
+    },
+    "drafts": {
+      "title": "Draft items",
+      "committedProgress": "products committed",
+      "open": "Open",
+      "review": "Need a review",
+      "blocked": "Cannot be committed yet",
+      "edited": "Edited by a person",
+      "discarded": "Discarded",
+      "openDrafts": "Open drafts"
+    },
+    "quantities": {
+      "title": "Quantities",
+      "subtitle": "Amounts of the product drafts, per unit",
+      "products": "{count, plural, one {# product} other {# products}}",
+      "empty": "No product draft has an amount yet."
+    },
+    "audits": {
+      "title": "Audits",
+      "line": "{products, plural, one {# product} other {# products}} · {instances, plural, one {# instance} other {# instances}}",
+      "empty": "The building has no audits."
+    },
+    "scores": {
+      "title": "Scores",
+      "subtitle": "Product drafts by score, 0–100 %",
+      "mean": "Mean score",
+      "scored": "Scored products",
+      "withReference": "With a reference product",
+      "withTakeback": "With a take-back system",
+      "withWanted": "With a wanted record",
+      "avoided": "GWP that reuse avoids",
+      "none": "No product draft has a score yet.",
+      "bucket": "{from}–{to} %",
+      "count": "{count, plural, one {# product} other {# products}}",
+      "chartTodo": "Simple bars: the design system has no chart card yet.",
+      "top": "Highest scores",
+      "product": "Product",
+      "amount": "Amount",
+      "score": "Score",
+      "emptyTop": "No product draft has a score yet."
+    },
+    "scoring": {
+      "methodTitle": "How a draft is scored",
+      "method": "A product draft’s score says how much it is worth keeping in use, from 0 to 100 %. It is the weighted mean of three parts. A part without data is left out, not counted as 0, and a part weighted 0 does not count.",
+      "parts": {
+        "title": "Parts of the score",
+        "environment": "Environment",
+        "environmentHelp": "The most similar product in the synced catalogue (by name) stands in for the draft. Its GWP (A1–A3) times the draft’s amount is what reuse avoids; together with its CPX.",
+        "takeback": "Take-back",
+        "takebackHelp": "The best take-back system that fits the draft. A system that contradicts the draft (class, maker, material, condition, amount, age, distance) is no match.",
+        "wanted": "Wanted",
+        "wantedHelp": "The best open wanted record the draft could serve, judged the same way."
+      },
+      "environment": {
+        "title": "Environment",
+        "fullGwp": "Full score at",
+        "fullGwpHelp": "Avoided GWP that scores 100 %. The scale is logarithmic: a tenth of it scores about 75 %.",
+        "minMatch": "Minimum name match",
+        "minMatchHelp": "How alike the names must be for a catalogue product to count as reference.",
+        "gwpWeight": "Weight of avoided GWP",
+        "cpxWeight": "Weight of CPX"
+      },
+      "criteria": {
+        "title": "Match criteria",
+        "help": "How much each criterion counts in a take-back or wanted match. A criterion that fits counts fully, one that fits partly or is open counts half.",
+        "class": "Product class",
+        "manufacturer": "Manufacturer",
+        "material": "Material",
+        "condition": "Condition",
+        "amount": "Amount",
+        "age": "Age",
+        "dimensions": "Dimensions",
+        "distance": "Distance"
+      },
+      "weight": "Weight",
+      "invalid": "Enter a number from {min} to {max}.",
+      "savedAt": "Saved for the organisation on {date}",
+      "defaultsInUse": "The organisation uses the default settings",
+      "unsaved": "Changes not saved: the preview shows them, the drafts do not yet.",
+      "save": "Save for the organisation",
+      "discard": "Discard changes",
+      "defaults": "Back to defaults",
+      "saved": "Scoring settings saved. Every draft score uses them now.",
+      "reset": "Default settings restored.",
+      "previewTitle": "Preview for this building",
+      "previewSubtitle": "Saved settings against the settings above",
+      "savedSeries": "Saved",
+      "previewSeries": "These settings",
+      "meanChange": "Mean score",
+      "meanValue": "{saved} → {preview}",
+      "changed": "Products whose score changes",
+      "changesTitle": "Largest changes",
+      "change": "Change",
+      "noChanges": "No product’s score changes.",
+      "sourcesTitle": "Scored against",
+      "catalog": "Catalogue products",
+      "catalogSynced": "{count} · synced {date}",
+      "catalogNever": "{count} · never synced",
+      "takebackSystems": "Take-back systems",
+      "wantedOpen": "Open wanted records",
+      "noLocation": "The building’s place is not known, so distance is always open."
+    },
+    "noProducts": "No product drafts yet. Analyse the building’s documents to get some."
   }
 }

@@ -3,8 +3,8 @@ import { cache } from 'react';
 import type { ConcoreUnit, Draft } from '@/pipeline/contracts';
 import type { AuditPropertySet } from '@/pipeline/drafts';
 import type { MatchReason } from '@/pipeline/matching';
-import { type DraftScore, type ScoringData, offerOfDraft, scoreOffer } from '@/pipeline/scoring';
-import { catalogProductsPartition, getPipeline } from '@/server/pipeline/config';
+import { type DraftScore, type ScoringData, type ScoringSettings, normalizeScoringSettings, offerOfDraft, scoreOffer } from '@/pipeline/scoring';
+import { catalogProductsPartition, getPipeline, resourcesPartition } from '@/server/pipeline/config';
 import { loadTakebackSystems, loadWantedRecords } from './resources';
 
 /**
@@ -38,11 +38,19 @@ export type DraftScoreView = {
     | undefined;
 };
 
+/** The organisation's scoring settings (the defaults where it set none), and when they were saved. */
+export const loadScoringSettings = cache(async (): Promise<{ settings: ScoringSettings; updatedAt: string | undefined }> => {
+  const { store } = getPipeline();
+  const { pk } = await resourcesPartition();
+  const stored = await store.getScoringSettings(pk);
+  return { settings: normalizeScoringSettings(stored?.settings), updatedAt: stored?.updated_at || undefined };
+});
+
 /** Everything a score is calculated from, read once per request. */
 export const loadScoringData = cache(async (): Promise<ScoringData> => {
   const { store } = getPipeline();
-  const [{ pk }, takeback, wanted] = await Promise.all([catalogProductsPartition(), loadTakebackSystems(), loadWantedRecords()]);
-  return { catalog: await store.listCatalogEntries(pk), takeback, wanted };
+  const [{ pk }, takeback, wanted, { settings }] = await Promise.all([catalogProductsPartition(), loadTakebackSystems(), loadWantedRecords(), loadScoringSettings()]);
+  return { catalog: await store.listCatalogEntries(pk), takeback, wanted, settings };
 });
 
 function toView(score: DraftScore): DraftScoreView {

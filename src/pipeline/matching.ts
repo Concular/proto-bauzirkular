@@ -77,7 +77,8 @@ export interface Offer {
 }
 
 export type Fit = 'yes' | 'partial' | 'unknown' | 'no';
-export type Criterion = 'class' | 'manufacturer' | 'material' | 'condition' | 'amount' | 'age' | 'dimensions' | 'distance';
+export const CRITERIA = ['class', 'manufacturer', 'material', 'condition', 'amount', 'age', 'dimensions', 'distance'] as const;
+export type Criterion = (typeof CRITERIA)[number];
 /** One criterion of a match. Matches carry no `no`: a record that contradicts the offer is not a match. */
 export interface MatchReason {
   criterion: Criterion;
@@ -85,13 +86,15 @@ export interface MatchReason {
 }
 
 const FIT_VALUE: Record<Fit, number> = { yes: 1, partial: 0.5, unknown: 0.5, no: 0 };
-const WEIGHT: Record<Criterion, number> = { class: 3, manufacturer: 2, material: 1, condition: 2, amount: 2, age: 1, dimensions: 2, distance: 1 };
+/** How much each criterion counts in a match's score, unless the organisation set its own (`ScoringSettings`). */
+export const DEFAULT_CRITERION_WEIGHTS: Readonly<Record<Criterion, number>> = { class: 3, manufacturer: 2, material: 1, condition: 2, amount: 2, age: 1, dimensions: 2, distance: 1 };
+export type CriterionWeights = Readonly<Record<Criterion, number>>;
 
 /** 0 to 1: the weighted share of the criteria that fit. An unknown counts half. */
-export function matchScore(reasons: MatchReason[]): number {
-  const weight = reasons.reduce((sum, reason) => sum + WEIGHT[reason.criterion], 0);
+export function matchScore(reasons: MatchReason[], weights: CriterionWeights = DEFAULT_CRITERION_WEIGHTS): number {
+  const weight = reasons.reduce((sum, reason) => sum + weights[reason.criterion], 0);
   if (weight === 0) return 0;
-  return Number((reasons.reduce((sum, reason) => sum + WEIGHT[reason.criterion] * FIT_VALUE[reason.fit], 0) / weight).toFixed(3));
+  return Number((reasons.reduce((sum, reason) => sum + weights[reason.criterion] * FIT_VALUE[reason.fit], 0) / weight).toFixed(3));
 }
 
 const classKey = (code: string) => code.trim().toUpperCase().replace(/[-_\s]/g, '.');

@@ -16,7 +16,7 @@ import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
-import { offerOfDraft, scoreOffer } from './scoring';
+import { DEFAULT_SCORING_SETTINGS, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputs, scoreOffer } from './scoring';
 import { editTakebackSystem, matchTakeback, searchTakeback } from './takeback';
 import { mapUnit } from './units';
 import { editWantedRecord, matchWanted, searchWanted } from './wanted';
@@ -736,4 +736,26 @@ test('a draft is scored from the catalogue, the take-back systems and the wanted
   const bare = scoreOffer(offer, { catalog: [], takeback: [], wanted: SAMPLE_WANTED });
   assert.deepEqual([bare.environment, bare.takeback, bare.total], [undefined, undefined, bare.wanted?.score]);
   assert.equal(scoreOffer(offer, { catalog: [], takeback: [], wanted: [] }).total, undefined);
+
+  // Other settings: the inputs alone give the same scores as scoring with the data.
+  const now = new Date('2026-12-08');
+  const inputs = scoreInputs(offer, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now);
+  const variants = [
+    DEFAULT_SCORING_SETTINGS,
+    normalizeScoringSettings({ parts: { environment: 3, wanted: 0, takeback: 1 }, environment: { full_gwp_kg: 500, cpx_weight: 0 }, criteria: { class: 0, condition: 9 } }),
+    normalizeScoringSettings({ environment: { min_reference_match: 1 } }),
+    normalizeScoringSettings({ parts: { environment: 0, wanted: 0, takeback: 0 } }),
+  ];
+  for (const settings of variants) {
+    const full = scoreOffer(offer, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED, settings }, now);
+    const quick = scoreFromInputs(inputs, settings);
+    assert.deepEqual([quick.total, quick.environment, quick.takeback, quick.wanted], [full.total, full.environment?.score, full.takeback?.score, full.wanted?.score]);
+  }
+  // A strict reference leaves the environment out; all parts at 0 leave no total.
+  assert.equal(scoreOffer(offer, { catalog, takeback: [], wanted: [], settings: variants[2] }).environment, undefined);
+  assert.equal(scoreFromInputs(inputs, variants[3]!).total, undefined);
+  // Stored settings are completed and kept in range.
+  assert.deepEqual(normalizeScoringSettings({ parts: { wanted: 99 }, environment: { min_reference_match: -1 } }).parts.wanted, 10);
+  assert.equal(normalizeScoringSettings({ environment: { min_reference_match: -1 } }).environment.min_reference_match, 0);
+  assert.deepEqual(normalizeScoringSettings(undefined), DEFAULT_SCORING_SETTINGS);
 });

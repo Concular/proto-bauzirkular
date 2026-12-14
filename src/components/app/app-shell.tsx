@@ -4,7 +4,7 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button, Menu, Navigation, type MenuGroup, type NavigationSection } from '@bamboo/components';
-import { IconActivity, IconChevronDown, IconCube, IconFolder, IconLayoutList, IconLogout2, IconPencil, IconRefresh, IconSearch } from '@bamboo/icons';
+import { IconActivity, IconBuilding, IconChevronDown, IconCube, IconFolder, IconLayoutList, IconLogout2, IconPencil, IconRefresh, IconSearch } from '@bamboo/icons';
 import { LOCALES } from '@/lib/locale';
 import { selectOrganisationAction } from '@/server/actions/account';
 import { setLocaleAction } from '@/server/actions/locale';
@@ -44,6 +44,7 @@ export function AppShell({ buildings, children }: { buildings: BuildingOption[];
       ? [
           {
             items: [
+              { id: 'dashboard', label: t('nav.dashboard'), href: base, icon: IconBuilding },
               { id: 'documents', label: t('nav.documents'), href: `${base}/documents`, icon: IconFolder },
               { id: 'runs', label: t('nav.runs'), href: `${base}/runs`, icon: IconActivity },
               { id: 'drafts', label: t('nav.drafts'), href: `${base}/drafts`, icon: IconLayoutList },
@@ -61,7 +62,7 @@ export function AppShell({ buildings, children }: { buildings: BuildingOption[];
     ],
   });
   const organisationPage = ['catalog-drafts', 'catalog', 'takeback', 'wanted'].find((id) => pathname.startsWith(`/${id}`));
-  const currentId = organisationPage ?? (pathBuildingId ? sections[0]?.items.find((item) => item.id === (page ?? 'documents'))?.id : undefined);
+  const currentId = organisationPage ?? (pathBuildingId ? sections[0]?.items.find((item) => item.id === (page ?? 'dashboard'))?.id : undefined);
 
   const menu: MenuGroup[] = [
     {

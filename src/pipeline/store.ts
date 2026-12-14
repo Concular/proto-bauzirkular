@@ -27,6 +27,7 @@
  *   pk  <scope>#RESOURCES
  *   sk  TAKEBACK#<id>                                      a take-back system
  *       WANTED#<id>                                        a wanted record ("Gesuch")
+ *       SCORING                                            the organisation's scoring settings
  *
  * Shared by the Next.js server and the Lambda functions; the caller passes the client and the
  * table name.
@@ -34,6 +35,7 @@
 import { ConditionalCheckFailedException } from '@aws-sdk/client-dynamodb';
 import {
   BatchWriteCommand,
+  DeleteCommand,
   type DynamoDBDocumentClient,
   GetCommand,
   PutCommand,
@@ -44,6 +46,7 @@ import { type CatalogEntry, type CatalogSync, catalogDiff } from './catalog';
 import type { CatalogDraft, CatalogDraftState } from './catalog-drafts';
 import type { Draft, ExtractFailureCode } from './contracts';
 import type { AuditProperty, AuditPropertySet } from './drafts';
+import type { ScoringSettings } from './scoring';
 import type { TakebackSystem } from './takeback';
 import type { WantedRecord } from './wanted';
 
@@ -308,6 +311,11 @@ export class PipelineStore {
   }
 
   /** Every draft of an audit, products and instances. One query. */
+  /** Every draft of the building, products and instances, across its audits. */
+  async listBuildingDrafts(pk: string): Promise<StoredDraft[]> {
+    return (await this.queryAll(pk, 'DRAFT#')).map(PipelineStore.stored);
+  }
+
   async listAuditDrafts(pk: string, auditId: string): Promise<StoredDraft[]> {
     return (await this.queryAll(pk, `DRAFT#${auditId}#`)).map(PipelineStore.stored);
   }
@@ -606,6 +614,21 @@ export class PipelineStore {
   async deleteResources(pk: string, kind: 'takeback' | 'wanted', ids: string[]): Promise<void> {
     const prefix = kind === 'takeback' ? 'TAKEBACK#' : 'WANTED#';
     await this.batch([...new Set(ids)].map((id) => ({ DeleteRequest: { Key: { pk, sk: `${prefix}${id}` } } })));
+  }
+
+  /** The organisation's scoring settings as stored (unchecked: `normalizeScoringSettings` reads them), or undefined. */
+  async getScoringSettings(pk: string): Promise<{ settings: unknown; updated_at: string } | undefined> {
+    const item = await this.get(pk, 'SCORING');
+    return item ? { settings: item.settings, updated_at: String(item.updated_at ?? '') } : undefined;
+  }
+
+  async putScoringSettings(pk: string, settings: ScoringSettings, updatedAt: string): Promise<void> {
+    await this.client.send(new PutCommand({ TableName: this.table, Item: { pk, sk: 'SCORING', kind: 'scoring_settings', settings, updated_at: updatedAt } }));
+  }
+
+  /** Back to the defaults. */
+  async deleteScoringSettings(pk: string): Promise<void> {
+    await this.client.send(new DeleteCommand({ TableName: this.table, Key: { pk, sk: 'SCORING' } }));
   }
 
   /** Replace everything in the partition with these records: what is not among them is removed. */
