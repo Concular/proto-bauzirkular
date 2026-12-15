@@ -29,6 +29,8 @@ flowchart TB
     app[Amplify Hosting<br/>Next.js app]
     queue[SQS queue<br/>extract jobs]
     extractor[Extractor Lambda<br/>one run per document]
+    pdfqueue[SQS queue<br/>PDF jobs]
+    pdfextractor[PDF extractor Lambda<br/>assay pdfextract, Python]
     ingest[Ingest Lambda<br/>result to drafts]
     table[(DynamoDB<br/>runs, jobs, drafts)]
     bucket[(S3 bucket<br/>extract results)]
@@ -39,10 +41,15 @@ flowchart TB
   app -->|buildings, files, audits, commit| concore
   app -->|start run| queue
   app <--> table
+  app -->|PDFs| pdfqueue
   queue --> extractor
+  pdfqueue --> pdfextractor
   extractor -->|download link| concore
   extractor --> model
   extractor -->|result file| bucket
+  pdfextractor -->|download link| concore
+  pdfextractor --> model
+  pdfextractor -->|result file| bucket
   bucket --> ingest
   ingest --> table
 ```
@@ -52,6 +59,7 @@ flowchart TB
 | Amplify Hosting | Runs the Next.js app: screens, server functions, all Concore calls | In `infra/`, not deployed for this prototype |
 | SQS queue (+ dead-letter queue) | One message per document of a run | No |
 | Extractor Lambda | Reads one document, writes one result file. Replaceable: see the extract contract | No |
+| PDF queue + PDF extractor Lambda | PDFs only, when `PIPELINE_PDF_QUEUE_URL` is set: assay's pdfextract as a container image (`extractors/pdf`) | In `infra/`, not deployed |
 | Ingest Lambda | Validates a result, records the outcome, turns positions into drafts | No |
 | DynamoDB table | The prototype's own data: documents we know, runs, jobs, drafts | No |
 | S3 bucket | Extract result files, one per attempt | No |

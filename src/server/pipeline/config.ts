@@ -21,6 +21,8 @@ export interface Pipeline {
   store: PipelineStore;
   sqs: SQSClient;
   queueUrl: string;
+  /** The PDF extractor's queue (extractors/pdf). Unset: PDFs go to `queueUrl` like every document. */
+  pdfQueueUrl?: string;
   bucket: string;
 }
 
@@ -31,6 +33,7 @@ export function getPipeline(): Pipeline {
   const table = (process.env.PIPELINE_TABLE ?? '').trim();
   const queueUrl = (process.env.PIPELINE_QUEUE_URL ?? '').trim();
   const bucket = (process.env.PIPELINE_BUCKET ?? '').trim();
+  const pdfQueueUrl = (process.env.PIPELINE_PDF_QUEUE_URL ?? '').trim() || undefined;
   const region = (process.env.AWS_REGION ?? '').trim() || 'eu-central-1';
   const missing = [
     ['PIPELINE_TABLE', table],
@@ -40,7 +43,7 @@ export function getPipeline(): Pipeline {
   if (missing.length > 0) throw new PipelineConfigError(missing.map(([name]) => name));
 
   const dynamo = DynamoDBDocumentClient.from(new DynamoDBClient({ region }), { marshallOptions: { removeUndefinedValues: true } });
-  pipeline = { store: new PipelineStore(dynamo, table), sqs: new SQSClient({ region }), queueUrl, bucket };
+  pipeline = { store: new PipelineStore(dynamo, table), sqs: new SQSClient({ region }), queueUrl, pdfQueueUrl, bucket };
   return pipeline;
 }
 

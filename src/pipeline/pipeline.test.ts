@@ -15,6 +15,7 @@ import { type AuditPropertySet, answerableProperties, applyPropertyEdits, buildD
 import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
+import { queueFor } from './routing';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
 import { offerOfDraft, scoreOffer } from './scoring';
 import { editTakebackSystem, matchTakeback, searchTakeback } from './takeback';
@@ -736,4 +737,13 @@ test('a draft is scored from the catalogue, the take-back systems and the wanted
   const bare = scoreOffer(offer, { catalog: [], takeback: [], wanted: SAMPLE_WANTED });
   assert.deepEqual([bare.environment, bare.takeback, bare.total], [undefined, undefined, bare.wanted?.score]);
   assert.equal(scoreOffer(offer, { catalog: [], takeback: [], wanted: [] }).total, undefined);
+});
+
+test('PDFs go to the PDF queue only when it is configured', () => {
+  const queues = { queueUrl: 'default', pdfQueueUrl: 'pdf' };
+  assert.equal(queueFor({ name: 'LV.PDF', media_type: 'application/octet-stream' }, queues), 'pdf');
+  assert.equal(queueFor({ name: 'scan', media_type: 'application/pdf' }, queues), 'pdf');
+  assert.equal(queueFor({ name: 'liste.xlsx', media_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, queues), 'default');
+  assert.equal(queueFor({ name: 'foto.jpg', media_type: 'image/jpeg' }, queues), 'default');
+  assert.equal(queueFor({ name: 'LV.pdf', media_type: 'application/pdf' }, { queueUrl: 'default' }), 'default');
 });
