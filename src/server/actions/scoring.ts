@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/lib/action-result';
 import { CRITERIA, type Criterion, PRODUCT_CLASS_CODE } from '@/pipeline/matching';
-import { SCORING_STEPS, type ScoringSettings } from '@/pipeline/scoring';
+import { SCORING_LIMITS, SCORING_STEPS, type ScoringSettings } from '@/pipeline/scoring';
 import { actionFailure } from '@/server/action-failure';
 import { buildingPartition, catalogProductsPartition, getPipeline, isAwsError, resourcesPartition } from '@/server/pipeline/config';
 import { type CatalogRow, searchCatalogRows } from '@/server/queries/catalog';
@@ -30,8 +30,15 @@ const revalidate = () => revalidatePath('/buildings', 'layout');
 const step = (steps: readonly number[]) => z.number().refine((value) => steps.includes(value));
 const Weight = step(SCORING_STEPS.weight);
 
+const Word = z.string().trim().min(1).max(SCORING_LIMITS.text);
+
 const Settings = z.object({
-  parts: z.object({ environment: Weight, wanted: Weight, takeback: Weight }),
+  vetoes: z.array(z.object({ property: Word, value: Word, effect: z.enum(['exclude', 'check']) })).max(SCORING_LIMITS.vetoes),
+  routes: z.object({
+    co2_price_eur_t: step(SCORING_STEPS.co2_price_eur_t),
+    full_value_eur: step(SCORING_STEPS.full_value_eur),
+    potential_cap: step(SCORING_STEPS.potential_cap),
+  }),
   environment: z.object({
     full_gwp_kg: step(SCORING_STEPS.full_gwp_kg),
     min_reference_match: step(SCORING_STEPS.min_reference_match),

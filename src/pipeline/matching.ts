@@ -74,6 +74,10 @@ export interface Offer {
   /** In millimetres. */
   dimensions?: Partial<Record<Dimension, number>>;
   location?: GeoPoint;
+  /** Every property value as text, by slug, for vetoes (`ScoringSettings.vetoes`). */
+  properties?: Record<string, string[]>;
+  /** 0 to 1: how sure the description is (an extraction's confidence). */
+  confidence?: number;
 }
 
 export type Fit = 'yes' | 'partial' | 'unknown' | 'no';

@@ -80,6 +80,7 @@ const TakebackInput = z.object({
     min_amount: z.object({ value: Amount, unit: Unit }).optional(),
     max_age_years: z.number().int().nonnegative().max(500).optional(),
     cost: z.enum(['free', 'fee', 'refund']).optional(),
+    price: z.object({ eur: Amount, unit: Unit }).optional(),
     requirements: z.array(Text).min(1).max(50).optional(),
   }),
 });

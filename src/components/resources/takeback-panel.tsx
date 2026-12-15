@@ -27,6 +27,7 @@ type Values = {
   minUnit: ConcoreUnit;
   maxAge: string;
   cost: Cost;
+  price: string;
   requirements: string;
   locations: LocationValues[];
 };
@@ -65,6 +66,7 @@ export function TakebackPanel({
     minUnit: system.accepts.min_amount?.unit ?? 'm²',
     maxAge: show(system.accepts.max_age_years),
     cost: system.accepts.cost ?? 'none',
+    price: show(system.accepts.price?.eur),
     requirements: linesText(system.accepts.requirements),
     locations: system.locations.map((location, index) => ({
       key: `stored-${index}`,
@@ -101,6 +103,7 @@ export function TakebackPanel({
     const found: Record<string, string> = {};
     const field = read(found);
     const minAmount = field.number('minAmount', values.minAmount);
+    const price = values.cost === 'fee' || values.cost === 'refund' ? field.number('price', values.price) : undefined;
     const url = values.url.trim();
     if (url && !/^https?:\/\/\S+$/.test(url)) found.url = t('validation.url');
     const input = {
@@ -127,6 +130,7 @@ export function TakebackPanel({
         min_amount: minAmount === undefined ? undefined : { value: minAmount, unit: values.minUnit },
         max_age_years: field.number('maxAge', values.maxAge, 'whole'),
         cost: values.cost === 'none' ? undefined : values.cost,
+        price: price === undefined ? undefined : { eur: price, unit: values.minUnit },
         requirements: linesOf(values.requirements),
       },
     };
@@ -233,6 +237,18 @@ export function TakebackPanel({
             onChange={(cost) => change({ cost })}
             disabled={disabled}
           />
+          {(values.cost === 'fee' || values.cost === 'refund') && (
+            <InputField
+              label={t('takeback.form.price', { unit: unit(values.minUnit) })}
+              helperText={t('takeback.form.priceHelp')}
+              inputMode="decimal"
+              postfix="€"
+              value={values.price}
+              onChange={(event) => change({ price: event.target.value })}
+              error={errors.price}
+              disabled={disabled}
+            />
+          )}
           <Textarea
             label={t('takeback.requirements')}
             rows={3}

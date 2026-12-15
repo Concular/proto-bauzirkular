@@ -3,34 +3,36 @@
 import { type ReactNode, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertText, Button, Card, KeyValue, SegmentedSelection, Table, useToast } from '@bamboo/components';
-import { IconSearchOff } from '@bamboo/icons';
-import { useActionMessages } from '@/components/app/use-action-messages';
+import { AlertText, Button, Card, IconButton, KeyValue, SegmentedSelection, Table, useToast } from '@bamboo/components';
+import { IconPlus, IconSearchOff, IconTrash } from '@bamboo/icons';
 import { SectionCard } from '@/components/app/section-card';
+import { SelectField } from '@/components/app/select-field';
+import { useActionMessages } from '@/components/app/use-action-messages';
 import { useTableTexts } from '@/components/app/use-table-texts';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { scoreStats } from '@/lib/dashboard';
-import { EMPTY_VALUE, formatAmount, formatDateTime, formatPercent, formatQuantity } from '@/lib/format';
+import { EMPTY_VALUE, formatAmount, formatDateTime, formatMoney, formatPercent, formatQuantity } from '@/lib/format';
 import { CRITERIA, type Criterion } from '@/pipeline/matching';
-import { SCORING_STEPS, type ScoringSettings } from '@/pipeline/scoring';
+import { SCORING_LIMITS, SCORING_STEPS, type ScoringSettings, type VetoEffect, type VetoRule, vetoProperty } from '@/pipeline/scoring';
 import { resetScoringSettingsAction, saveScoringSettingsAction } from '@/server/actions/scoring';
-import type { BuildingDashboard } from '@/server/queries/dashboard';
+import type { BuildingDashboard, VetoPropertyOption } from '@/server/queries/dashboard';
 import { ScoreBars } from './score-bars';
 
 /** How many changed products the preview lists. */
 const CHANGES_SHOWN = 10;
 
-const PARTS = ['environment', 'takeback', 'wanted'] as const;
 type Level = '0' | '1' | '2' | '3';
+
+/** What a tenth of the full mark scores on the log scale both value and GWP use. */
+const tenthScore = (full: number) => Math.log10(1 + full / 10) / Math.log10(1 + full);
 
 const sameSettings = (a: ScoringSettings, b: ScoringSettings) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * The scoring method of the organisation, explained and editable. Weights are levels (off, low,
- * medium, high) that count relative to the others of their group, so the screen shows each one's
- * share; thresholds are a few fixed steps. Every change is scored at once against this building's
- * product drafts (saved settings against the settings chosen here); Save makes them the
- * organisation's, so every draft score uses them.
+ * The scoring method of the organisation, explained and editable: the vetoes, how routes out of
+ * the building are valued in EUR, the environment potential, and the match criteria. Every change
+ * is scored at once against this building's product drafts (saved settings against the settings
+ * chosen here); Save makes them the organisation's, so every draft score uses them.
  */
 export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   const t = useTranslations('dashboard');
@@ -51,6 +53,7 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
     });
 
   const dirty = !sameSettings(preview, saved);
+  const complete = preview.vetoes.every((rule) => rule.property.trim() && rule.value.trim());
   const savedStats = useMemo(() => scoreStats(data.products, saved), [data.products, saved]);
   const previewStats = useMemo(() => scoreStats(data.products, preview), [data.products, preview]);
   const changes = useMemo(() => {
@@ -69,6 +72,7 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
     const total = weights.reduce((sum, value) => sum + value, 0);
     return total > 0 ? weight / total : 0;
   };
+  const money = (value: number) => formatMoney(value, {}, locale);
 
   const save = () =>
     startTransition(async () => {
@@ -89,8 +93,20 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
       <SegmentedSelection<Level> label={label} hideLabel options={levels} value={String(value) as Level} onChange={(level) => change((draft) => set(draft, Number(level)))} disabled={pending} />
     </SettingRow>
   );
+  /** A setting with a few fixed steps. */
+  const stepRow = (key: string, label: string, description: string, steps: readonly number[], value: number, stepLabel: (step: number) => string, set: (draft: ScoringSettings, step: number) => void) => (
+    <SettingRow key={key} label={label} description={description}>
+      <SegmentedSelection
+        label={label}
+        hideLabel
+        options={steps.map((step) => ({ value: String(step), label: stepLabel(step) }))}
+        value={String(value)}
+        onChange={(step) => change((draft) => set(draft, Number(step)))}
+        disabled={pending}
+      />
+    </SettingRow>
+  );
 
-  const partWeights = PARTS.map((part) => preview.parts[part]);
   const environmentWeights = [preview.environment.gwp_weight, preview.environment.cpx_weight];
   const criterionWeights = CRITERIA.map((criterion) => preview.criteria[criterion]);
   const tonnes = (kg: number) => formatAmount(kg / 1000, 0, locale);
@@ -105,8 +121,9 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
               {data.scoring.updatedAt ? t('scoring.savedAt', { date: formatDateTime(data.scoring.updatedAt, locale) }) : t('scoring.defaultsInUse')}
             </p>
             {dirty && <AlertText type="warning" description={t('scoring.unsaved')} />}
+            {!complete && <AlertText type="error" description={t('scoring.vetoes.incomplete')} />}
             <div className="flex flex-wrap gap-gap-cluster">
-              <Button variant="primary" onClick={save} loading={pending} disabled={!dirty || pending}>
+              <Button variant="primary" onClick={save} loading={pending} disabled={!dirty || !complete || pending}>
                 {t('scoring.save')}
               </Button>
               <Button variant="tertiary" onClick={() => setPreview(saved)} disabled={!dirty || pending}>
@@ -119,11 +136,38 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           </div>
         </Card>
 
-        <SectionCard title={t('scoring.parts.title')} subtitle={t('scoring.parts.subtitle')}>
-          <SettingRows shareHeader={t('scoring.shareHeader')}>
-            {PARTS.map((part) =>
-              weightRow(part, t(`scoring.parts.${part}`), t(`scoring.parts.${part}Help`), preview.parts[part], partWeights, (draft, level) => void (draft.parts[part] = level)),
-            )}
+        <SectionCard title={t('scoring.vetoes.title')} subtitle={t('scoring.vetoes.subtitle')}>
+          <div className="flex flex-col divide-y divide-line-default">
+            {preview.vetoes.map((rule, index) => (
+              <VetoRow
+                key={index}
+                rule={rule}
+                properties={data.scoring.properties}
+                disabled={pending}
+                onChange={(next) => change((draft) => void (draft.vetoes[index] = next))}
+                onRemove={() => change((draft) => void draft.vetoes.splice(index, 1))}
+              />
+            ))}
+          </div>
+          {preview.vetoes.length === 0 && <p className="typo-body-sm text-fg-subtle">{t('scoring.vetoes.none')}</p>}
+          <div className="pt-gap-stack">
+            <Button
+              variant="tertiary"
+              size="s"
+              iconLeft={IconPlus}
+              disabled={pending || preview.vetoes.length >= SCORING_LIMITS.vetoes}
+              onClick={() => change((draft) => void draft.vetoes.push({ property: data.scoring.properties[0]?.slug ?? '', value: 'true', effect: 'exclude' }))}
+            >
+              {t('scoring.vetoes.add')}
+            </Button>
+          </div>
+        </SectionCard>
+
+        <SectionCard title={t('scoring.routes.title')} subtitle={t('scoring.routes.subtitle')}>
+          <SettingRows>
+            {stepRow('co2', t('scoring.routes.co2Price'), t('scoring.routes.co2PriceHelp'), SCORING_STEPS.co2_price_eur_t, preview.routes.co2_price_eur_t, (step) => t('scoring.routes.perTonne', { value: formatAmount(step, 0, locale) }), (draft, step) => void (draft.routes.co2_price_eur_t = step))}
+            {stepRow('full', t('scoring.routes.fullValue'), t('scoring.routes.fullValueHelp', { tenth: money(preview.routes.full_value_eur / 10), score: percent(tenthScore(preview.routes.full_value_eur)) }), SCORING_STEPS.full_value_eur, preview.routes.full_value_eur, (step) => t('scoring.routes.euros', { value: formatAmount(step, 0, locale) }), (draft, step) => void (draft.routes.full_value_eur = step))}
+            {stepRow('cap', t('scoring.routes.potentialCap'), t('scoring.routes.potentialCapHelp'), SCORING_STEPS.potential_cap, preview.routes.potential_cap, (step) => percent(step), (draft, step) => void (draft.routes.potential_cap = step))}
           </SettingRows>
         </SectionCard>
 
@@ -131,26 +175,8 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           <SettingRows shareHeader={t('scoring.shareHeader')}>
             {weightRow('gwp', t('scoring.environment.gwp'), t('scoring.environment.gwpHelp'), preview.environment.gwp_weight, environmentWeights, (draft, level) => void (draft.environment.gwp_weight = level))}
             {weightRow('cpx', t('scoring.environment.cpx'), t('scoring.environment.cpxHelp'), preview.environment.cpx_weight, environmentWeights, (draft, level) => void (draft.environment.cpx_weight = level))}
-            <SettingRow label={t('scoring.environment.fullGwp')} description={t('scoring.environment.fullGwpHelp', { tenth: tonnes(preview.environment.full_gwp_kg / 10) })}>
-              <SegmentedSelection
-                label={t('scoring.environment.fullGwp')}
-                hideLabel
-                options={SCORING_STEPS.full_gwp_kg.map((kg) => ({ value: String(kg), label: t('scoring.environment.tonnes', { value: tonnes(kg) }) }))}
-                value={String(preview.environment.full_gwp_kg)}
-                onChange={(kg) => change((draft) => void (draft.environment.full_gwp_kg = Number(kg)))}
-                disabled={pending}
-              />
-            </SettingRow>
-            <SettingRow label={t('scoring.environment.minMatch')} description={t('scoring.environment.minMatchHelp', { share: percent(preview.environment.min_reference_match) })}>
-              <SegmentedSelection
-                label={t('scoring.environment.minMatch')}
-                hideLabel
-                options={SCORING_STEPS.min_reference_match.map((match, index) => ({ value: String(match), label: t(`scoring.environment.matchSteps.${index as 0 | 1 | 2}`) }))}
-                value={String(preview.environment.min_reference_match)}
-                onChange={(match) => change((draft) => void (draft.environment.min_reference_match = Number(match)))}
-                disabled={pending}
-              />
-            </SettingRow>
+            {stepRow('fullGwp', t('scoring.environment.fullGwp'), t('scoring.environment.fullGwpHelp', { tenth: tonnes(preview.environment.full_gwp_kg / 10), score: percent(tenthScore(preview.environment.full_gwp_kg)) }), SCORING_STEPS.full_gwp_kg, preview.environment.full_gwp_kg, (kg) => t('scoring.environment.tonnes', { value: tonnes(kg) }), (draft, kg) => void (draft.environment.full_gwp_kg = kg))}
+            {stepRow('minMatch', t('scoring.environment.minMatch'), t('scoring.environment.minMatchHelp', { share: percent(preview.environment.min_reference_match) }), SCORING_STEPS.min_reference_match, preview.environment.min_reference_match, (match) => t(`scoring.environment.matchSteps.${SCORING_STEPS.min_reference_match.indexOf(match as 0.3) as 0 | 1 | 2}`), (draft, match) => void (draft.environment.min_reference_match = match))}
           </SettingRows>
         </SectionCard>
 
@@ -241,13 +267,15 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   );
 }
 
-/** Settings one per row, with a header over the share column. */
-function SettingRows({ shareHeader, children }: { shareHeader: string; children: ReactNode }) {
+/** Settings one per row, with a header over the share column where there is one. */
+function SettingRows({ shareHeader, children }: { shareHeader?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col">
-      <div className="flex justify-end typo-body-sm text-fg-subtle">
-        <span className="w-control-height-lg text-right">{shareHeader}</span>
-      </div>
+      {shareHeader && (
+        <div className="flex justify-end typo-body-sm text-fg-subtle">
+          <span className="w-control-height-lg text-right">{shareHeader}</span>
+        </div>
+      )}
       <div className="flex flex-col divide-y divide-line-default">{children}</div>
     </div>
   );
@@ -268,6 +296,80 @@ function SettingRow({ label, description, share, children }: { label: string; de
       <div className="flex shrink-0 items-center gap-gap-stack">
         {children}
         <span className="w-control-height-lg text-right typo-body-md tabular-nums text-fg-default">{share}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * One veto rule: the property it looks at (from this building's audits, or as stored when no
+ * audit here has it), the value that triggers it, and whether it excludes or marks for checking.
+ */
+function VetoRow({
+  rule,
+  properties,
+  disabled,
+  onChange,
+  onRemove,
+}: {
+  rule: VetoRule;
+  properties: VetoPropertyOption[];
+  disabled: boolean;
+  onChange: (rule: VetoRule) => void;
+  onRemove: () => void;
+}) {
+  const t = useTranslations('dashboard.scoring.vetoes');
+  const tCommon = useTranslations();
+  const slug = vetoProperty(rule, properties.map((property) => property.slug));
+  const property = properties.find((candidate) => candidate.slug === slug);
+  const values = property?.type === 'boolean' ? [{ value: 'true', label: t('yes') }, { value: 'false', label: t('no') }] : (property?.choices ?? []);
+  const valueLabel = values.find((option) => option.value === rule.value)?.label ?? rule.value;
+  const selectTexts = { back: tCommon('common.back'), search: tCommon('common.search'), reset: tCommon('pipeline.drafts.choiceReset'), apply: tCommon('pipeline.drafts.choiceApply') };
+  return (
+    <div className="flex flex-col gap-gap-stack py-gap-stack">
+      <div className="grid grid-cols-1 gap-gap-stack md:grid-cols-2">
+        <SelectField
+          label={t('property')}
+          menuLabel={t('property')}
+          value={property ? property.label : rule.property ? t('contains', { word: rule.property }) : ''}
+          placeholder={t('choose')}
+          helperText={!property && rule.property ? t('notInAudits') : undefined}
+          disabled={disabled}
+          groups={[
+            {
+              items: properties.map((option) => ({
+                id: option.slug,
+                label: option.label,
+                selected: option.slug === slug,
+                onSelect: () => onChange({ ...rule, property: option.slug, value: option.type === 'boolean' ? 'true' : (option.choices[0]?.value ?? '') }),
+              })),
+            },
+          ]}
+          texts={selectTexts}
+        />
+        <SelectField
+          label={t('value')}
+          menuLabel={t('value')}
+          value={rule.value ? valueLabel : ''}
+          placeholder={t('choose')}
+          disabled={disabled || values.length === 0}
+          groups={[{ items: values.map((option) => ({ id: option.value, label: option.label, selected: option.value === rule.value, onSelect: () => onChange({ ...rule, value: option.value }) })) }]}
+          texts={selectTexts}
+        />
+      </div>
+      <div className="flex items-center justify-between gap-gap-stack">
+        <SegmentedSelection<VetoEffect>
+          label={t('effect')}
+          options={[
+            { value: 'exclude', label: t('exclude') },
+            { value: 'check', label: t('check') },
+          ]}
+          value={rule.effect}
+          onChange={(effect) => onChange({ ...rule, effect })}
+          helperText={t(`${rule.effect}Help`)}
+          disabled={disabled}
+        />
+        <IconButton icon={IconTrash} label={t('remove')} variant="ghost" onClick={onRemove} disabled={disabled} />
       </div>
     </div>
   );

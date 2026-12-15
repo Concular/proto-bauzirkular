@@ -26,6 +26,8 @@ export type DashboardProduct = {
   inputs: ScoreInputs;
 };
 
+export type VetoPropertyOption = { slug: string; label: string; type: 'boolean' | 'select' | 'multiselect'; choices: { value: string; label: string }[] };
+
 export type BuildingDashboard = {
   documents: { total: number; analysed: number; running: number; failed: number; none: number };
   runs: { total: number; lastStartedAt: string | undefined };
@@ -52,6 +54,8 @@ export type BuildingDashboard = {
     catalogSyncedAt: string | undefined;
     takebackSystems: number;
     wantedOpen: number;
+    /** Properties of this building's audits a veto rule can name: yes/no and choice properties. */
+    properties: VetoPropertyOption[];
   };
   /** Product drafts that are not discarded, with what their score is made of. */
   products: DashboardProduct[];
@@ -81,7 +85,13 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
 
   // A material is stored as its id; its name is in the choices of the run that made the draft.
   const runIds = [...new Set(products.flatMap(({ draft }) => draft.sources[0]?.run_id ?? []))];
-  const labels = new Map(await Promise.all(runIds.map(async (id) => [id, choiceLabel((await store.getRun(pk, id))?.property_set)] as const)));
+  const propertySets = new Map(await Promise.all(runIds.map(async (id) => [id, (await store.getRun(pk, id))?.property_set] as const)));
+  const labels = new Map([...propertySets].map(([id, set]) => [id, choiceLabel(set)] as const));
+  const vetoProperties = new Map<string, VetoPropertyOption>();
+  for (const property of [...propertySets.values()].flatMap((set) => set?.properties ?? [])) {
+    if (vetoProperties.has(property.slug) || (property.type !== 'boolean' && property.type !== 'select' && property.type !== 'multiselect')) continue;
+    vetoProperties.set(property.slug, { slug: property.slug, label: property.label, type: property.type, choices: (property.choices ?? []).map((choice) => ({ value: choice.value, label: choice.label })) });
+  }
 
   const open = products.filter(({ draft }) => draft.state === 'draft');
   const kept = products.filter(({ draft }) => draft.state !== 'discarded');
@@ -132,6 +142,7 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
       catalogSyncedAt: sync?.finished_at,
       takebackSystems: data.takeback.length,
       wantedOpen: data.wanted.filter((record) => record.status === 'open').length,
+      properties: [...vetoProperties.values()].sort((a, b) => a.label.localeCompare(b.label, 'de')),
     },
     products: kept.map(({ ref, draft }) => {
       const choice = choices.get(choiceKey(ref));

@@ -47,6 +47,8 @@ export interface TakebackConditions {
   max_age_years?: number;
   /** What the giver pays or gets. */
   cost?: 'free' | 'fee' | 'refund';
+  /** With a fee or refund: how much, in EUR per unit (what the giver pays, or gets back). */
+  price?: { eur: number; unit: ConcoreUnit };
   /** Requirements in words: "sortenrein", "ohne Kleberreste", "auf Paletten". */
   requirements?: string[];
 }

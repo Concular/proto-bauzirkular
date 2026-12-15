@@ -723,9 +723,7 @@
       "score": {
         "column": "Score",
         "title": "Score",
-        "total": "Total",
-        "hint": "An estimate from the synced product catalogue and the sample take-back systems and wanted records. The building’s place is not known, so distances stay open.",
-        "environment": "Environment",
+        "hint": "An estimate of how relevant it is to get this product out intact: from the synced product catalogue, the sample take-back systems and wanted records, and the organisation’s scoring settings. The building’s location is not known, so distances stay open.",
         "reference": "Reference product",
         "referenceValue": "{name} (match {match})",
         "referenceChosen": "{name} (chosen by hand)",
@@ -733,15 +731,7 @@
         "gwpPerUnit": "GWP per unit (reference product)",
         "cpx": "Concular CPX",
         "noReference": "No comparable product was found in the product catalogue.",
-        "takeback": "Take-back systems",
-        "noTakeback": "No take-back system fits.",
-        "takebackNotLoaded": "No take-back systems are loaded.",
-        "wanted": "Wanted",
-        "noWanted": "No open wanted record fits.",
-        "wantedNotLoaded": "No wanted records are loaded.",
-        "noClass": "Without a product class nothing can be matched, so this part is left out.",
-        "wantedMatch": "{amount} wanted in {city}",
-        "matchValue": "{score} · {reasons}",
+        "noClass": "Without a product class nothing can be matched.",
         "fit": {
           "yes": "fits: {criteria}",
           "partial": "partly: {criteria}",
@@ -781,7 +771,65 @@
           "noneMatch": "No product matches the search.",
           "apply": "Use as reference",
           "cancel": "Cancel"
-        }
+        },
+        "yes": "yes",
+        "vetoHit": "{property} = {value}",
+        "excluded": "Excluded by the organisation’s rules: {reasons}. It scores 0.",
+        "check": "To be checked: {reasons}.",
+        "basis": {
+          "route": {
+            "takeback": "The score comes from the best route: take-back by “{name}”.",
+            "wanted": "The score comes from the best route: the wanted record “{name}”."
+          },
+          "potential": "No taker pays off, so the score is the environment potential, counted at {cap}."
+        },
+        "routes": "Routes out of the building",
+        "moreRoutes": "{count, plural, one {# more route} other {# more routes}} not shown.",
+        "noRoute": "No take-back system or open wanted record fits.",
+        "nothingLoaded": "No take-back systems or wanted records are loaded.",
+        "routeKind": {
+          "takeback": "Take-back",
+          "wanted": "Wanted"
+        },
+        "route": {
+          "best": "Best route · {score}",
+          "quantity": "Taken",
+          "quantityShare": "{quantity} ({share} of the lot)",
+          "quantityUnclear": "Unclear (amount or unit differs)",
+          "revenueWanted": "Buyer pays (at most)",
+          "revenueTakeback": "Refund or fee",
+          "priceUnknown": "Not known",
+          "free": "Free of charge",
+          "co2Value": "CO₂e avoided, at the CO₂ price",
+          "net": "Net",
+          "expected": "Expected",
+          "expectedValue": "{expected} (net × fit {fit})",
+          "fit": "Fit",
+          "line": "{score} · expected {expected} (net {net} × fit {fit}) · {reasons}",
+          "costsLeftOut": "Dismantling, disposal and transport are not counted yet: they depend too much on the element."
+        },
+        "potential": "Environment potential",
+        "potentialRaw": "Potential before the cap",
+        "otherUnit": "Not comparable: the reference is in another unit",
+        "confidence": {
+          "label": "Confidence",
+          "high": "Reliable",
+          "medium": "Fairly reliable",
+          "low": "Unreliable",
+          "reasons": {
+            "extraction": "Extraction only {value} sure",
+            "reference": "Reference product only {value} name match",
+            "unit_mismatch": "Reference product in another unit: no avoided GWP",
+            "no_reference": "No reference product: no environment potential",
+            "no_class": "No product class: nothing could be matched",
+            "open_criteria": "Best route leaves criteria open",
+            "price_unknown": "Best route has no price",
+            "amount_unclear": "Unclear how much the best route takes",
+            "veto_unanswered": "“{property}” not answered: could exclude it"
+          }
+        },
+        "excludedShort": "Excluded",
+        "columnValue": "{score} · {confidence}"
       }
     },
     "bulk": {
@@ -1051,7 +1099,9 @@
       "addLocation": "Add drop-off point",
       "removeLocation": "Remove",
       "pickup": "Pick-up within",
-      "pickupHint": "Empty means: nothing is collected, products are brought."
+      "pickupHint": "Empty means: nothing is collected, products are brought.",
+      "price": "Amount per {unit}",
+      "priceHelp": "What the giver pays (fee) or gets back (refund), in EUR. Used to score the take-back route."
     }
   },
   "wanted": {
@@ -1118,25 +1168,27 @@
       "scoring": "Scoring"
     },
     "kpi": {
-      "documents": "Documents",
-      "analysed": "Analysed",
-      "runs": "Analysis runs",
+      "analysed": "Documents analysed",
       "products": "Product drafts",
-      "instances": "Instances",
-      "committed": "Committed"
+      "instances": "{count, plural, one {# instance} other {# instances}}",
+      "committed": "Committed",
+      "analysedShort": "Analysed",
+      "outOf": "{done} / {total}",
+      "runsDetail": "{runs, plural, one {# analysis run} other {# analysis runs}} · last {date}",
+      "noRun": "No analysis run yet",
+      "reviewDetail": "{count} to review",
+      "mean": "Mean score",
+      "meanDetail": "{scored} of {total} scored"
     },
     "documents": {
       "title": "Documents",
-      "analysedProgress": "documents analysed",
       "running": "Being analysed",
       "failed": "Analysis failed",
       "none": "Not analysed",
-      "lastRun": "Last run",
       "open": "Open documents"
     },
     "drafts": {
       "title": "Draft items",
-      "committedProgress": "products committed",
       "open": "Open",
       "review": "Need a review",
       "blocked": "Cannot be committed yet",
@@ -1144,56 +1196,49 @@
       "discarded": "Discarded",
       "openDrafts": "Open drafts"
     },
-    "quantities": {
-      "title": "Quantities",
-      "subtitle": "Amounts of the product drafts, per unit",
-      "products": "{count, plural, one {# product} other {# products}}",
-      "empty": "No product draft has an amount yet."
-    },
     "audits": {
-      "title": "Audits",
-      "line": "{products, plural, one {# product} other {# products}} · {instances, plural, one {# instance} other {# instances}}",
-      "empty": "The building has no audits."
+      "line": "{products, plural, one {# product} other {# products}} · {instances, plural, one {# instance} other {# instances}}"
     },
     "scores": {
       "title": "Scores",
-      "subtitle": "Product drafts by score, 0–100 %",
-      "mean": "Mean score",
-      "scored": "Scored products",
-      "withReference": "With a reference product",
-      "withTakeback": "With a take-back system",
-      "withWanted": "With a wanted record",
+      "subtitle": "How relevant it is to get each product draft out of the building, 0–100 %",
       "avoided": "GWP that reuse avoids",
       "none": "No product draft has a score yet.",
       "bucket": "{from}–{to} %",
-      "count": "{count, plural, one {# product} other {# products}}",
-      "chartTodo": "Simple bars: the design system has no chart card yet.",
       "top": "Highest scores",
       "product": "Product",
       "amount": "Amount",
       "score": "Score",
-      "emptyTop": "No product draft has a score yet."
+      "emptyTop": "No product draft has a score yet.",
+      "fromRoute": "A route that pays off",
+      "fromPotential": "The potential alone",
+      "excluded": "Excluded",
+      "checks": "Marked to check",
+      "confidence": "Confidence",
+      "confidenceValue": "{high} reliable · {medium} fairly · {low} unreliable",
+      "expected": "Expected value of the best routes",
+      "distribution": "Distribution",
+      "basis": "What the scores rest on",
+      "unscored": "Not scored",
+      "basisColumn": "Based on",
+      "basisShort": {
+        "route": "Route",
+        "potential": "Potential"
+      },
+      "expectedColumn": "Expected",
+      "scored": "Products scored",
+      "topSubtitle": "Click a product to open its draft."
     },
     "scoring": {
       "methodTitle": "How a draft is scored",
-      "method": "A product draft’s score says how much it is worth keeping in use, from 0 to 100 %. It is the weighted mean of three parts. A part without data is left out, not counted as 0, and a part weighted 0 does not count.",
-      "parts": {
-        "title": "Parts of the score",
-        "environment": "Environment",
-        "environmentHelp": "Carbon avoided by reuse and the CPX of the reference product.",
-        "takeback": "Take-back",
-        "takebackHelp": "How well the best take-back system fits.",
-        "wanted": "Wanted",
-        "wantedHelp": "How well the best open wanted record fits.",
-        "subtitle": "How much each part counts, relative to the others. A part without data is left out instead of counting as 0."
-      },
+      "method": "The score says how relevant it is to get a product draft out of the building intact, from 0 to 100 %. Vetoes come first: a rule can exclude a draft (it scores 0) or mark it to be checked. Then every take-back system and wanted record that fits is a route, valued in EUR: what the taker pays or charges, plus the avoided CO₂e at the CO₂ price, times how well it fits. Dismantling, disposal and transport are not counted yet. Without a route that pays off, the environment potential counts, capped. Next to the score, a confidence says how far to trust it.",
       "environment": {
-        "title": "Environment",
+        "title": "Environment potential",
         "fullGwp": "Full score from",
-        "fullGwpHelp": "Avoided CO₂e that gives 100 %; a tenth of it ({tenth} t) gives about 75 %.",
+        "fullGwpHelp": "Avoided CO₂e that gives 100 %; a tenth of it ({tenth} t) gives {score}.",
         "minMatch": "Name comparison",
         "minMatchHelp": "A catalogue product counts as reference from {share} name match.",
-        "subtitle": "Compared with the reference product: the one chosen by hand, or else the most similar name in the synced catalogue.",
+        "subtitle": "What counts without a taker: the reference product, chosen by hand or else the most similar name in the synced catalogue.",
         "gwp": "Avoided GWP",
         "cpx": "Concular CPX",
         "tonnes": "{value} t",
@@ -1248,7 +1293,39 @@
         "2": "Medium",
         "3": "High"
       },
-      "shareHeader": "Share"
+      "shareHeader": "Share",
+      "vetoes": {
+        "title": "Exclusions and checks",
+        "subtitle": "A property value of the audit that rules a draft out, or marks it for a person to check. A value on any instance counts; an unanswered exclusion lowers the confidence.",
+        "property": "Property",
+        "value": "Value",
+        "effect": "Effect",
+        "exclude": "Exclude",
+        "check": "Check",
+        "excludeHelp": "Scores 0 and says why.",
+        "checkHelp": "Scored, but marked to be checked.",
+        "yes": "Yes",
+        "no": "No",
+        "choose": "Choose …",
+        "contains": "Contains “{word}”",
+        "notInAudits": "No audit of this building has this property; it applies where an audit has it.",
+        "remove": "Remove rule",
+        "add": "Add rule",
+        "none": "No rules: nothing is excluded.",
+        "incomplete": "Every rule needs a property and a value before saving."
+      },
+      "routes": {
+        "title": "Routes and economics",
+        "subtitle": "How a route out of the building is valued: what the taker pays or charges, plus the avoided CO₂e at the CO₂ price. Dismantling, disposal and transport are not counted yet.",
+        "co2Price": "CO₂ price",
+        "co2PriceHelp": "What a tonne of avoided CO₂e is worth in a route’s value. 0 leaves CO₂ out: then only money counts.",
+        "perTonne": "{value} €/t",
+        "fullValue": "Full score from",
+        "fullValueHelp": "Expected value that gives 100 %; a tenth of it ({tenth}) gives {score}.",
+        "euros": "{value} €",
+        "potentialCap": "Without a taker, at most",
+        "potentialCapHelp": "How much a draft can score from its environment potential alone."
+      }
     },
     "noProducts": "No product drafts yet. Analyse the building’s documents to get some."
   }

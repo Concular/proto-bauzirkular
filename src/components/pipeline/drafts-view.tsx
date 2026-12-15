@@ -378,11 +378,16 @@ export function DraftsView({
               sortable: false,
             },
             { id: 'instances', header: t('pipeline.drafts.instances'), value: (row) => formatAmount(row.positions, 0, locale), sortable: false },
-            // How much the product is worth keeping in use; the Panel says what the number is made of.
+            // How relevant it is to get the product out, and how far to trust that; the Panel says what it is made of.
             {
               id: 'score',
               header: t('pipeline.drafts.score.column'),
-              value: (row) => (row.score?.total === undefined ? '' : formatPercent(Math.round(row.score.total * 100) / 100, locale)),
+              value: (row) =>
+                !row.score || row.score.total === undefined
+                  ? ''
+                  : row.score.excluded.length > 0
+                    ? t('pipeline.drafts.score.excludedShort')
+                    : t('pipeline.drafts.score.columnValue', { score: formatPercent(Math.round(row.score.total * 100) / 100, locale), confidence: t(`pipeline.drafts.score.confidence.${row.score.confidence.level}`) }),
               sortable: false,
             },
             {

@@ -16,7 +16,7 @@ import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
-import { DEFAULT_SCORING_SETTINGS, findReference, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputs, scoreOffer } from './scoring';
+import { DEFAULT_SCORING_SETTINGS, findReference, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputs, scoreOffer, vetoProperty } from './scoring';
 import { editTakebackSystem, matchTakeback, searchTakeback } from './takeback';
 import { mapUnit } from './units';
 import { editWantedRecord, matchWanted, searchWanted } from './wanted';
@@ -709,60 +709,92 @@ test('an offer finds the take-back systems and wanted records that fit, with rea
   assert.deepEqual(matchWanted({ name: 'Fensterbank', product_class: 'HU.03.02', amount: 48.6, unit: 'm', material: 'Aluminium' }, SAMPLE_WANTED), []);
 });
 
-test('a draft is scored from the catalogue, the take-back systems and the wanted records', () => {
-  const draft = (type: 'PRODUCT' | 'INSTANCE', properties: Record<string, unknown>) =>
-    ({ item: { type, name: 'Innentür Holz T30', amount: 24, unit: 'Stück', properties } }) as unknown as Parameters<typeof offerOfDraft>[0];
+test('a draft is scored from vetoes, routes valued in EUR, and the environment potential', () => {
+  const draft = (type: 'PRODUCT' | 'INSTANCE', properties: Record<string, unknown>, confidence = 1) =>
+    ({ item: { type, name: 'Innentür Holz T30', amount: 24, unit: 'Stück', properties }, sources: [{ confidence }], edited_by_user: false }) as unknown as Parameters<typeof offerOfDraft>[0];
   const offer = offerOfDraft(
-    draft('PRODUCT', { produktklasse: 'AB.02.01', breite: { value: 1010, unit: 'mm' }, 'hoehe-laenge': { value: 2.135, unit: 'm' }, 'tiefe-dicke': '42', material: 'mat-1', hersteller: ['JELD-WEN'] }),
-    [draft('INSTANCE', { gebrauchszustand: 'Leicht gebraucht', einbaujahr: '1998' }), draft('INSTANCE', { gebrauchszustand: 'Leicht gebraucht' }), draft('INSTANCE', { gebrauchszustand: 'Beschädigt' })],
+    draft('PRODUCT', { produktklasse: 'AB.02.01', breite: { value: 1010, unit: 'mm' }, 'hoehe-laenge': { value: 2.135, unit: 'm' }, 'tiefe-dicke': '42', material: 'mat-1', hersteller: ['JELD-WEN'] }, 0.7),
+    [draft('INSTANCE', { gebrauchszustand: 'Leicht gebraucht', einbaujahr: '1998' }), draft('INSTANCE', { gebrauchszustand: 'Leicht gebraucht', schadstoffbelastung: 'not_specified' }), draft('INSTANCE', { gebrauchszustand: 'Beschädigt' })],
     // The material is stored as an id; its name comes from the run's choices.
     { label: (slug, value) => (slug === 'material' && value === 'mat-1' ? 'Holz allgemein' : value) },
   );
   assert.deepEqual(offer.dimensions, { width: 1010, height: 2135, depth: 42, length: 2135 });
-  assert.deepEqual([offer.product_class, offer.material, offer.condition, offer.year, offer.manufacturers], ['AB.02.01', 'Holz allgemein', 'Leicht gebraucht', 1998, ['JELD-WEN']]);
+  assert.deepEqual([offer.product_class, offer.material, offer.condition, offer.year, offer.manufacturers, offer.confidence], ['AB.02.01', 'Holz allgemein', 'Leicht gebraucht', 1998, ['JELD-WEN'], 0.7]);
+  assert.deepEqual(offer.properties?.gebrauchszustand, ['Leicht gebraucht', 'Beschädigt']);
 
   const entry = (id: string, name: string, unit: string, gwp: number, cpx: number) =>
     catalogEntry({ product_id: id, revision: 1, type: 'PRODUCT', name, reference_unit: unit, is_public: true, modified_at: '2026-12-01T00:00:00Z', scores: { gwp: { unit: 'kg CO₂e', total: gwp * 1.2, a1_a3: gwp }, cpx: { score: cpx } } });
   const catalog = [entry('p-door', 'Innentür Holz Röhrenspan', 'PCS', 60, 0.6), entry('p-door-m2', 'Innentür Holz', 'M2', 30, 0.5), entry('p-wall', 'Holzständerwand', 'M2', 20, 0.7), entry('p-ceiling', 'Decke Stahlbeton oberseitig gedämmt verputzt Innentür', 'PCS', 900, 0.2)];
-
-  const score = scoreOffer(offer, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, new Date('2026-12-08'));
-  // The reference in the draft's unit wins, so its GWP can be multiplied with the amount.
-  assert.deepEqual([score.environment?.reference.product_id, score.environment?.gwp_avoided, score.environment?.cpx], ['p-door', 1440, 0.6]);
-  assert.deepEqual(score.takeback?.matches.map((match) => match.system.id), ['tb-wood-doors']);
-  assert.deepEqual(score.wanted?.matches.map((match) => match.record.id), ['w-inner-doors', 'w-inner-doors-any']);
-  assert.ok(score.total !== undefined && score.total > 0.5 && score.total < 1, String(score.total));
-
-  // Without data a part is absent, and the total covers what is left.
-  const bare = scoreOffer(offer, { catalog: [], takeback: [], wanted: SAMPLE_WANTED });
-  assert.deepEqual([bare.environment, bare.takeback, bare.total], [undefined, undefined, bare.wanted?.score]);
-  assert.equal(scoreOffer(offer, { catalog: [], takeback: [], wanted: [] }).total, undefined);
-
-  // Other settings: the inputs alone give the same scores as scoring with the data.
   const now = new Date('2026-12-08');
-  const inputs = scoreInputs(offer, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now);
+  const data = { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED };
+
+  const score = scoreOffer(offer, data, now);
+  // The reference in the draft's unit wins, so its GWP can be multiplied with the amount.
+  assert.deepEqual([score.reference?.product_id, score.gwp_avoided, score.reference?.cpx], ['p-door', 1440, 0.6]);
+  // The school wants 12 of the 24 doors at up to 180 €: 2160 € + 72 € CO₂ (0.72 t at 100 €/t). Costs are not counted yet.
+  const best = score.routes[0]!;
+  assert.deepEqual([best.kind, best.id, best.quantity, best.lot_share, best.revenue, best.net, best.score], ['wanted', 'w-inner-doors', 12, 0.5, 2160, 2232, 1]);
+  assert.deepEqual([score.basis, score.total], ['route', 1]);
+  // The manufacturer charges 8 € a door (192 €), more than the CO₂ is worth (144 €): that take-back scores 0.
+  const takeback = score.routes.find((route) => route.kind === 'takeback')!;
+  assert.deepEqual([takeback.id, takeback.quantity, takeback.revenue, takeback.net, takeback.score], ['tb-wood-doors', 24, -192, -48, 0]);
+  // Confidence: the extraction (0.7) and the unanswered pollutant question (0.5) limit it.
+  assert.deepEqual(
+    score.confidence.reasons.map((reason) => reason.code),
+    ['veto_unanswered', 'reference', 'extraction', 'open_criteria'],
+  );
+  assert.deepEqual([score.confidence.value, score.confidence.level], [0.5, 'medium']);
+
+  // Vetoes: a pollutant on any instance excludes the draft; a suspicion marks it to be checked.
+  const polluted = scoreOffer({ ...offer, properties: { ...offer.properties, schadstoffbelastung: ['true'] } }, data, now);
+  assert.deepEqual([polluted.total, polluted.excluded.map((hit) => hit.property)], [0, ['schadstoffbelastung']]);
+  const suspected = scoreOffer({ ...offer, properties: { ...offer.properties, 'offenkundiger-schadstoffverdacht': ['true'], schadstoffbelastung: ['false'] } }, data, now);
+  assert.deepEqual([suspected.total, suspected.checks.map((hit) => hit.property), suspected.confidence.reasons.some((reason) => reason.code === 'veto_unanswered')], [1, ['offenkundiger-schadstoffverdacht'], false]);
+
+  // Without a taker the environment potential counts, capped (at 50 % by default).
+  const classless = scoreOffer({ ...offer, product_class: undefined }, data, now);
+  assert.deepEqual([classless.missing_class, classless.routes, classless.basis, classless.total], [true, [], 'potential', classless.potential]);
+  assert.equal(classless.potential, Number((classless.environment! * 0.5).toFixed(3)));
+  assert.ok(classless.confidence.reasons.some((reason) => reason.code === 'no_class'));
+  // Without a reference only routes count; with nothing at all there is no score.
+  const bare = scoreOffer(offer, { catalog: [], takeback: [], wanted: SAMPLE_WANTED }, now);
+  assert.deepEqual([bare.environment, bare.basis, bare.routes[0]?.co2_value], [undefined, 'route', 0]);
+  assert.equal(scoreOffer(offer, { catalog: [], takeback: [], wanted: [] }, now).total, undefined);
+
+  // Other settings: the inputs alone give the same score as scoring with the data.
+  const inputs = scoreInputs(offer, data, now);
   const variants = [
     DEFAULT_SCORING_SETTINGS,
-    normalizeScoringSettings({ parts: { environment: 3, wanted: 0, takeback: 1 }, environment: { full_gwp_kg: 500, cpx_weight: 0 }, criteria: { class: 0, condition: 9 } }),
-    normalizeScoringSettings({ environment: { min_reference_match: 1 } }),
-    normalizeScoringSettings({ parts: { environment: 0, wanted: 0, takeback: 0 } }),
+    normalizeScoringSettings({ routes: { co2_price_eur_t: 0, full_value_eur: 100_000, potential_cap: 1 }, environment: { full_gwp_kg: 500, cpx_weight: 0 }, criteria: { class: 0, condition: 9 } }),
+    normalizeScoringSettings({ environment: { min_reference_match: 1 }, vetoes: [] }),
+    normalizeScoringSettings({ routes: { co2_price_eur_t: 250, potential_cap: 0 } }),
   ];
   for (const settings of variants) {
-    const full = scoreOffer(offer, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED, settings }, now);
-    const quick = scoreFromInputs(inputs, settings);
-    assert.deepEqual([quick.total, quick.environment, quick.takeback, quick.wanted], [full.total, full.environment?.score, full.takeback?.score, full.wanted?.score]);
+    const { reference: _reference, takeback: _takeback, wanted: _wanted, missing_class: _missing, matchable: _matchable, ...full } = scoreOffer(offer, { ...data, settings }, now);
+    assert.deepEqual(scoreFromInputs(inputs, settings), full);
   }
-  // A strict reference leaves the environment out; all parts at 0 leave no total.
-  assert.equal(scoreOffer(offer, { catalog, takeback: [], wanted: [], settings: variants[2] }).environment, undefined);
-  assert.equal(scoreFromInputs(inputs, variants[3]!).total, undefined);
-  // Stored settings are completed and kept in range.
-  assert.deepEqual(normalizeScoringSettings({ parts: { wanted: 99 }, environment: { min_reference_match: -1 } }).parts.wanted, 3);
+  // A higher CO₂ price raises a route's value: at 250 €/t the take-back pays off.
+  assert.equal(scoreFromInputs(inputs, variants[3]).routes.find((route) => route.kind === 'takeback')?.net, 168);
+  const pricier = scoreFromInputs(inputs, normalizeScoringSettings({ routes: { co2_price_eur_t: 250 } }));
+  assert.equal(pricier.routes.find((route) => route.id === 'w-inner-doors')?.co2_value, 180);
+
+  // Stored settings are completed and moved to the nearest step (the GWP and EUR on a log scale); settings no longer used are dropped.
   assert.equal(normalizeScoringSettings({ environment: { min_reference_match: -1 } }).environment.min_reference_match, 0.3);
-  // Stored values move to the nearest step the settings screen offers (the GWP on a log scale).
   assert.deepEqual(
-    [normalizeScoringSettings({ environment: { full_gwp_kg: 500 } }).environment.full_gwp_kg, normalizeScoringSettings({ environment: { full_gwp_kg: 40_000 } }).environment.full_gwp_kg, normalizeScoringSettings({ parts: { wanted: 1.4 } }).parts.wanted],
-    [1_000, 100_000, 1],
+    [
+      normalizeScoringSettings({ environment: { full_gwp_kg: 500 } }).environment.full_gwp_kg,
+      normalizeScoringSettings({ environment: { full_gwp_kg: 40_000 } }).environment.full_gwp_kg,
+      normalizeScoringSettings({ criteria: { class: 1.4 } }).criteria.class,
+      normalizeScoringSettings({ routes: { co2_price_eur_t: 80, full_value_eur: 4000, transport_per_lot_eur: 150 } }).routes,
+    ],
+    [1_000, 100_000, 1, { ...DEFAULT_SCORING_SETTINGS.routes, co2_price_eur_t: 100, full_value_eur: 10_000 }],
   );
+  // Settings stored before vetoes keep the default rules; broken rules are dropped.
+  assert.deepEqual(normalizeScoringSettings({ parts: { wanted: 2 } }).vetoes, DEFAULT_SCORING_SETTINGS.vetoes);
+  assert.deepEqual(normalizeScoringSettings({ vetoes: [{ property: 'asbest', value: 'true', effect: 'exclude' }, { property: '', value: 'x', effect: 'check' }, { property: 'a', value: 'b', effect: 'maybe' }] }).vetoes, [{ property: 'asbest', value: 'true', effect: 'exclude' }]);
   assert.deepEqual(normalizeScoringSettings(undefined), DEFAULT_SCORING_SETTINGS);
+  // A rule names a slug, or a word in one.
+  assert.deepEqual([vetoProperty({ property: 'schadstoffverdacht' }, ['name', 'offenkundiger-schadstoffverdacht']), vetoProperty({ property: 'asbest' }, ['name'])], ['offenkundiger-schadstoffverdacht', undefined]);
 
   // A word found only inside a longer one is no reference: a wall is not a wall-hung boiler.
   const boiler = entry('p-boiler', 'Öl-Brennwertgerät < 20 kW (Wandgerät)', 'PCS', 400, 0);
@@ -772,20 +804,13 @@ test('a draft is scored from the catalogue, the take-back systems and the wanted
   // Half credit for a fragment: one whole word and one fragment out of two words each.
   assert.equal(findReference({ name: 'Innentür Holz' }, [entry('p-frame', 'Innentür Holzrahmen', 'PCS', 1, 0)], 0)?.match, 0.75);
 
-  // Without a product class nothing can match: take-back and wanted are left out, not 0.
-  const classless = scoreOffer({ ...offer, product_class: undefined }, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now);
-  assert.deepEqual([classless.missing_class, classless.takeback, classless.wanted, classless.total], [true, undefined, undefined, classless.environment?.score]);
-  assert.equal(score.missing_class, false);
-  const classlessInputs = scoreInputs({ ...offer, product_class: undefined }, { catalog, takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now);
-  assert.deepEqual([classlessInputs.takeback, classlessInputs.wanted], [undefined, undefined]);
-
   // A person's choice: the chosen product is the reference whatever its name, and a chosen class matches.
   const chosen = scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [] }, now, { reference_id: 'p-boiler' });
-  assert.deepEqual([chosen.environment?.reference.product_id, chosen.environment?.reference.chosen, chosen.environment?.reference.match, chosen.environment?.gwp_avoided], ['p-boiler', true, 1, 800]);
-  assert.equal(scoreOffer({ name: 'Wand W1' }, { catalog: [boiler], takeback: [], wanted: [] }, now, { reference_id: 'p-gone' }).environment, undefined);
+  assert.deepEqual([chosen.reference?.product_id, chosen.reference?.chosen, chosen.reference?.match, chosen.gwp_avoided], ['p-boiler', true, 1, 800]);
+  assert.equal(scoreOffer({ name: 'Wand W1' }, { catalog: [boiler], takeback: [], wanted: [] }, now, { reference_id: 'p-gone' }).reference, undefined);
   const strict = normalizeScoringSettings({ environment: { min_reference_match: 1 } });
   const chosenInputs = scoreInputs({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [] }, now, { reference_id: 'p-boiler' });
-  assert.equal(scoreFromInputs(chosenInputs, strict).environment, scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [], settings: strict }, now, { reference_id: 'p-boiler' }).environment?.score);
+  assert.equal(scoreFromInputs(chosenInputs, strict).environment, scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [], settings: strict }, now, { reference_id: 'p-boiler' }).environment);
   const classed = offerOfDraft(draft('PRODUCT', {}), [], { productClass: 'AB.02.01' });
   assert.equal(classed.product_class, 'AB.02.01');
   assert.equal(scoreOffer({ ...classed, unit: 'Stück' }, { catalog: [], takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now).missing_class, false);

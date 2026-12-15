@@ -723,9 +723,7 @@
       "score": {
         "column": "Bewertung",
         "title": "Bewertung",
-        "total": "Gesamt",
-        "hint": "Eine Schätzung aus dem synchronisierten Produktkatalog und den Beispieldaten für Rücknahmesysteme und Gesuche. Der Gebäudestandort ist nicht bekannt, Entfernungen bleiben daher offen.",
-        "environment": "Umwelt",
+        "hint": "Eine Schätzung, wie lohnend es ist, dieses Produkt unbeschädigt auszubauen: aus dem synchronisierten Produktkatalog, den Beispieldaten für Rücknahmesysteme und Gesuche und den Bewertungseinstellungen der Organisation. Der Gebäudestandort ist nicht bekannt, Entfernungen bleiben daher offen.",
         "reference": "Vergleichsprodukt",
         "referenceValue": "{name} (Übereinstimmung {match})",
         "referenceChosen": "{name} (von Hand gewählt)",
@@ -733,15 +731,7 @@
         "gwpPerUnit": "GWP je Einheit (Vergleichsprodukt)",
         "cpx": "Concular CPX",
         "noReference": "Im Produktkatalog wurde kein vergleichbares Produkt gefunden.",
-        "takeback": "Rücknahmesysteme",
-        "noTakeback": "Kein Rücknahmesystem passt.",
-        "takebackNotLoaded": "Es sind keine Rücknahmesysteme geladen.",
-        "wanted": "Gesuche",
-        "noWanted": "Kein offenes Gesuch passt.",
-        "wantedNotLoaded": "Es sind keine Gesuche geladen.",
-        "noClass": "Ohne Produktklasse lässt sich nichts zuordnen, dieser Teil fällt daher weg.",
-        "wantedMatch": "{amount} gesucht in {city}",
-        "matchValue": "{score} · {reasons}",
+        "noClass": "Ohne Produktklasse lässt sich nichts zuordnen.",
         "fit": {
           "yes": "passt: {criteria}",
           "partial": "teilweise: {criteria}",
@@ -781,7 +771,65 @@
           "noneMatch": "Kein Produkt passt zur Suche.",
           "apply": "Als Vergleichsprodukt übernehmen",
           "cancel": "Abbrechen"
-        }
+        },
+        "yes": "ja",
+        "vetoHit": "{property} = {value}",
+        "excluded": "Durch die Regeln der Organisation ausgeschlossen: {reasons}. Die Bewertung ist 0.",
+        "check": "Zu prüfen: {reasons}.",
+        "basis": {
+          "route": {
+            "takeback": "Die Bewertung kommt vom besten Weg: Rücknahme durch „{name}“.",
+            "wanted": "Die Bewertung kommt vom besten Weg: dem Gesuch „{name}“."
+          },
+          "potential": "Kein Abnehmer rechnet sich, daher zählt das Umweltpotenzial, zu {cap}."
+        },
+        "routes": "Wege aus dem Gebäude",
+        "moreRoutes": "{count, plural, one {# weiterer Weg} other {# weitere Wege}} nicht angezeigt.",
+        "noRoute": "Kein Rücknahmesystem und kein offenes Gesuch passt.",
+        "nothingLoaded": "Es sind keine Rücknahmesysteme oder Gesuche geladen.",
+        "routeKind": {
+          "takeback": "Rücknahme",
+          "wanted": "Gesuch"
+        },
+        "route": {
+          "best": "Bester Weg · {score}",
+          "quantity": "Übernommen",
+          "quantityShare": "{quantity} ({share} des Loses)",
+          "quantityUnclear": "Unklar (Menge oder Einheit weicht ab)",
+          "revenueWanted": "Käufer zahlt (höchstens)",
+          "revenueTakeback": "Erstattung oder Gebühr",
+          "priceUnknown": "Nicht bekannt",
+          "free": "Kostenlos",
+          "co2Value": "Vermiedenes CO₂e zum CO₂-Preis",
+          "net": "Netto",
+          "expected": "Erwartet",
+          "expectedValue": "{expected} (Netto × Passung {fit})",
+          "fit": "Passung",
+          "line": "{score} · erwartet {expected} (Netto {net} × Passung {fit}) · {reasons}",
+          "costsLeftOut": "Ausbau, Entsorgung und Transport sind noch nicht eingerechnet: Sie hängen zu sehr vom Bauteil ab."
+        },
+        "potential": "Umweltpotenzial",
+        "potentialRaw": "Potenzial vor der Begrenzung",
+        "otherUnit": "Nicht vergleichbar: Das Vergleichsprodukt hat eine andere Einheit",
+        "confidence": {
+          "label": "Sicherheit",
+          "high": "Sicher",
+          "medium": "Eher sicher",
+          "low": "Unsicher",
+          "reasons": {
+            "extraction": "Erkennung nur zu {value} sicher",
+            "reference": "Vergleichsprodukt nur zu {value} namensgleich",
+            "unit_mismatch": "Vergleichsprodukt in anderer Einheit: kein vermiedenes GWP",
+            "no_reference": "Kein Vergleichsprodukt: kein Umweltpotenzial",
+            "no_class": "Keine Produktklasse: nichts ließ sich zuordnen",
+            "open_criteria": "Der beste Weg lässt Kriterien offen",
+            "price_unknown": "Für den besten Weg ist kein Preis bekannt",
+            "amount_unclear": "Unklar, wie viel der beste Weg übernimmt",
+            "veto_unanswered": "„{property}“ nicht beantwortet: könnte ausschließen"
+          }
+        },
+        "excludedShort": "Ausgeschlossen",
+        "columnValue": "{score} · {confidence}"
       }
     },
     "bulk": {
@@ -1051,7 +1099,9 @@
       "addLocation": "Annahmestelle hinzufügen",
       "removeLocation": "Entfernen",
       "pickup": "Abholung im Umkreis",
-      "pickupHint": "Leer bedeutet: Es wird nicht abgeholt, die Produkte werden gebracht."
+      "pickupHint": "Leer bedeutet: Es wird nicht abgeholt, die Produkte werden gebracht.",
+      "price": "Betrag je {unit}",
+      "priceHelp": "Was der Abgebende zahlt (Gebühr) oder erstattet bekommt, in EUR. Fließt in die Bewertung des Rücknahmewegs ein."
     }
   },
   "wanted": {
@@ -1118,25 +1168,27 @@
       "scoring": "Bewertung"
     },
     "kpi": {
-      "documents": "Dokumente",
-      "analysed": "Analysiert",
-      "runs": "Analyseläufe",
+      "analysed": "Dokumente analysiert",
       "products": "Produktentwürfe",
-      "instances": "Instanzen",
-      "committed": "Übernommen"
+      "instances": "{count, plural, one {# Instanz} other {# Instanzen}}",
+      "committed": "Übernommen",
+      "analysedShort": "Analysiert",
+      "outOf": "{done} / {total}",
+      "runsDetail": "{runs, plural, one {# Analyselauf} other {# Analyseläufe}} · zuletzt {date}",
+      "noRun": "Noch kein Analyselauf",
+      "reviewDetail": "{count} zu prüfen",
+      "mean": "Mittlere Bewertung",
+      "meanDetail": "{scored} von {total} bewertet"
     },
     "documents": {
       "title": "Dokumente",
-      "analysedProgress": "Dokumente analysiert",
       "running": "In Analyse",
       "failed": "Analyse fehlgeschlagen",
       "none": "Nicht analysiert",
-      "lastRun": "Letzter Lauf",
       "open": "Dokumente öffnen"
     },
     "drafts": {
       "title": "Entwürfe",
-      "committedProgress": "Produkte übernommen",
       "open": "Offen",
       "review": "Zu prüfen",
       "blocked": "Noch nicht übernehmbar",
@@ -1144,56 +1196,49 @@
       "discarded": "Verworfen",
       "openDrafts": "Entwürfe öffnen"
     },
-    "quantities": {
-      "title": "Mengen",
-      "subtitle": "Mengen der Produktentwürfe, je Einheit",
-      "products": "{count, plural, one {# Produkt} other {# Produkte}}",
-      "empty": "Noch kein Produktentwurf hat eine Menge."
-    },
     "audits": {
-      "title": "Audits",
-      "line": "{products, plural, one {# Produkt} other {# Produkte}} · {instances, plural, one {# Instanz} other {# Instanzen}}",
-      "empty": "Das Gebäude hat keine Audits."
+      "line": "{products, plural, one {# Produkt} other {# Produkte}} · {instances, plural, one {# Instanz} other {# Instanzen}}"
     },
     "scores": {
       "title": "Bewertungen",
-      "subtitle": "Produktentwürfe nach Bewertung, 0–100 %",
-      "mean": "Mittlere Bewertung",
-      "scored": "Bewertete Produkte",
-      "withReference": "Mit Referenzprodukt",
-      "withTakeback": "Mit Rücknahmesystem",
-      "withWanted": "Mit Gesuch",
+      "subtitle": "Wie lohnend es ist, jeden Produktentwurf aus dem Gebäude zu holen, 0–100 %",
       "avoided": "Durch Wiederverwendung vermiedenes GWP",
       "none": "Noch kein Produktentwurf hat eine Bewertung.",
       "bucket": "{from}–{to} %",
-      "count": "{count, plural, one {# Produkt} other {# Produkte}}",
-      "chartTodo": "Einfache Balken: Das Designsystem hat noch keine Chart-Karte.",
       "top": "Höchste Bewertungen",
       "product": "Produkt",
       "amount": "Menge",
       "score": "Bewertung",
-      "emptyTop": "Noch kein Produktentwurf hat eine Bewertung."
+      "emptyTop": "Noch kein Produktentwurf hat eine Bewertung.",
+      "fromRoute": "Ein Weg, der sich rechnet",
+      "fromPotential": "Nur das Potenzial",
+      "excluded": "Ausgeschlossen",
+      "checks": "Zum Prüfen markiert",
+      "confidence": "Sicherheit",
+      "confidenceValue": "{high} sicher · {medium} eher sicher · {low} unsicher",
+      "expected": "Erwarteter Wert der besten Wege",
+      "distribution": "Verteilung",
+      "basis": "Worauf die Bewertungen beruhen",
+      "unscored": "Ohne Bewertung",
+      "basisColumn": "Grundlage",
+      "basisShort": {
+        "route": "Weg",
+        "potential": "Potenzial"
+      },
+      "expectedColumn": "Erwartet",
+      "scored": "Bewertete Produkte",
+      "topSubtitle": "Ein Klick auf ein Produkt öffnet seinen Entwurf."
     },
     "scoring": {
       "methodTitle": "Wie ein Entwurf bewertet wird",
-      "method": "Die Bewertung eines Produktentwurfs sagt, wie lohnend es ist, ihn weiter zu nutzen, von 0 bis 100 %. Sie ist das gewichtete Mittel aus drei Teilen. Ein Teil ohne Daten fällt weg, statt als 0 zu zählen, und ein mit 0 gewichteter Teil zählt nicht.",
-      "parts": {
-        "title": "Teile der Bewertung",
-        "environment": "Umwelt",
-        "environmentHelp": "Durch Wiederverwendung vermiedenes CO₂ und der CPX des Vergleichsprodukts.",
-        "takeback": "Rücknahme",
-        "takebackHelp": "Wie gut das beste Rücknahmesystem passt.",
-        "wanted": "Gesuche",
-        "wantedHelp": "Wie gut das beste offene Gesuch passt.",
-        "subtitle": "Wie stark jeder Teil im Verhältnis zu den anderen zählt. Ein Teil ohne Daten fällt weg, statt als 0 zu zählen."
-      },
+      "method": "Die Bewertung sagt, wie lohnend es ist, einen Produktentwurf unbeschädigt aus dem Gebäude zu holen, von 0 bis 100 %. Zuerst die Regeln: Eine Regel kann einen Entwurf ausschließen (Bewertung 0) oder zum Prüfen markieren. Dann ist jedes passende Rücknahmesystem und Gesuch ein Weg, bewertet in Euro: was der Abnehmer zahlt oder verlangt, plus das vermiedene CO₂e zum CO₂-Preis, mal der Passung. Ausbau, Entsorgung und Transport sind noch nicht eingerechnet. Ohne Weg, der sich rechnet, zählt das Umweltpotenzial, begrenzt. Neben der Bewertung sagt die Sicherheit, wie weit man ihr trauen kann.",
       "environment": {
-        "title": "Umwelt",
+        "title": "Umweltpotenzial",
         "fullGwp": "Volle Bewertung ab",
-        "fullGwpHelp": "Vermiedenes CO₂e, das 100 % ergibt; ein Zehntel davon ({tenth} t) ergibt etwa 75 %.",
+        "fullGwpHelp": "Vermiedenes CO₂e, das 100 % ergibt; ein Zehntel davon ({tenth} t) ergibt {score}.",
         "minMatch": "Namensvergleich",
         "minMatchHelp": "Ein Katalogprodukt zählt ab {share} Namensübereinstimmung als Vergleichsprodukt.",
-        "subtitle": "Verglichen mit dem Vergleichsprodukt: dem von Hand gewählten, sonst dem namensähnlichsten im synchronisierten Katalog.",
+        "subtitle": "Was ohne Abnehmer zählt: das Vergleichsprodukt, von Hand gewählt oder sonst das namensähnlichste im synchronisierten Katalog.",
         "gwp": "Vermiedenes GWP",
         "cpx": "Concular CPX",
         "tonnes": "{value} t",
@@ -1248,7 +1293,39 @@
         "2": "Mittel",
         "3": "Hoch"
       },
-      "shareHeader": "Anteil"
+      "shareHeader": "Anteil",
+      "vetoes": {
+        "title": "Ausschlüsse und Prüfhinweise",
+        "subtitle": "Ein Merkmalswert des Audits, der einen Entwurf ausschließt oder zum Prüfen markiert. Ein Wert an einer Instanz genügt; ein unbeantworteter Ausschluss senkt die Sicherheit.",
+        "property": "Merkmal",
+        "value": "Wert",
+        "effect": "Wirkung",
+        "exclude": "Ausschließen",
+        "check": "Prüfen",
+        "excludeHelp": "Bewertung 0, mit Begründung.",
+        "checkHelp": "Wird bewertet, aber zum Prüfen markiert.",
+        "yes": "Ja",
+        "no": "Nein",
+        "choose": "Auswählen …",
+        "contains": "Enthält „{word}“",
+        "notInAudits": "Kein Audit dieses Gebäudes hat dieses Merkmal; die Regel gilt, wo ein Audit es hat.",
+        "remove": "Regel entfernen",
+        "add": "Regel hinzufügen",
+        "none": "Keine Regeln: Nichts wird ausgeschlossen.",
+        "incomplete": "Jede Regel braucht ein Merkmal und einen Wert, bevor gespeichert werden kann."
+      },
+      "routes": {
+        "title": "Wege und Wirtschaftlichkeit",
+        "subtitle": "Wie ein Weg aus dem Gebäude bewertet wird: was der Abnehmer zahlt oder verlangt, plus das vermiedene CO₂e zum CO₂-Preis. Ausbau, Entsorgung und Transport sind noch nicht eingerechnet.",
+        "co2Price": "CO₂-Preis",
+        "co2PriceHelp": "Was eine Tonne vermiedenes CO₂e im Wert eines Wegs zählt. 0 lässt CO₂ weg: Dann zählt nur Geld.",
+        "perTonne": "{value} €/t",
+        "fullValue": "Volle Bewertung ab",
+        "fullValueHelp": "Erwarteter Wert, der 100 % ergibt; ein Zehntel davon ({tenth}) ergibt {score}.",
+        "euros": "{value} €",
+        "potentialCap": "Ohne Abnehmer höchstens",
+        "potentialCapHelp": "Wie viel ein Entwurf allein aus seinem Umweltpotenzial erreichen kann."
+      }
     },
     "noProducts": "Noch keine Produktentwürfe. Analysieren Sie die Dokumente des Gebäudes, um welche zu erhalten."
   }

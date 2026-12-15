@@ -4,26 +4,74 @@ import type { ConcoreUnit, Draft } from '@/pipeline/contracts';
 import type { AuditPropertySet } from '@/pipeline/drafts';
 import type { MatchReason } from '@/pipeline/matching';
 import type { ScoringChoice } from '@/pipeline/store';
-import { type DraftScore, type ScoringData, type ScoringSettings, normalizeScoringSettings, offerOfDraft, scoreOffer } from '@/pipeline/scoring';
+import {
+  type Confidence,
+  type DraftScore,
+  type RouteValue,
+  type ScoringData,
+  type ScoringSettings,
+  type VetoEffect,
+  type VetoHit,
+  normalizeScoringSettings,
+  offerOfDraft,
+  scoreOffer,
+} from '@/pipeline/scoring';
 import { catalogProductsPartition, getPipeline, resourcesPartition } from '@/server/pipeline/config';
 import { loadTakebackSystems, loadWantedRecords } from './resources';
 
 /**
- * The score of a product draft (`src/pipeline/scoring.ts`): what the synced catalogue says about a
- * comparable product, and which take-back systems and wanted records fit. Calculated on every
- * read from what is stored right now; nothing is saved with the draft.
+ * The score of a product draft (`src/pipeline/scoring.ts`): vetoes, the routes out of the
+ * building valued in EUR, the environment potential, and how far to trust the result. Calculated
+ * on every read from what is stored right now; nothing is saved with the draft.
  */
 
+/** How many routes a score view carries, best first. */
+const ROUTES_SHOWN = 6;
+
+export type RouteView = {
+  kind: 'takeback' | 'wanted';
+  id: string;
+  /** The system's or record's name. */
+  name: string;
+  /** Who: the manufacturer of a take-back system, the requester of a wanted record. */
+  by: string | undefined;
+  city: string | undefined;
+  km: number | undefined;
+  /** What a wanted record asks for. */
+  wanted: { amount: number; unit: ConcoreUnit } | undefined;
+  /** What a take-back system charges or pays, as it says. */
+  cost: 'free' | 'fee' | 'refund' | undefined;
+  fit: number;
+  reasons: MatchReason[];
+  quantity: number | undefined;
+  lotShare: number | undefined;
+  revenue: number | undefined;
+  co2Value: number;
+  net: number;
+  expected: number;
+  score: number;
+};
+
+export type VetoView = { property: string; value: string; effect: VetoEffect };
+
 export type DraftScoreView = {
-  /** 0 to 1 over the parts that exist. */
+  /** 0 to 1; 0 when excluded. */
   total: number | undefined;
+  basis: 'route' | 'potential' | undefined;
+  excluded: VetoView[];
+  checks: VetoView[];
+  confidence: Confidence;
   environment:
     | {
-        score: number;
+        /** The potential before the cap, 0 to 1. */
+        score: number | undefined;
+        /** What the draft scores without a taker. */
+        potential: number | undefined;
         referenceId: string;
         referenceName: string;
         /** How well the reference fits the draft, 0 to 1. */
         match: number;
+        sameUnit: boolean;
         gwpPerUnit: number | undefined;
         gwpUnit: string | undefined;
         /** GWP of making the draft's amount new; absent when the reference has another unit. */
@@ -33,6 +81,9 @@ export type DraftScoreView = {
         chosen: boolean;
       }
     | undefined;
+  /** Best first, at most `ROUTES_SHOWN`. */
+  routes: RouteView[];
+  routeCount: number;
   /** What a person chose for this score; empty when the automatic guesses stand. */
   choice: {
     referenceId: string | undefined;
@@ -40,14 +91,10 @@ export type DraftScoreView = {
     referenceName: string | undefined;
     productClass: string | undefined;
   };
-  /** The draft has no product class, so take-back and wanted are left out (absent below). */
+  /** The draft has no product class, so nothing can be matched. */
   missingClass: boolean;
-  /** Absent when no take-back systems are loaded or the draft has no product class. */
-  takeback: { score: number; matches: { id: string; name: string; manufacturer: string; city: string | undefined; km: number | undefined; score: number; reasons: MatchReason[] }[] } | undefined;
-  /** Absent when no wanted records are loaded. */
-  wanted:
-    | { score: number; matches: { id: string; title: string; city: string; km: number | undefined; amount: number; unit: ConcoreUnit; coverage: number | undefined; score: number; reasons: MatchReason[] }[] }
-    | undefined;
+  /** Whether there was anything to match against. */
+  matchable: { takeback: boolean; wanted: boolean };
 };
 
 /** The organisation's scoring settings (the defaults where it set none), and when they were saved. */
@@ -65,49 +112,57 @@ export const loadScoringData = cache(async (): Promise<ScoringData> => {
   return { catalog: await store.listCatalogEntries(pk), takeback, wanted, settings };
 });
 
+const vetoView = (hit: VetoHit): VetoView => ({ property: hit.property, value: hit.rule.value, effect: hit.rule.effect });
+
+function routeView(route: RouteValue, score: DraftScore): RouteView | undefined {
+  const figures = {
+    fit: route.fit,
+    quantity: route.quantity,
+    lotShare: route.lot_share,
+    revenue: route.revenue,
+    co2Value: route.co2_value,
+    net: route.net,
+    expected: route.expected,
+    score: route.score,
+  };
+  if (route.kind === 'takeback') {
+    const match = score.takeback.find((candidate) => candidate.system.id === route.id);
+    if (!match) return undefined;
+    const { system, nearest } = match;
+    return { kind: 'takeback', id: system.id, name: system.name, by: system.manufacturer, city: nearest?.location.city ?? system.locations[0]?.city, km: nearest?.km, wanted: undefined, cost: system.accepts.cost, reasons: match.reasons, ...figures };
+  }
+  const match = score.wanted.find((candidate) => candidate.record.id === route.id);
+  if (!match) return undefined;
+  const { record } = match;
+  return { kind: 'wanted', id: record.id, name: record.title, by: record.requester.organisation ?? record.requester.name, city: record.location.city, km: match.km, wanted: { amount: record.amount.value, unit: record.amount.unit }, cost: undefined, reasons: match.reasons, ...figures };
+}
+
 function toView(score: DraftScore, choice: DraftScoreView['choice']): DraftScoreView {
-  const environment = score.environment;
+  const reference = score.reference;
   return {
     total: score.total,
+    basis: score.basis,
+    excluded: score.excluded.map(vetoView),
+    checks: score.checks.map(vetoView),
+    confidence: score.confidence,
     choice,
     missingClass: score.missing_class,
-    environment: environment && {
-      score: environment.score,
-      referenceId: environment.reference.product_id,
-      referenceName: environment.reference.name,
-      match: environment.reference.match,
-      gwpPerUnit: environment.gwp_per_unit,
-      gwpUnit: environment.gwp_unit,
-      gwpAvoided: environment.gwp_avoided,
-      cpx: environment.cpx,
-      chosen: environment.reference.chosen,
+    matchable: score.matchable,
+    environment: reference && {
+      score: score.environment,
+      potential: score.potential,
+      referenceId: reference.product_id,
+      referenceName: reference.name,
+      match: reference.match,
+      sameUnit: reference.same_unit,
+      gwpPerUnit: reference.gwp_per_unit,
+      gwpUnit: reference.gwp_unit,
+      gwpAvoided: score.gwp_avoided,
+      cpx: reference.cpx,
+      chosen: reference.chosen,
     },
-    takeback: score.takeback && {
-      score: score.takeback.score,
-      matches: score.takeback.matches.map((match) => ({
-        id: match.system.id,
-        name: match.system.name,
-        manufacturer: match.system.manufacturer,
-        city: match.nearest?.location.city,
-        km: match.nearest?.km,
-        score: match.score,
-        reasons: match.reasons,
-      })),
-    },
-    wanted: score.wanted && {
-      score: score.wanted.score,
-      matches: score.wanted.matches.map((match) => ({
-        id: match.record.id,
-        title: match.record.title,
-        city: match.record.location.city,
-        km: match.km,
-        amount: match.record.amount.value,
-        unit: match.record.amount.unit,
-        coverage: match.coverage,
-        score: match.score,
-        reasons: match.reasons,
-      })),
-    },
+    routes: score.routes.slice(0, ROUTES_SHOWN).flatMap((route) => routeView(route, score) ?? []),
+    routeCount: score.routes.length,
   };
 }
 
