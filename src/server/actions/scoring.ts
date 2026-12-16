@@ -3,7 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/lib/action-result';
-import { CRITERIA, type Criterion, PRODUCT_CLASS_CODE } from '@/pipeline/matching';
+import { CRITERIA, type Criterion } from '@/pipeline/matching';
 import { SCORING_LIMITS, SCORING_STEPS, type ScoringSettings } from '@/pipeline/scoring';
 import { actionFailure } from '@/server/action-failure';
 import { buildingPartition, catalogProductsPartition, getPipeline, isAwsError, resourcesPartition } from '@/server/pipeline/config';
@@ -11,8 +11,8 @@ import { type CatalogRow, searchCatalogRows } from '@/server/queries/catalog';
 
 /**
  * Writes of the organisation's scoring settings (`src/pipeline/scoring.ts`), kept with the
- * take-back systems and wanted records they score against, and of what a person chose for one
- * product draft's score. Every draft score reads both.
+ * take-back systems and wanted records they score against, and of the reference product a person
+ * chose for one product draft. Every draft score reads both.
  */
 
 function failure(action: string, error: unknown): ActionResult<never> {
@@ -34,6 +34,10 @@ const Word = z.string().trim().min(1).max(SCORING_LIMITS.text);
 
 const Settings = z.object({
   vetoes: z.array(z.object({ property: Word, value: Word, effect: z.enum(['exclude', 'check']) })).max(SCORING_LIMITS.vetoes),
+  matching: z.object({
+    min_reference_match: step(SCORING_STEPS.min_reference_match),
+    criteria: z.object(Object.fromEntries(CRITERIA.map((criterion) => [criterion, Weight])) as Record<Criterion, typeof Weight>),
+  }),
   routes: z.object({
     co2_price_eur_t: step(SCORING_STEPS.co2_price_eur_t),
     full_value_eur: step(SCORING_STEPS.full_value_eur),
@@ -41,11 +45,9 @@ const Settings = z.object({
   }),
   environment: z.object({
     full_gwp_kg: step(SCORING_STEPS.full_gwp_kg),
-    min_reference_match: step(SCORING_STEPS.min_reference_match),
     gwp_weight: Weight,
     cpx_weight: Weight,
   }),
-  criteria: z.object(Object.fromEntries(CRITERIA.map((criterion) => [criterion, Weight])) as Record<Criterion, typeof Weight>),
 });
 
 /** Make these the organisation's scoring settings. */
@@ -86,17 +88,15 @@ const Choice = z.object({
   auditId: Id,
   documentId: Id,
   productId: Id,
-  /** A product of the synced catalogue; null lets the score find one by name again. */
+  /** A product of the synced catalogue; null lets matching find one by class or name again. */
   referenceId: Id.nullable(),
-  /** A product class code; null leaves the draft's own (if any). */
-  productClass: z.string().trim().max(40).regex(PRODUCT_CLASS_CODE).nullable(),
 });
 
-/** Choose the reference product and the product class a product draft is scored with. */
+/** Choose the reference product a product draft is compared with, or go back to the one matching finds. */
 export async function setScoringChoiceAction(input: z.input<typeof Choice>): Promise<ActionResult<null>> {
   const parsed = Choice.safeParse(input);
   if (!parsed.success) return { ok: false, code: 'invalid_input', fieldErrors: z.flattenError(parsed.error).fieldErrors };
-  const { buildingId, auditId, documentId, productId, referenceId, productClass } = parsed.data;
+  const { buildingId, auditId, documentId, productId, referenceId } = parsed.data;
   try {
     const { store } = getPipeline();
     const { pk } = await buildingPartition(buildingId);
@@ -111,7 +111,6 @@ export async function setScoringChoiceAction(input: z.input<typeof Choice>): Pro
       document_id: documentId,
       product_id: productId,
       ...(referenceId ? { reference_product_id: referenceId } : {}),
-      ...(productClass ? { product_class: productClass } : {}),
       updated_at: new Date().toISOString(),
     });
     revalidatePath(`/buildings/${buildingId}`, 'layout');

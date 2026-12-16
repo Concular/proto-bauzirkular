@@ -3,7 +3,7 @@
 import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { Card, EmptyState, KeyValue, Table } from '@bamboo/components';
+import { Button, Card, EmptyState, KeyValue, Table } from '@bamboo/components';
 import { IconSearchOff } from '@bamboo/icons';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { useTableTexts } from '@/components/app/use-table-texts';
@@ -16,10 +16,13 @@ import { ScoreBars } from './score-bars';
 
 /** How many products the "highest scores" table lists. */
 const TOP = 10;
+/** How many products without a reference the matching card lists. */
+const TODO = 5;
 
 /**
  * The building's base numbers: four headline figures, then its drafts' scores (distribution, what
- * they rest on, how sure they are, the highest) beside where the drafts and documents stand.
+ * they rest on, how sure they are, the highest) beside what they are matched with and where the
+ * drafts and documents stand.
  */
 export function DashboardOverview({ buildingId, data }: { buildingId: string; data: BuildingDashboard }) {
   const t = useTranslations('dashboard');
@@ -39,6 +42,7 @@ export function DashboardOverview({ buildingId, data }: { buildingId: string; da
   const draftHref = (product: ScoredProduct) =>
     `/buildings/${buildingId}/drafts?audit=${product.auditId}&open=${encodeURIComponent(openDraftParam(product))}`;
 
+  const withoutReference = stats.products.filter((product) => product.reference === undefined);
   const outOf = (done: number, total: number) => t('kpi.outOf', { done: count(done), total: count(total) });
   const quantities = data.quantities.map((quantity) => formatQuantity(quantity.amount, unit(quantity.unit), locale)).join(' · ');
   const meanPercent = stats.mean === undefined ? EMPTY_VALUE : formatPercent(Math.round(stats.mean * 100) / 100, locale);
@@ -82,10 +86,10 @@ export function DashboardOverview({ buildingId, data }: { buildingId: string; da
                     label={t('scores.basis')}
                     whole={products}
                     rows={[
-                      { key: 'route', label: t('scores.fromRoute'), value: stats.fromRoute, text: count(stats.fromRoute) },
-                      { key: 'potential', label: t('scores.fromPotential'), value: stats.fromPotential, text: count(stats.fromPotential) },
-                      { key: 'excluded', label: t('scores.excluded'), value: stats.excluded, text: count(stats.excluded) },
-                      { key: 'unscored', label: t('scores.unscored'), value: products - stats.scored, text: count(products - stats.scored) },
+                      { key: 'route', label: t('scores.fromRoute'), value: stats.basis.route, text: count(stats.basis.route) },
+                      { key: 'potential', label: t('scores.fromPotential'), value: stats.basis.potential, text: count(stats.basis.potential) },
+                      { key: 'excluded', label: t('scores.excluded'), value: stats.basis.excluded, text: count(stats.basis.excluded) },
+                      { key: 'unscored', label: t('scores.unscored'), value: stats.basis.unscored, text: count(stats.basis.unscored) },
                     ]}
                   />
                   <h4 className="pt-gap-stack typo-heading-subsection text-fg-default">{t('scores.confidence')}</h4>
@@ -109,6 +113,40 @@ export function DashboardOverview({ buildingId, data }: { buildingId: string; da
         </Card>
 
         <div className="flex flex-col gap-layout-gutter">
+          <Card title={t('matching.title')} subtitle={t('matching.subtitle')}>
+            {products === 0 ? (
+              <p className="typo-body-sm text-fg-subtle">{t('noProducts')}</p>
+            ) : (
+              <div className="flex flex-col gap-gap-stack">
+                <MeterList
+                  label={t('matching.title')}
+                  whole={products}
+                  rows={[
+                    { key: 'class', label: t('matching.withClass'), value: stats.matching.withClass, text: count(stats.matching.withClass) },
+                    { key: 'byClass', label: t('matching.byClass'), value: stats.matching.byClass, text: count(stats.matching.byClass) },
+                    { key: 'byName', label: t('matching.byName'), value: stats.matching.byName, text: count(stats.matching.byName) },
+                    { key: 'chosen', label: t('matching.chosen'), value: stats.matching.chosen, text: count(stats.matching.chosen) },
+                    { key: 'takers', label: t('matching.withTakers'), value: stats.matching.withTakers, text: count(stats.matching.withTakers) },
+                  ]}
+                />
+                {withoutReference.length > 0 && (
+                  <div className="flex flex-col gap-gap-tight border-t border-line-default pt-gap-stack">
+                    <span className="typo-control-label text-fg-default">{t('matching.todo', { count: withoutReference.length })}</span>
+                    <span className="typo-body-sm text-fg-subtle">{t('matching.todoHint')}</span>
+                    <div className="flex flex-col items-start">
+                      {withoutReference.slice(0, TODO).map((product) => (
+                        <Button key={`${product.auditId}/${product.documentId}/${product.productId}`} variant="tertiary" size="s" onClick={() => router.push(draftHref(product))}>
+                          {product.name}
+                        </Button>
+                      ))}
+                    </div>
+                    {withoutReference.length > TODO && <span className="typo-body-sm text-fg-subtle">{t('matching.more', { count: withoutReference.length - TODO })}</span>}
+                  </div>
+                )}
+              </div>
+            )}
+          </Card>
+
           <Card title={t('drafts.title')} secondaryAction={{ label: t('drafts.openDrafts'), href: `/buildings/${buildingId}/drafts` }}>
             <div className="flex flex-col gap-gap-stack">
               <MeterList

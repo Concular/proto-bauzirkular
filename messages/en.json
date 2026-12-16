@@ -717,21 +717,72 @@
       "discardCancel": "Keep editing",
       "views": "Views",
       "tabDetails": "Details",
+      "tabProperties": "Properties",
+      "tabMatch": "Matching",
+      "tabScore": "Score",
       "tabInstances": "Instances ({count})",
       "instancesHint": "“Instances” is the number of positions in the documents a product was built from.",
       "open": "Open product",
+      "match": {
+        "column": "Matching",
+        "title": "Matching",
+        "productClass": "Product class",
+        "noClass": "None",
+        "classHint": "Without a class, no taker is matched.",
+        "reference": "Reference product",
+        "chosenMissing": "The chosen product is no longer in the synced catalogue.",
+        "noReference": "No catalogue product of this class and none with a fitting name.",
+        "noCatalog": "The product catalogue is not synced.",
+        "chooseReference": "Choose reference product",
+        "automatic": "Match automatically again",
+        "takers": "Takers",
+        "takersValue": "{takeback, plural, =0 {no take-back system} one {# take-back system} other {# take-back systems}}, {wanted, plural, =0 {no wanted record} one {# wanted record} other {# wanted records}}",
+        "nothingLoaded": "No take-back systems or wanted records are loaded.",
+        "noTakers": "No take-back system and no open wanted record takes this class.",
+        "takersNeedClass": "Without a product class, no taker is matched.",
+        "saved": "Reference product saved.",
+        "noClassShort": "No class",
+        "referenceShort": {
+          "class": "Reference by class",
+          "name": "Reference by name only",
+          "chosen": "Reference chosen",
+          "none": "No reference"
+        },
+        "takersShort": "{count, plural, =0 {no taker} one {# taker} other {# takers}}",
+        "pickerTitle": "Choose reference product",
+        "pickerDescription": "The score compares the draft with this product of the synced catalogue: its GWP per unit and its CPX.",
+        "search": "Search catalogue",
+        "searchPlaceholder": "e.g. masonry wall",
+        "selectHint": "Click a product to choose it.",
+        "selected": "Chosen: {name}",
+        "searching": "Searching …",
+        "noneMatch": "No product matches the search.",
+        "apply": "Use as reference product",
+        "cancel": "Cancel",
+        "setClass": "Set class",
+        "changeClass": "Change",
+        "choose": "Choose",
+        "chooseOther": "Choose another",
+        "none": "None",
+        "source": {
+          "class": "By product class",
+          "name": "By name only, {match} match",
+          "chosen": "Chosen by hand"
+        },
+        "otherUnit": "Another unit than the draft",
+        "fit": "Fit {fit}",
+        "moreTakers": "and {count} more"
+      },
       "score": {
         "column": "Score",
         "title": "Score",
-        "hint": "An estimate of how relevant it is to get this product out intact: from the synced product catalogue, the sample take-back systems and wanted records, and the organisation’s scoring settings. The building’s location is not known, so distances stay open.",
+        "hint": "How worthwhile it is to get this product out intact, from its matching and the organisation's scoring settings. The building's location is not known, so distances stay open.",
         "reference": "Reference product",
-        "referenceValue": "{name} (match {match})",
-        "referenceChosen": "{name} (chosen by hand)",
-        "gwpAvoided": "GWP of making it new, which reuse avoids",
-        "gwpPerUnit": "GWP per unit (reference product)",
+        "gwpAvoided": "Avoided GWP",
+        "gwpPerUnit": "GWP per unit",
         "cpx": "Concular CPX",
-        "noReference": "No comparable product was found in the product catalogue.",
-        "noClass": "Without a product class nothing can be matched.",
+        "noReference": "No reference product matched, so no environment potential.",
+        "noClass": "Without a product class, no taker is matched.",
         "fit": {
           "yes": "fits: {criteria}",
           "partial": "partly: {criteria}",
@@ -747,41 +798,16 @@
           "dimensions": "dimensions",
           "distance": "distance"
         },
-        "choice": {
-          "reference": "Reference product",
-          "foundByName": "{name} (found by name)",
-          "noneFound": "None found by name",
-          "chosenMissing": "The chosen product is no longer in the synced catalogue.",
-          "autoHint": "Found by comparing names. Choose one if it is wrong or missing.",
-          "chosenHint": "Chosen by hand: the score uses this product whatever its name.",
-          "chooseReference": "Choose reference product",
-          "automatic": "Find by name again",
-          "productClass": "Product class for matching",
-          "productClassNone": "None",
-          "productClassClear": "No product class",
-          "productClassHelp": "Take-back systems and wanted records are matched by class. Only for the score; not sent to Concular.",
-          "saved": "Score choice saved.",
-          "pickerTitle": "Choose a reference product",
-          "pickerDescription": "The score compares the draft with this product of the synced catalogue: its GWP per unit and its CPX.",
-          "search": "Search the catalogue",
-          "searchPlaceholder": "e.g. Wand gemauert",
-          "selectHint": "Click a product to choose it.",
-          "selected": "Chosen: {name}",
-          "searching": "Searching …",
-          "noneMatch": "No product matches the search.",
-          "apply": "Use as reference",
-          "cancel": "Cancel"
-        },
         "yes": "yes",
         "vetoHit": "{property} = {value}",
         "excluded": "Excluded by the organisation’s rules: {reasons}. It scores 0.",
         "check": "To be checked: {reasons}.",
         "basis": {
           "route": {
-            "takeback": "The score comes from the best route: take-back by “{name}”.",
-            "wanted": "The score comes from the best route: the wanted record “{name}”."
+            "takeback": "From the best route: take-back by “{name}”.",
+            "wanted": "From the best route: the wanted record “{name}”."
           },
-          "potential": "No taker pays off, so the score is the environment potential, counted at {cap}."
+          "potential": "No taker pays off, so the environment potential counts, capped at {cap}."
         },
         "routes": "Routes out of the building",
         "moreRoutes": "{count, plural, one {# more route} other {# more routes}} not shown.",
@@ -809,27 +835,47 @@
           "costsLeftOut": "Dismantling, disposal and transport are not counted yet: they depend too much on the element."
         },
         "potential": "Environment potential",
-        "potentialRaw": "Potential before the cap",
-        "otherUnit": "Not comparable: the reference is in another unit",
+        "otherUnit": "Not comparable: another unit",
         "confidence": {
           "label": "Confidence",
           "high": "Reliable",
           "medium": "Fairly reliable",
           "low": "Unreliable",
           "reasons": {
-            "extraction": "Extraction only {value} sure",
-            "reference": "Reference product only {value} name match",
-            "unit_mismatch": "Reference product in another unit: no avoided GWP",
-            "no_reference": "No reference product: no environment potential",
-            "no_class": "No product class: nothing could be matched",
-            "open_criteria": "Best route leaves criteria open",
-            "price_unknown": "Best route has no price",
+            "extraction": "Only {value} sure",
+            "reference": "Found by name only, {value} match",
+            "unit_mismatch": "Another unit than the draft: no avoided GWP",
+            "no_reference": "None matched: no environment potential",
+            "no_class": "Not set: no taker can be matched",
+            "open_criteria": "Leaves criteria open",
+            "price_unknown": "Not known for the best route",
             "amount_unclear": "Unclear how much the best route takes",
-            "veto_unanswered": "“{property}” not answered: could exclude it"
+            "veto_unanswered": "“{property}” not answered: could exclude"
+          },
+          "reasonTitle": {
+            "extraction": "Extraction",
+            "reference": "Reference product",
+            "unit_mismatch": "Unit",
+            "no_reference": "Reference product",
+            "no_class": "Product class",
+            "open_criteria": "Best route",
+            "price_unknown": "Price",
+            "amount_unclear": "Amount",
+            "veto_unanswered": "Exclusion rule"
           }
         },
         "excludedShort": "Excluded",
-        "columnValue": "{score} · {confidence}"
+        "columnValue": "{score} · {confidence}",
+        "noBasis": "Cannot be scored",
+        "notScored": "Cannot be scored: no taker and no reference product.",
+        "openItems": "Open ({count})",
+        "goTo": {
+          "match": "Go to matching",
+          "properties": "Go to properties"
+        },
+        "unknown": "Not known",
+        "potentialLabel": "Potential",
+        "potentialValue": "{raw} → {capped} (capped at {cap} without a taker)"
       }
     },
     "bulk": {
@@ -1210,7 +1256,7 @@
       "amount": "Amount",
       "score": "Score",
       "emptyTop": "No product draft has a score yet.",
-      "fromRoute": "A route that pays off",
+      "fromRoute": "A route to a taker",
       "fromPotential": "The potential alone",
       "excluded": "Excluded",
       "checks": "Marked to check",
@@ -1231,14 +1277,14 @@
     },
     "scoring": {
       "methodTitle": "How a draft is scored",
-      "method": "The score says how relevant it is to get a product draft out of the building intact, from 0 to 100 %. Vetoes come first: a rule can exclude a draft (it scores 0) or mark it to be checked. Then every take-back system and wanted record that fits is a route, valued in EUR: what the taker pays or charges, plus the avoided CO₂e at the CO₂ price, times how well it fits. Dismantling, disposal and transport are not counted yet. Without a route that pays off, the environment potential counts, capped. Next to the score, a confidence says how far to trust it.",
+      "method": "Matching first: through its product class, a draft gets a reference product from the catalogue and the take-back systems and wanted records that fit; without a class, only the name comparison is left. Then the score, from 0 to 100 %: a rule can exclude a draft (score 0) or mark it for checking. Every matched taker is a route, valued in euros: what it pays or charges, plus the avoided CO₂e at the CO₂ price, times the fit. Dismantling, disposal and transport are not counted yet. Without a route that pays off, the reference product's environment potential counts, capped. Next to the score, the confidence says how far to trust it.",
       "environment": {
         "title": "Environment potential",
         "fullGwp": "Full score from",
         "fullGwpHelp": "Avoided CO₂e that gives 100 %; a tenth of it ({tenth} t) gives {score}.",
         "minMatch": "Name comparison",
         "minMatchHelp": "A catalogue product counts as reference from {share} name match.",
-        "subtitle": "What counts without a taker: the reference product, chosen by hand or else the most similar name in the synced catalogue.",
+        "subtitle": "What counts without a taker: GWP and CPX of the matched reference product. Without a reference product there is no environment potential.",
         "gwp": "Avoided GWP",
         "cpx": "Concular CPX",
         "tonnes": "{value} t",
@@ -1325,8 +1371,28 @@
         "euros": "{value} €",
         "potentialCap": "Without a taker, at most",
         "potentialCapHelp": "How much a draft can score from its environment potential alone."
+      },
+      "groups": {
+        "matching": "Matching",
+        "scoring": "Scoring"
+      },
+      "reference": {
+        "title": "Reference product",
+        "subtitle": "First a catalogue product of the same product class. Only where none has a class does the name comparison count, and then only from this threshold."
       }
     },
-    "noProducts": "No product drafts yet. Analyse the building’s documents to get some."
+    "noProducts": "No product drafts yet. Analyse the building’s documents to get some.",
+    "matching": {
+      "title": "Matching",
+      "subtitle": "What the scores build on",
+      "withClass": "With product class",
+      "byClass": "Reference product by class",
+      "byName": "Reference product by name only",
+      "chosen": "Reference product chosen by hand",
+      "withTakers": "With a taker",
+      "todo": "{count, plural, one {# draft} other {# drafts}} without a reference product",
+      "todoHint": "Without a reference product there is no environment potential. Choose one in the draft.",
+      "more": "and {count} more"
+    }
   }
 }

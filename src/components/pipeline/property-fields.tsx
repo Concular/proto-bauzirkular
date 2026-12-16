@@ -115,7 +115,9 @@ export function PropertyFields({
               legend={field.required ? `${field.label} *` : field.label}
               orientation="horizontal"
               options={BOOLEAN_VALUES.map((option) => ({ value: option, label: t(`pipeline.drafts.boolean.${option}`) }))}
-              value={typeof value === 'string' && value !== '' ? (value as (typeof BOOLEAN_VALUES)[number]) : undefined}
+              // Bamboo's RadioGroup always shows one option checked, the first ("Ja") when it has no
+              // value: an unanswered property shows "Keine Angabe" instead, and stays unset until changed.
+              value={typeof value === 'string' && value !== '' ? (value as (typeof BOOLEAN_VALUES)[number]) : 'not_specified'}
               onChange={(next) => onChange(field.slug, next)}
               helperText={error ?? helperText}
               disabled={disabled}

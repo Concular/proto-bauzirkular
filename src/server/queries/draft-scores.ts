@@ -4,8 +4,10 @@ import type { ConcoreUnit, Draft } from '@/pipeline/contracts';
 import type { AuditPropertySet } from '@/pipeline/drafts';
 import type { MatchReason } from '@/pipeline/matching';
 import type { ScoringChoice } from '@/pipeline/store';
+import type { ReferenceSource } from '@/pipeline/draft-matching';
 import {
   type Confidence,
+  DEFAULT_SCORING_SETTINGS,
   type DraftScore,
   type RouteValue,
   type ScoringData,
@@ -20,13 +22,16 @@ import { catalogProductsPartition, getPipeline, resourcesPartition } from '@/ser
 import { loadTakebackSystems, loadWantedRecords } from './resources';
 
 /**
- * The score of a product draft (`src/pipeline/scoring.ts`): vetoes, the routes out of the
- * building valued in EUR, the environment potential, and how far to trust the result. Calculated
- * on every read from what is stored right now; nothing is saved with the draft.
+ * What a product draft is matched with (`src/pipeline/draft-matching.ts`: its class, the reference
+ * product, the takers) and its score (`src/pipeline/scoring.ts`: vetoes, the routes out of the
+ * building valued in EUR, the environment potential, how far to trust the result). Calculated on
+ * every read from what is stored right now; nothing is saved with the draft.
  */
 
 /** How many routes a score view carries, best first. */
 const ROUTES_SHOWN = 6;
+/** How many matched takers a match view names. */
+const TAKERS_SHOWN = 8;
 
 export type RouteView = {
   kind: 'takeback' | 'wanted';
@@ -54,6 +59,22 @@ export type RouteView = {
 
 export type VetoView = { property: string; value: string; effect: VetoEffect };
 
+/** What a draft was matched with ("Zuordnung"), as the panel and the list show it. */
+export type MatchView = {
+  /** The draft's own product class; `label` from the audit's class catalog. */
+  productClass: { code: string; label: string | undefined } | undefined;
+  /** The reference product matching found or a person chose. */
+  reference: { id: string; name: string; source: ReferenceSource; match: number; sameUnit: boolean } | undefined;
+  /** A person chose a reference; it may be missing from the synced catalogue now. */
+  chosen: { id: string; name: string | undefined } | undefined;
+  takeback: number;
+  wanted: number;
+  /** The takers it is matched with, best fit first, at most `TAKERS_SHOWN`. */
+  takers: { kind: 'takeback' | 'wanted'; id: string; name: string; by: string | undefined; fit: number }[];
+  /** Whether there was anything to match against. */
+  matchable: { takeback: boolean; wanted: boolean; catalog: boolean };
+};
+
 export type DraftScoreView = {
   /** 0 to 1; 0 when excluded. */
   total: number | undefined;
@@ -61,40 +82,27 @@ export type DraftScoreView = {
   excluded: VetoView[];
   checks: VetoView[];
   confidence: Confidence;
+  /** The share of the environment potential a draft scores without a taker. */
+  potentialCap: number;
   environment:
     | {
         /** The potential before the cap, 0 to 1. */
         score: number | undefined;
         /** What the draft scores without a taker. */
         potential: number | undefined;
-        referenceId: string;
         referenceName: string;
-        /** How well the reference fits the draft, 0 to 1. */
-        match: number;
-        sameUnit: boolean;
         gwpPerUnit: number | undefined;
         gwpUnit: string | undefined;
         /** GWP of making the draft's amount new; absent when the reference has another unit. */
         gwpAvoided: number | undefined;
+        sameUnit: boolean;
         cpx: number | undefined;
-        /** A person picked the reference (`choice.referenceId`). */
-        chosen: boolean;
       }
     | undefined;
   /** Best first, at most `ROUTES_SHOWN`. */
   routes: RouteView[];
   routeCount: number;
-  /** What a person chose for this score; empty when the automatic guesses stand. */
-  choice: {
-    referenceId: string | undefined;
-    /** The chosen product's name; absent when it is no longer in the synced catalogue. */
-    referenceName: string | undefined;
-    productClass: string | undefined;
-  };
-  /** The draft has no product class, so nothing can be matched. */
-  missingClass: boolean;
-  /** Whether there was anything to match against. */
-  matchable: { takeback: boolean; wanted: boolean };
+  match: MatchView;
 };
 
 /** The organisation's scoring settings (the defaults where it set none), and when they were saved. */
@@ -137,7 +145,7 @@ function routeView(route: RouteValue, score: DraftScore): RouteView | undefined 
   return { kind: 'wanted', id: record.id, name: record.title, by: record.requester.organisation ?? record.requester.name, city: record.location.city, km: match.km, wanted: { amount: record.amount.value, unit: record.amount.unit }, cost: undefined, reasons: match.reasons, ...figures };
 }
 
-function toView(score: DraftScore, choice: DraftScoreView['choice']): DraftScoreView {
+function toView(score: DraftScore, match: MatchView, settings: ScoringSettings): DraftScoreView {
   const reference = score.reference;
   return {
     total: score.total,
@@ -145,22 +153,19 @@ function toView(score: DraftScore, choice: DraftScoreView['choice']): DraftScore
     excluded: score.excluded.map(vetoView),
     checks: score.checks.map(vetoView),
     confidence: score.confidence,
-    choice,
-    missingClass: score.missing_class,
-    matchable: score.matchable,
-    environment: reference && {
-      score: score.environment,
-      potential: score.potential,
-      referenceId: reference.product_id,
-      referenceName: reference.name,
-      match: reference.match,
-      sameUnit: reference.same_unit,
-      gwpPerUnit: reference.gwp_per_unit,
-      gwpUnit: reference.gwp_unit,
-      gwpAvoided: score.gwp_avoided,
-      cpx: reference.cpx,
-      chosen: reference.chosen,
-    },
+    potentialCap: settings.routes.potential_cap,
+    match,
+    environment: reference &&
+      score.reference_product && {
+        score: score.environment,
+        potential: score.potential,
+        referenceName: score.reference_product.name,
+        gwpPerUnit: reference.gwp_per_unit,
+        gwpUnit: score.reference_product.gwp_unit,
+        gwpAvoided: score.gwp_avoided,
+        sameUnit: reference.same_unit,
+        cpx: reference.cpx,
+      },
     routes: score.routes.slice(0, ROUTES_SHOWN).flatMap((route) => routeView(route, score) ?? []),
     routeCount: score.routes.length,
   };
@@ -175,35 +180,46 @@ export function choiceLabel(propertySet: AuditPropertySet | undefined): ChoiceLa
 }
 
 /**
- * Score a product draft with its instances and what a person chose for it. The building's place is
- * not known to the prototype (Concore's building list carries no coordinates), so distance stays
- * `unknown` in every match.
+ * Match a product draft with its instances, then score it. `asked` are the slugs of its audit's
+ * properties. The building's place is not known to the prototype (Concore's building list carries
+ * no coordinates), so distance stays `unknown` in every match.
  */
-export function scoreDraft(product: Draft, instances: Draft[], data: ScoringData, label?: ChoiceLabel, choice?: ScoringChoice): DraftScoreView {
-  const offer = offerOfDraft(product, instances, { label, productClass: choice?.product_class });
+export function scoreDraft(product: Draft, instances: Draft[], data: ScoringData, label?: ChoiceLabel, choice?: ScoringChoice, asked: string[] = []): DraftScoreView {
+  const settings = data.settings ?? DEFAULT_SCORING_SETTINGS;
+  const offer = offerOfDraft(product, instances, { label });
   const referenceId = choice?.reference_product_id;
-  return toView(scoreOffer(offer, data, new Date(), { reference_id: referenceId }), {
-    referenceId,
-    referenceName: referenceId ? data.catalog.find((entry) => entry.product_id === referenceId)?.name : undefined,
-    productClass: choice?.product_class,
-  });
+  const score = scoreOffer(offer, data, new Date(), { reference_id: referenceId, asked });
+  const { matches } = score;
+  const entry = matches.reference?.entry;
+  return toView(
+    score,
+    {
+      productClass: matches.product_class ? { code: matches.product_class, label: labelOf(label, 'produktklasse', matches.product_class) } : undefined,
+      reference: matches.reference && entry && { id: entry.product_id, name: entry.name, source: matches.reference.source, match: matches.reference.match, sameUnit: matches.reference.same_unit },
+      chosen: referenceId ? { id: referenceId, name: data.catalog.find((candidate) => candidate.product_id === referenceId)?.name } : undefined,
+      takeback: matches.takeback.length,
+      wanted: matches.wanted.length,
+      takers: [
+        ...matches.takeback.map(({ system, score }) => ({ kind: 'takeback' as const, id: system.id, name: system.name, by: system.manufacturer, fit: score })),
+        ...matches.wanted.map(({ record, score }) => ({ kind: 'wanted' as const, id: record.id, name: record.title, by: record.requester.organisation ?? record.requester.name, fit: score })),
+      ]
+        .sort((a, b) => b.fit - a.fit)
+        .slice(0, TAKERS_SHOWN),
+      matchable: matches.matchable,
+    },
+    settings,
+  );
 }
+
+/** A choice's label, when it differs from the stored value. */
+const labelOf = (label: ChoiceLabel | undefined, slug: string, value: string) => {
+  const found = label?.(slug, value);
+  return found && found !== value ? found : undefined;
+};
 
 /** Key of a product draft in a map of scoring choices. */
 export const choiceKey = (ref: { auditId: string; documentId: string; productId: string }) => `${ref.auditId}/${ref.documentId}/${ref.productId}`;
 
 export function choicesByProduct(choices: ScoringChoice[]): Map<string, ScoringChoice> {
   return new Map(choices.map((choice) => [choiceKey({ auditId: choice.audit_id, documentId: choice.document_id, productId: choice.product_id }), choice]));
-}
-
-/**
- * The product classes a person can choose for scoring: those the take-back systems and wanted
- * records name, since a class only matters for matching them. By code; the first label wins.
- */
-export function productClassOptions(data: ScoringData): { code: string; label: string | undefined }[] {
-  const classes = new Map<string, string | undefined>();
-  for (const ref of [...data.takeback.flatMap((system) => system.product_classes), ...data.wanted.flatMap((record) => record.product_classes)]) {
-    if (!classes.get(ref.code)) classes.set(ref.code, ref.label);
-  }
-  return [...classes].map(([code, label]) => ({ code, label })).sort((a, b) => a.code.localeCompare(b.code));
 }

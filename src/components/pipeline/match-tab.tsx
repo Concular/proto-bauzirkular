@@ -5,45 +5,38 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button, InputField, Modal, Table, useToast } from '@bamboo/components';
 import { IconSearch, IconSearchOff } from '@bamboo/icons';
-import { SelectField } from '@/components/app/select-field';
 import { useActionMessages } from '@/components/app/use-action-messages';
 import { useTableTexts } from '@/components/app/use-table-texts';
-import { formatIndicator, formatScore } from '@/lib/format';
+import { formatAmount, formatIndicator, formatPercent, formatScore } from '@/lib/format';
 import { findReferenceCandidatesAction, type ReferenceCandidate, setScoringChoiceAction } from '@/server/actions/scoring';
 import type { ActionFailureCode } from '@/lib/action-result';
-import type { DraftDetail, DraftView } from '@/server/queries/pipeline';
+import type { DraftView } from '@/server/queries/pipeline';
+import { type RowStatus, StatusRow } from './status-row';
 
 /** Wait this long after the last key before searching. */
 const SEARCH_DELAY_MS = 250;
 
-type Choice = { referenceId: string | null; productClass: string | null };
-
 /**
- * What a person can decide for a product draft's score where the automatic guess is wrong or has
- * nothing to go on: the catalogue product it is compared with, and the product class it is
- * matched with. Both are the prototype's own and never reach Concore. Each change is saved at once.
+ * The "Zuordnung" tab: what a product draft is matched with, before anything is valued. Three
+ * rows, each with how it stands: the product class (the draft's own `produktklasse`, set on the
+ * properties tab), the reference product (by class, by name, or chosen here), and the takers.
+ * Only the reference can be chosen here: it is the prototype's own and never reaches Concore.
  */
-export function ScoreChoices({ buildingId, product, classOptions }: { buildingId: string; product: DraftView; classOptions: DraftDetail['classOptions'] }) {
-  const t = useTranslations('pipeline.drafts.score.choice');
-  const tCommon = useTranslations();
+export function MatchTab({ buildingId, product, onGoToProperties }: { buildingId: string; product: DraftView; onGoToProperties: () => void }) {
+  const t = useTranslations('pipeline.drafts.match');
+  const tKind = useTranslations('pipeline.drafts.score.routeKind');
+  const locale = useLocale();
   const router = useRouter();
   const showToast = useToast();
   const { failure } = useActionMessages();
   const [pending, startTransition] = useTransition();
   const [picking, setPicking] = useState(false);
-  const choice = product.score?.choice;
-  const current: Choice = { referenceId: choice?.referenceId ?? null, productClass: choice?.productClass ?? null };
+  const match = product.score?.match;
+  if (!match) return null;
 
-  const save = (patch: Partial<Choice>, onSaved?: () => void) =>
+  const save = (referenceId: string | null, onSaved?: () => void) =>
     startTransition(async () => {
-      const result = await setScoringChoiceAction({
-        buildingId,
-        auditId: product.ref.auditId,
-        documentId: product.ref.documentId,
-        productId: product.ref.productId,
-        ...current,
-        ...patch,
-      });
+      const result = await setScoringChoiceAction({ buildingId, auditId: product.ref.auditId, documentId: product.ref.documentId, productId: product.ref.productId, referenceId });
       if (!result.ok) {
         showToast({ type: 'error', message: failure(result.code) });
         return;
@@ -53,63 +46,68 @@ export function ScoreChoices({ buildingId, product, classOptions }: { buildingId
       router.refresh();
     });
 
-  const reference = choice?.referenceId
-    ? (choice.referenceName ?? t('chosenMissing'))
-    : product.score?.environment
-      ? t('foundByName', { name: product.score.environment.referenceName })
-      : t('noneFound');
-  const classLabel = (code: string) => {
-    const label = classOptions.find((option) => option.code === code)?.label;
-    return label ? `${code} ${label}` : code;
-  };
+  const percent = (value: number) => formatPercent(Math.round(value * 100) / 100, locale);
+  const { reference } = match;
+  const referenceStatus: RowStatus = !reference ? 'missing' : reference.source === 'name' || !reference.sameUnit ? 'weak' : 'ok';
+  const referenceNote = reference
+    ? [t(`source.${reference.source}`, { match: percent(reference.match) }), !reference.sameUnit && t('otherUnit')].filter(Boolean).join(' · ')
+    : match.chosen
+      ? t('chosenMissing')
+      : match.matchable.catalog
+        ? t('noReference')
+        : t('noCatalog');
+  const takerCount = match.takeback + match.wanted;
+  const takersNote =
+    takerCount > 0
+      ? t('takersValue', { takeback: match.takeback, wanted: match.wanted })
+      : !match.matchable.takeback && !match.matchable.wanted
+        ? t('nothingLoaded')
+        : match.productClass
+          ? t('noTakers')
+          : t('takersNeedClass');
 
   return (
-    <div className="flex flex-col gap-gap-stack rounded-lg border border-line-default p-inset">
-      <div className="flex flex-col gap-gap-tight">
-        <span className="typo-control-label text-fg-default">{t('reference')}</span>
-        <span className="typo-body-md text-fg-default">{reference}</span>
-        <span className="typo-body-sm text-fg-subtle">{choice?.referenceId ? t('chosenHint') : t('autoHint')}</span>
-        <div className="flex flex-wrap gap-gap-cluster">
-          <Button variant="tertiary" size="s" iconLeft={IconSearch} onClick={() => setPicking(true)} disabled={pending}>
-            {t('chooseReference')}
+    <div className="flex flex-col gap-gap-group">
+      <div className="flex flex-col">
+        <StatusRow
+          status={match.productClass ? 'ok' : 'missing'}
+          label={t('productClass')}
+          value={match.productClass ? [match.productClass.code, match.productClass.label].filter(Boolean).join(' · ') : t('noClass')}
+          note={match.productClass ? undefined : t('classHint')}
+        >
+          <Button variant="tertiary" size="s" onClick={onGoToProperties}>
+            {t(match.productClass ? 'changeClass' : 'setClass')}
           </Button>
-          {choice?.referenceId && (
-            <Button variant="tertiary" size="s" onClick={() => save({ referenceId: null })} disabled={pending}>
+        </StatusRow>
+        <StatusRow status={referenceStatus} label={t('reference')} value={reference?.name ?? t('none')} note={referenceNote}>
+          <Button variant="tertiary" size="s" iconLeft={IconSearch} onClick={() => setPicking(true)} disabled={pending}>
+            {t(reference ? 'chooseOther' : 'choose')}
+          </Button>
+          {match.chosen && (
+            <Button variant="tertiary" size="s" onClick={() => save(null)} disabled={pending}>
               {t('automatic')}
             </Button>
           )}
-        </div>
+        </StatusRow>
+        <StatusRow status={takerCount > 0 ? 'ok' : 'missing'} label={t('takers')} value={formatAmount(takerCount, 0, locale)} note={takersNote} />
       </div>
 
-      <SelectField
-        label={t('productClass')}
-        menuLabel={t('productClass')}
-        value={choice?.productClass ? classLabel(choice.productClass) : ''}
-        placeholder={t('productClassNone')}
-        helperText={t('productClassHelp')}
-        disabled={pending || classOptions.length === 0}
-        groups={[
-          ...(choice?.productClass ? [{ items: [{ id: '__clear', label: t('productClassClear'), onSelect: () => save({ productClass: null }) }] }] : []),
-          {
-            items: classOptions.map((option) => ({
-              id: option.code,
-              label: classLabel(option.code),
-              selected: option.code === choice?.productClass,
-              onSelect: () => save({ productClass: option.code }),
-            })),
-          },
-        ]}
-        texts={{ back: tCommon('common.back'), search: tCommon('common.search'), reset: tCommon('pipeline.drafts.choiceReset'), apply: tCommon('pipeline.drafts.choiceApply') }}
-      />
-
-      {picking && (
-        <ReferencePicker
-          draftName={product.name}
-          pending={pending}
-          onClose={() => setPicking(false)}
-          onChoose={(id) => save({ referenceId: id }, () => setPicking(false))}
-        />
+      {match.takers.length > 0 && (
+        <ul className="flex flex-col gap-gap-tight">
+          {match.takers.map((taker) => (
+            <li key={`${taker.kind}-${taker.id}`} className="flex items-baseline justify-between gap-gap-cluster">
+              <span className="min-w-0 typo-body-sm text-fg-default">
+                {tKind(taker.kind)} · {taker.name}
+                {taker.by && <span className="text-fg-subtle"> · {taker.by}</span>}
+              </span>
+              <span className="shrink-0 typo-body-sm text-fg-subtle">{t('fit', { fit: percent(taker.fit) })}</span>
+            </li>
+          ))}
+          {takerCount > match.takers.length && <li className="typo-body-sm text-fg-subtle">{t('moreTakers', { count: takerCount - match.takers.length })}</li>}
+        </ul>
       )}
+
+      {picking && <ReferencePicker draftName={product.name} pending={pending} onClose={() => setPicking(false)} onChoose={(id) => save(id, () => setPicking(false))} />}
     </div>
   );
 }
@@ -123,7 +121,7 @@ const startingSearch = (name: string) =>
 
 /** Search the synced catalogue and pick the product a draft is compared with. */
 function ReferencePicker({ draftName, pending, onClose, onChoose }: { draftName: string; pending: boolean; onClose: () => void; onChoose: (id: string) => void }) {
-  const t = useTranslations('pipeline.drafts.score.choice');
+  const t = useTranslations('pipeline.drafts.match');
   const tCatalog = useTranslations('catalog');
   const locale = useLocale();
   const texts = useTableTexts();

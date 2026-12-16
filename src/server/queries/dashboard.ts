@@ -1,7 +1,8 @@
 import 'server-only';
 import type { ConcoreUnit, Draft, DraftState } from '@/pipeline/contracts';
 import { commitBlockers } from '@/pipeline/drafts';
-import { DEFAULT_SCORING_SETTINGS, type ScoreInputs, type ScoringSettings, offerOfDraft, scoreInputs } from '@/pipeline/scoring';
+import { matchOffer } from '@/pipeline/draft-matching';
+import { DEFAULT_SCORING_SETTINGS, type ScoreInputs, type ScoringSettings, offerOfDraft, scoreInputsOf } from '@/pipeline/scoring';
 import { buildingPartition, catalogProductsPartition, getPipeline } from '@/server/pipeline/config';
 import { listAudits } from './buildings';
 import { choiceKey, choiceLabel, choicesByProduct, loadScoringData, loadScoringSettings } from './draft-scores';
@@ -87,6 +88,7 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
   const runIds = [...new Set(products.flatMap(({ draft }) => draft.sources[0]?.run_id ?? []))];
   const propertySets = new Map(await Promise.all(runIds.map(async (id) => [id, (await store.getRun(pk, id))?.property_set] as const)));
   const labels = new Map([...propertySets].map(([id, set]) => [id, choiceLabel(set)] as const));
+  const asked = (runId: string | undefined) => propertySets.get(runId ?? '')?.properties.map((property) => property.slug) ?? [];
   const vetoProperties = new Map<string, VetoPropertyOption>();
   for (const property of [...propertySets.values()].flatMap((set) => set?.properties ?? [])) {
     if (vetoProperties.has(property.slug) || (property.type !== 'boolean' && property.type !== 'select' && property.type !== 'multiselect')) continue;
@@ -146,6 +148,8 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
     },
     products: kept.map(({ ref, draft }) => {
       const choice = choices.get(choiceKey(ref));
+      const runId = draft.sources[0]?.run_id;
+      const offer = offerOfDraft(draft, instances.get(choiceKey(ref)) ?? [], { label: labels.get(runId ?? '') });
       return {
         auditId: ref.auditId,
         documentId: ref.documentId,
@@ -154,12 +158,7 @@ export async function getBuildingDashboard(buildingId: string): Promise<Building
         amount: draft.item.amount,
         unit: draft.item.unit,
         state: draft.state,
-        inputs: scoreInputs(
-          offerOfDraft(draft, instances.get(choiceKey(ref)) ?? [], { label: labels.get(draft.sources[0]?.run_id ?? ''), productClass: choice?.product_class }),
-          data,
-          now,
-          { reference_id: choice?.reference_product_id },
-        ),
+        inputs: scoreInputsOf(offer, matchOffer(offer, data, settings.matching, now, { reference_id: choice?.reference_product_id }), asked(runId)),
       };
     }),
   };

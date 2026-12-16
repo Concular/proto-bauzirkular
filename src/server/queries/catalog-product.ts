@@ -57,8 +57,6 @@ export type ProductScores = {
 export const GWP_MODULES = ['a1_a3', 'b4', 'c3', 'c4', 'd'] as const;
 export type GwpModule = (typeof GWP_MODULES)[number];
 
-type Named = { id: string; name?: string | null };
-type HeldConformity = { conformity: Named; held: boolean; certifications: { certification: Named; held: boolean }[] };
 
 /** Concore's default study period. */
 const BUILDING_LIFE_SPAN = 50;
@@ -82,12 +80,9 @@ export const getProductScores = cache(async (id: string, wanted: { certification
     throw error;
   }
 
-  // `by_conformity` is served by staging but not in the generated spec yet (openapi/ is older);
-  // read it as its own small type until `npm run api:update` brings it in.
-  const compliance = product.environmental.compliance as typeof product.environmental.compliance & { by_conformity?: HeldConformity[] };
-  const options = (compliance.by_conformity ?? [])
+  const options = (product.environmental.compliance.by_conformity ?? [])
     .filter((entry) => entry.held)
-    .map((entry) => ({ conformity: entry.conformity.name ?? '', certifications: entry.certifications.filter((c) => c.held).flatMap((c) => c.certification.name ?? []) }))
+    .map((entry) => ({ conformity: entry.conformity.name ?? '', certifications: (entry.certifications ?? []).filter((c) => c.held).flatMap((c) => c.certification.name ?? []) }))
     .filter((entry) => entry.conformity && entry.certifications.length > 0);
   const pairs = options.flatMap((entry) => entry.certifications.map((certification) => ({ certification, conformity: entry.conformity })));
   const selected =

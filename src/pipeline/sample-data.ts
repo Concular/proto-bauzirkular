@@ -2,7 +2,8 @@
  * Sample take-back systems and wanted records. Invented: the manufacturers exist (their names are
  * the ones the example documents and the audit's `hersteller` use, so that matching has something
  * to find), but the programmes, places, conditions and requesters here are made up for the
- * prototype and describe nobody's real offer.
+ * prototype and describe nobody's real offer. The partition-wall dealer and its requester are
+ * invented outright.
  *
  * Product class codes are those of the example documents (`scripts/make-example-documents.ts`);
  * the labels are descriptions for people, not Concore's names.
@@ -11,6 +12,8 @@ import { type TakebackSystem, takebackSystem } from './takeback';
 import { type WantedRecord, wantedRecord } from './wanted';
 
 const CLASS = {
+  partitions: { code: 'AB.01', label: 'Trennwände' },
+  systemWall: { code: 'AB.01.02', label: 'Systemtrennwände (demontierbar)' },
   floors: { code: 'AB.03', label: 'Bodenbeläge' },
   carpet: { code: 'AB.03.04', label: 'Textile Bodenbeläge' },
   resilient: { code: 'AB.03.05', label: 'Elastische Bodenbeläge und Systemböden' },
@@ -46,6 +49,21 @@ const REUSABLE = ['Neu/wie neu', 'Leicht gebraucht', 'Mäßig gebraucht'];
 const ANY_USED = [...REUSABLE, 'Stark gebraucht', 'Gealtert'];
 
 export const SAMPLE_TAKEBACK: TakebackSystem[] = [
+  takebackSystem({
+    id: 'tb-partition-walls',
+    name: 'Trennwand-Rückkauf',
+    manufacturer: 'Systemwand-Handel (Beispiel)',
+    product_classes: [CLASS.partitions],
+    description: 'Demontierbare Trennwandsysteme aus Rückbau werden aufbereitet und als Gebrauchtsystem wieder verkauft.',
+    locations: [{ name: 'Lager', street: 'Industriestraße 8', ...PLACE.stuttgart, pickup_radius_km: 400 }],
+    accepts: {
+      conditions: REUSABLE,
+      cost: 'refund',
+      price: { eur: 120, unit: 'Stück' },
+      requirements: ['vollständig mit Rahmen und Dichtungen', 'nach Modulen sortiert', 'Glas unbeschädigt'],
+    },
+    attributes: { verwertung: 'Wiederverwendung', abholung: 'ab 3 Elementen' },
+  }),
   takebackSystem({
     id: 'tb-carpet-tiles',
     name: 'Teppichfliesen-Rücknahme',
@@ -207,6 +225,22 @@ export const SAMPLE_TAKEBACK: TakebackSystem[] = [
 const created = (day: string) => `2026-${day}T09:00:00Z`;
 
 export const SAMPLE_WANTED: WantedRecord[] = [
+  wantedRecord({
+    id: 'w-system-walls',
+    title: 'Glas-Systemtrennwände für Büroumbau',
+    description: 'Besprechungsräume in einer Büroetage. Wandstärke um 100 mm, Türelemente willkommen.',
+    product_classes: [CLASS.systemWall],
+    // Single walls welcome: each wall of an offer is one piece.
+    amount: { value: 4, unit: 'Stück' },
+    materials: ['Aluminium', 'Glas'],
+    conditions: REUSABLE,
+    location: { ...PLACE.stuttgart, radius_km: 300 },
+    needed_by: '2027-04-30',
+    max_price: 900,
+    requester: { name: 'M. Keller', organisation: 'Bürohaus am Neckar (Beispiel)' },
+    status: 'open',
+    created_at: created('12-10'),
+  }),
   wantedRecord({
     id: 'w-carpet-office',
     title: 'Teppichfliesen für Büroausbau, anthrazit oder grau',

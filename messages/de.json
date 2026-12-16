@@ -717,21 +717,72 @@
       "discardCancel": "Weiter bearbeiten",
       "views": "Ansichten",
       "tabDetails": "Details",
+      "tabProperties": "Eigenschaften",
+      "tabMatch": "Zuordnung",
+      "tabScore": "Bewertung",
       "tabInstances": "Instanzen ({count})",
       "instancesHint": "„Instanzen“ ist die Anzahl der Positionen in den Dokumenten, aus denen ein Produkt gebildet wurde.",
       "open": "Produkt öffnen",
+      "match": {
+        "column": "Zuordnung",
+        "title": "Zuordnung",
+        "productClass": "Produktklasse",
+        "noClass": "Keine",
+        "classHint": "Ohne Klasse wird kein Abnehmer zugeordnet.",
+        "reference": "Vergleichsprodukt",
+        "chosenMissing": "Das gewählte Produkt ist nicht mehr im synchronisierten Katalog.",
+        "noReference": "Kein Katalogprodukt dieser Klasse und keins mit passendem Namen.",
+        "noCatalog": "Der Produktkatalog ist nicht synchronisiert.",
+        "chooseReference": "Vergleichsprodukt wählen",
+        "automatic": "Wieder automatisch zuordnen",
+        "takers": "Abnehmer",
+        "takersValue": "{takeback, plural, =0 {kein Rücknahmesystem} one {# Rücknahmesystem} other {# Rücknahmesysteme}}, {wanted, plural, =0 {kein Gesuch} one {# Gesuch} other {# Gesuche}}",
+        "nothingLoaded": "Es sind keine Rücknahmesysteme oder Gesuche geladen.",
+        "noTakers": "Kein Rücknahmesystem und kein offenes Gesuch nimmt diese Klasse.",
+        "takersNeedClass": "Ohne Produktklasse wird kein Abnehmer zugeordnet.",
+        "saved": "Vergleichsprodukt gespeichert.",
+        "noClassShort": "Ohne Klasse",
+        "referenceShort": {
+          "class": "Vergleich über Klasse",
+          "name": "Vergleich nur über Namen",
+          "chosen": "Vergleich gewählt",
+          "none": "Kein Vergleich"
+        },
+        "takersShort": "{count, plural, =0 {kein Abnehmer} one {# Abnehmer} other {# Abnehmer}}",
+        "pickerTitle": "Vergleichsprodukt wählen",
+        "pickerDescription": "Die Bewertung vergleicht den Entwurf mit diesem Produkt des synchronisierten Katalogs: seinem GWP je Einheit und seinem CPX.",
+        "search": "Katalog durchsuchen",
+        "searchPlaceholder": "z. B. Wand gemauert",
+        "selectHint": "Klicken Sie ein Produkt an, um es zu wählen.",
+        "selected": "Gewählt: {name}",
+        "searching": "Suche läuft …",
+        "noneMatch": "Kein Produkt passt zur Suche.",
+        "apply": "Als Vergleichsprodukt übernehmen",
+        "cancel": "Abbrechen",
+        "setClass": "Klasse setzen",
+        "changeClass": "Ändern",
+        "choose": "Wählen",
+        "chooseOther": "Anderes wählen",
+        "none": "Keins",
+        "source": {
+          "class": "Über die Produktklasse",
+          "name": "Nur über den Namen, Übereinstimmung {match}",
+          "chosen": "Von Hand gewählt"
+        },
+        "otherUnit": "Andere Einheit als der Entwurf",
+        "fit": "Passung {fit}",
+        "moreTakers": "und {count} weitere"
+      },
       "score": {
         "column": "Bewertung",
         "title": "Bewertung",
-        "hint": "Eine Schätzung, wie lohnend es ist, dieses Produkt unbeschädigt auszubauen: aus dem synchronisierten Produktkatalog, den Beispieldaten für Rücknahmesysteme und Gesuche und den Bewertungseinstellungen der Organisation. Der Gebäudestandort ist nicht bekannt, Entfernungen bleiben daher offen.",
+        "hint": "Wie lohnend es ist, dieses Produkt unbeschädigt auszubauen, aus der Zuordnung und den Bewertungseinstellungen der Organisation. Der Gebäudestandort ist nicht bekannt, Entfernungen bleiben daher offen.",
         "reference": "Vergleichsprodukt",
-        "referenceValue": "{name} (Übereinstimmung {match})",
-        "referenceChosen": "{name} (von Hand gewählt)",
-        "gwpAvoided": "GWP der Neuherstellung, das Wiederverwendung vermeidet",
-        "gwpPerUnit": "GWP je Einheit (Vergleichsprodukt)",
+        "gwpAvoided": "Vermiedenes GWP",
+        "gwpPerUnit": "GWP je Einheit",
         "cpx": "Concular CPX",
-        "noReference": "Im Produktkatalog wurde kein vergleichbares Produkt gefunden.",
-        "noClass": "Ohne Produktklasse lässt sich nichts zuordnen.",
+        "noReference": "Kein Vergleichsprodukt zugeordnet, daher kein Umweltpotenzial.",
+        "noClass": "Ohne Produktklasse ist kein Abnehmer zugeordnet.",
         "fit": {
           "yes": "passt: {criteria}",
           "partial": "teilweise: {criteria}",
@@ -747,41 +798,16 @@
           "dimensions": "Maße",
           "distance": "Entfernung"
         },
-        "choice": {
-          "reference": "Vergleichsprodukt",
-          "foundByName": "{name} (nach Namen gefunden)",
-          "noneFound": "Keines nach Namen gefunden",
-          "chosenMissing": "Das gewählte Produkt ist nicht mehr im synchronisierten Katalog.",
-          "autoHint": "Durch Vergleich der Namen gefunden. Wählen Sie eines, wenn es falsch ist oder fehlt.",
-          "chosenHint": "Von Hand gewählt: Die Bewertung nutzt dieses Produkt, egal wie es heißt.",
-          "chooseReference": "Vergleichsprodukt wählen",
-          "automatic": "Wieder nach Namen suchen",
-          "productClass": "Produktklasse für die Zuordnung",
-          "productClassNone": "Keine",
-          "productClassClear": "Keine Produktklasse",
-          "productClassHelp": "Rücknahmesysteme und Gesuche werden über die Klasse zugeordnet. Nur für die Bewertung; wird nicht an Concular gesendet.",
-          "saved": "Auswahl für die Bewertung gespeichert.",
-          "pickerTitle": "Vergleichsprodukt wählen",
-          "pickerDescription": "Die Bewertung vergleicht den Entwurf mit diesem Produkt des synchronisierten Katalogs: seinem GWP je Einheit und seinem CPX.",
-          "search": "Katalog durchsuchen",
-          "searchPlaceholder": "z. B. Wand gemauert",
-          "selectHint": "Klicken Sie ein Produkt an, um es zu wählen.",
-          "selected": "Gewählt: {name}",
-          "searching": "Suche läuft …",
-          "noneMatch": "Kein Produkt passt zur Suche.",
-          "apply": "Als Vergleichsprodukt übernehmen",
-          "cancel": "Abbrechen"
-        },
         "yes": "ja",
         "vetoHit": "{property} = {value}",
         "excluded": "Durch die Regeln der Organisation ausgeschlossen: {reasons}. Die Bewertung ist 0.",
         "check": "Zu prüfen: {reasons}.",
         "basis": {
           "route": {
-            "takeback": "Die Bewertung kommt vom besten Weg: Rücknahme durch „{name}“.",
-            "wanted": "Die Bewertung kommt vom besten Weg: dem Gesuch „{name}“."
+            "takeback": "Aus dem besten Weg: Rücknahme durch „{name}“.",
+            "wanted": "Aus dem besten Weg: dem Gesuch „{name}“."
           },
-          "potential": "Kein Abnehmer rechnet sich, daher zählt das Umweltpotenzial, zu {cap}."
+          "potential": "Kein Abnehmer rechnet sich, daher zählt das Umweltpotenzial, begrenzt auf {cap}."
         },
         "routes": "Wege aus dem Gebäude",
         "moreRoutes": "{count, plural, one {# weiterer Weg} other {# weitere Wege}} nicht angezeigt.",
@@ -809,27 +835,47 @@
           "costsLeftOut": "Ausbau, Entsorgung und Transport sind noch nicht eingerechnet: Sie hängen zu sehr vom Bauteil ab."
         },
         "potential": "Umweltpotenzial",
-        "potentialRaw": "Potenzial vor der Begrenzung",
-        "otherUnit": "Nicht vergleichbar: Das Vergleichsprodukt hat eine andere Einheit",
+        "otherUnit": "Nicht vergleichbar: andere Einheit",
         "confidence": {
           "label": "Sicherheit",
           "high": "Sicher",
           "medium": "Eher sicher",
           "low": "Unsicher",
           "reasons": {
-            "extraction": "Erkennung nur zu {value} sicher",
-            "reference": "Vergleichsprodukt nur zu {value} namensgleich",
-            "unit_mismatch": "Vergleichsprodukt in anderer Einheit: kein vermiedenes GWP",
-            "no_reference": "Kein Vergleichsprodukt: kein Umweltpotenzial",
-            "no_class": "Keine Produktklasse: nichts ließ sich zuordnen",
-            "open_criteria": "Der beste Weg lässt Kriterien offen",
-            "price_unknown": "Für den besten Weg ist kein Preis bekannt",
+            "extraction": "Nur zu {value} sicher erkannt",
+            "reference": "Nur über den Namen gefunden, Übereinstimmung {value}",
+            "unit_mismatch": "Andere Einheit als der Entwurf: kein vermiedenes GWP",
+            "no_reference": "Keins zugeordnet: kein Umweltpotenzial",
+            "no_class": "Nicht gesetzt: kein Abnehmer zuordenbar",
+            "open_criteria": "Lässt Kriterien offen",
+            "price_unknown": "Für den besten Weg nicht bekannt",
             "amount_unclear": "Unklar, wie viel der beste Weg übernimmt",
             "veto_unanswered": "„{property}“ nicht beantwortet: könnte ausschließen"
+          },
+          "reasonTitle": {
+            "extraction": "Erkennung",
+            "reference": "Vergleichsprodukt",
+            "unit_mismatch": "Einheit",
+            "no_reference": "Vergleichsprodukt",
+            "no_class": "Produktklasse",
+            "open_criteria": "Bester Weg",
+            "price_unknown": "Preis",
+            "amount_unclear": "Menge",
+            "veto_unanswered": "Ausschlussregel"
           }
         },
         "excludedShort": "Ausgeschlossen",
-        "columnValue": "{score} · {confidence}"
+        "columnValue": "{score} · {confidence}",
+        "noBasis": "Nicht bewertbar",
+        "notScored": "Nicht bewertbar: kein Abnehmer und kein Vergleichsprodukt.",
+        "openItems": "Offen ({count})",
+        "goTo": {
+          "match": "Zur Zuordnung",
+          "properties": "Zu den Eigenschaften"
+        },
+        "unknown": "Nicht bekannt",
+        "potentialLabel": "Potenzial",
+        "potentialValue": "{raw} → {capped} (ohne Abnehmer auf {cap} begrenzt)"
       }
     },
     "bulk": {
@@ -1210,7 +1256,7 @@
       "amount": "Menge",
       "score": "Bewertung",
       "emptyTop": "Noch kein Produktentwurf hat eine Bewertung.",
-      "fromRoute": "Ein Weg, der sich rechnet",
+      "fromRoute": "Ein Weg zu einem Abnehmer",
       "fromPotential": "Nur das Potenzial",
       "excluded": "Ausgeschlossen",
       "checks": "Zum Prüfen markiert",
@@ -1231,14 +1277,14 @@
     },
     "scoring": {
       "methodTitle": "Wie ein Entwurf bewertet wird",
-      "method": "Die Bewertung sagt, wie lohnend es ist, einen Produktentwurf unbeschädigt aus dem Gebäude zu holen, von 0 bis 100 %. Zuerst die Regeln: Eine Regel kann einen Entwurf ausschließen (Bewertung 0) oder zum Prüfen markieren. Dann ist jedes passende Rücknahmesystem und Gesuch ein Weg, bewertet in Euro: was der Abnehmer zahlt oder verlangt, plus das vermiedene CO₂e zum CO₂-Preis, mal der Passung. Ausbau, Entsorgung und Transport sind noch nicht eingerechnet. Ohne Weg, der sich rechnet, zählt das Umweltpotenzial, begrenzt. Neben der Bewertung sagt die Sicherheit, wie weit man ihr trauen kann.",
+      "method": "Zuerst die Zuordnung: Über seine Produktklasse bekommt ein Entwurf ein Vergleichsprodukt aus dem Katalog und passende Rücknahmesysteme und Gesuche; ohne Klasse bleibt nur der Namensvergleich. Dann die Bewertung, von 0 bis 100 %: Eine Regel kann einen Entwurf ausschließen (Bewertung 0) oder zum Prüfen markieren. Jeder zugeordnete Abnehmer ist ein Weg, bewertet in Euro: was er zahlt oder verlangt, plus das vermiedene CO₂e zum CO₂-Preis, mal der Passung. Ausbau, Entsorgung und Transport sind noch nicht eingerechnet. Ohne Weg, der sich rechnet, zählt das Umweltpotenzial des Vergleichsprodukts, begrenzt. Neben der Bewertung sagt die Sicherheit, wie weit man ihr trauen kann.",
       "environment": {
         "title": "Umweltpotenzial",
         "fullGwp": "Volle Bewertung ab",
         "fullGwpHelp": "Vermiedenes CO₂e, das 100 % ergibt; ein Zehntel davon ({tenth} t) ergibt {score}.",
         "minMatch": "Namensvergleich",
         "minMatchHelp": "Ein Katalogprodukt zählt ab {share} Namensübereinstimmung als Vergleichsprodukt.",
-        "subtitle": "Was ohne Abnehmer zählt: das Vergleichsprodukt, von Hand gewählt oder sonst das namensähnlichste im synchronisierten Katalog.",
+        "subtitle": "Was ohne Abnehmer zählt: GWP und CPX des zugeordneten Vergleichsprodukts. Ohne Vergleichsprodukt gibt es kein Umweltpotenzial.",
         "gwp": "Vermiedenes GWP",
         "cpx": "Concular CPX",
         "tonnes": "{value} t",
@@ -1325,8 +1371,28 @@
         "euros": "{value} €",
         "potentialCap": "Ohne Abnehmer höchstens",
         "potentialCapHelp": "Wie viel ein Entwurf allein aus seinem Umweltpotenzial erreichen kann."
+      },
+      "groups": {
+        "matching": "Zuordnung",
+        "scoring": "Bewertung"
+      },
+      "reference": {
+        "title": "Vergleichsprodukt",
+        "subtitle": "Zuerst ein Katalogprodukt derselben Produktklasse. Nur wo keins eine Klasse hat, zählt der Namensvergleich, und dann erst ab dieser Schwelle."
       }
     },
-    "noProducts": "Noch keine Produktentwürfe. Analysieren Sie die Dokumente des Gebäudes, um welche zu erhalten."
+    "noProducts": "Noch keine Produktentwürfe. Analysieren Sie die Dokumente des Gebäudes, um welche zu erhalten.",
+    "matching": {
+      "title": "Zuordnung",
+      "subtitle": "Worauf die Bewertungen bauen",
+      "withClass": "Mit Produktklasse",
+      "byClass": "Vergleichsprodukt über die Klasse",
+      "byName": "Vergleichsprodukt nur über den Namen",
+      "chosen": "Vergleichsprodukt von Hand gewählt",
+      "withTakers": "Mit Abnehmer",
+      "todo": "{count, plural, one {# Entwurf} other {# Entwürfe}} ohne Vergleichsprodukt",
+      "todoHint": "Ohne Vergleichsprodukt kein Umweltpotenzial. Wählen Sie eines im Entwurf.",
+      "more": "und {count} weitere"
+    }
   }
 }

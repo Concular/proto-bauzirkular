@@ -9,7 +9,7 @@
  *       JOB#<runId>#<documentId>                           one document in a run
  *       DRAFT#<auditId>#<documentId>#P#<productId>         a product draft
  *       DRAFT#<auditId>#<documentId>#I#<productId>#<id>    an instance draft
- *       SCORECHOICE#<auditId>#<documentId>#<productId>      what a person chose for a product draft's score
+ *       SCORECHOICE#<auditId>#<documentId>#<productId>      the reference product a person chose for a product draft
  *
  * Catalogue drafts (products for Concore's product catalogue) belong to the organisation, not to
  * a building, and have a partition of their own:
@@ -109,9 +109,10 @@ export interface DraftRef {
 }
 
 /**
- * What a person chose for scoring a product draft, where the automatic guess is wrong or has
- * nothing to go on: the catalogue product it is compared with, and its product class. Kept apart
- * from the draft: it is the prototype's own, never sent to Concore.
+ * What a person chose for matching a product draft, where the automatic guess is wrong or has
+ * nothing to go on: the catalogue product it is compared with. Kept apart from the draft: it is
+ * the prototype's own, never sent to Concore. The product class is the draft's own property
+ * (`produktklasse`); a class chosen here before is ignored.
  */
 export interface ScoringChoice {
   audit_id: string;
@@ -119,8 +120,6 @@ export interface ScoringChoice {
   product_id: string;
   /** A product of the synced catalogue. */
   reference_product_id?: string;
-  /** A product class code, e.g. `AB.03.04`. */
-  product_class?: string;
   updated_at: string;
 }
 
@@ -329,12 +328,12 @@ export class PipelineStore {
     return items.map(PipelineStore.stored);
   }
 
-  /** Every draft of an audit, products and instances. One query. */
   /** Every draft of the building, products and instances, across its audits. */
   async listBuildingDrafts(pk: string): Promise<StoredDraft[]> {
     return (await this.queryAll(pk, 'DRAFT#')).map(PipelineStore.stored);
   }
 
+  /** Every draft of an audit, products and instances. One query. */
   async listAuditDrafts(pk: string, auditId: string): Promise<StoredDraft[]> {
     return (await this.queryAll(pk, `DRAFT#${auditId}#`)).map(PipelineStore.stored);
   }
@@ -469,10 +468,10 @@ export class PipelineStore {
     return item ? PipelineStore.strip<ScoringChoice>(item) : undefined;
   }
 
-  /** Write a product draft's scoring choice; one that chooses nothing is removed. */
+  /** Write a product draft's matching choice; one that chooses nothing is removed. */
   async putScoringChoice(pk: string, choice: ScoringChoice): Promise<void> {
     const sk = scoringChoiceSk({ auditId: choice.audit_id, documentId: choice.document_id, productId: choice.product_id });
-    if (!choice.reference_product_id && !choice.product_class) {
+    if (!choice.reference_product_id) {
       await this.client.send(new DeleteCommand({ TableName: this.table, Key: { pk, sk } }));
       return;
     }

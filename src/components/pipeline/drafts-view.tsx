@@ -378,13 +378,29 @@ export function DraftsView({
               sortable: false,
             },
             { id: 'instances', header: t('pipeline.drafts.instances'), value: (row) => formatAmount(row.positions, 0, locale), sortable: false },
+            // What the product is matched with: its class, and below it the reference and the takers.
+            {
+              id: 'match',
+              header: t('pipeline.drafts.match.column'),
+              value: (row) => (row.score ? (row.score.match.productClass?.code ?? t('pipeline.drafts.match.noClassShort')) : ''),
+              subtitle: (row) => {
+                const match = row.score?.match;
+                if (!match) return undefined;
+                const reference = t(`pipeline.drafts.match.referenceShort.${match.reference?.source ?? 'none'}`);
+                return `${reference} · ${t('pipeline.drafts.match.takersShort', { count: match.takeback + match.wanted })}`;
+              },
+              sortable: false,
+              width: 220,
+            },
             // How relevant it is to get the product out, and how far to trust that; the Panel says what it is made of.
             {
               id: 'score',
               header: t('pipeline.drafts.score.column'),
               value: (row) =>
-                !row.score || row.score.total === undefined
+                !row.score
                   ? ''
+                  : row.score.total === undefined
+                  ? t('pipeline.drafts.score.noBasis')
                   : row.score.excluded.length > 0
                     ? t('pipeline.drafts.score.excludedShort')
                     : t('pipeline.drafts.score.columnValue', { score: formatPercent(Math.round(row.score.total * 100) / 100, locale), confidence: t(`pipeline.drafts.score.confidence.${row.score.confidence.level}`) }),

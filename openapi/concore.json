@@ -58,11 +58,11 @@
                   "type": "null"
                 }
               ],
-              "description": "Server-side sort applied before pagination (orders the whole filtered set, not just the page). Django-style: `ordering=name` asc, `ordering=-created` desc, comma-separated for tie-breaks (e.g. `status,name`). Sortable fields: name, status, created, modified/updated_at, type, building_name, auditor, progress. Unknown field → 400. Default: name.",
+              "description": "Server-side sort applied before pagination (orders the whole filtered set, not just the page). Django-style: `ordering=name` asc, `ordering=-created` desc, comma-separated for tie-breaks (e.g. `status,name`). Sortable fields: name, status, created, modified/updated_at, status_changed_at, type, building_name, auditor, progress. Unknown field → 400. Default: name.",
               "title": "Ordering"
             },
             "required": false,
-            "description": "Server-side sort applied before pagination (orders the whole filtered set, not just the page). Django-style: `ordering=name` asc, `ordering=-created` desc, comma-separated for tie-breaks (e.g. `status,name`). Sortable fields: name, status, created, modified/updated_at, type, building_name, auditor, progress. Unknown field → 400. Default: name."
+            "description": "Server-side sort applied before pagination (orders the whole filtered set, not just the page). Django-style: `ordering=name` asc, `ordering=-created` desc, comma-separated for tie-breaks (e.g. `status,name`). Sortable fields: name, status, created, modified/updated_at, status_changed_at, type, building_name, auditor, progress. Unknown field → 400. Default: name."
           },
           {
             "in": "query",
@@ -75,6 +75,24 @@
             },
             "required": false,
             "description": "Include soft-deleted audits (they carry a non-null `deleted_at`); default hides them, so a soft-deleted audit otherwise vanishes from the list silently. Bounded tombstone delta: `?include_deleted=true&deleted_at__gte=<last_sync>`. `Fortschritt` counts stay live-only regardless."
+          },
+          {
+            "in": "query",
+            "name": "auditor_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only audits assigned to this auditor: an `auth.User` id, or `me` for the signed-in user (400 with an API key).",
+              "title": "Auditor Id"
+            },
+            "required": false,
+            "description": "Only audits assigned to this auditor: an `auth.User` id, or `me` for the signed-in user (400 with an API key)."
           },
           {
             "in": "query",
@@ -225,6 +243,68 @@
               ],
               "q": "status__name__icontains",
               "title": "Status  Icontains"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status_changed_at",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status_changed_at",
+              "title": "Status Changed At"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status_changed_at__gte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status_changed_at__gte",
+              "title": "Status Changed At  Gte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status_changed_at__lte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status_changed_at__lte",
+              "title": "Status Changed At  Lte"
             },
             "required": false
           },
@@ -515,6 +595,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -611,6 +692,606 @@
           {
             "all_of": [
               "audits:create"
+            ]
+          }
+        ],
+        "x-features": [
+          "audits",
+          "module:audit"
+        ]
+      }
+    },
+    "/api/v2/ca/audit/status-counts": {
+      "get": {
+        "operationId": "status_counts",
+        "summary": "Audit Status Counts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "building_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Building Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status__in",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Comma-separated status slugs.",
+              "title": "Status  In"
+            },
+            "required": false,
+            "description": "Comma-separated status slugs."
+          },
+          {
+            "in": "query",
+            "name": "auditor_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "An `auth.User` id, or `me` for the signed-in user.",
+              "title": "Auditor Id"
+            },
+            "required": false,
+            "description": "An `auth.User` id, or `me` for the signed-in user."
+          },
+          {
+            "in": "query",
+            "name": "id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "id",
+              "title": "Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "name",
+              "title": "Name"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "name__icontains",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "name__icontains",
+              "title": "Name  Icontains"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "building_layout_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "building_layout_id",
+              "title": "Building Layout Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "um_location_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "um_location_id",
+              "title": "Um Location Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "organisation_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "organisation_id",
+              "title": "Organisation Id"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status__name",
+              "title": "Status"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status__icontains",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status__name__icontains",
+              "title": "Status  Icontains"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status_changed_at",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status_changed_at",
+              "title": "Status Changed At"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status_changed_at__gte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status_changed_at__gte",
+              "title": "Status Changed At  Gte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "status_changed_at__lte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "status_changed_at__lte",
+              "title": "Status Changed At  Lte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "type",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "type",
+              "title": "Type"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "type__icontains",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "type__icontains",
+              "title": "Type  Icontains"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "deleted_at",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "deleted_at",
+              "title": "Deleted At"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "deleted_at__gte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "deleted_at__gte",
+              "title": "Deleted At  Gte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "deleted_at__lte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "deleted_at__lte",
+              "title": "Deleted At  Lte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "created",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "created",
+              "title": "Created"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "created__gte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "created__gte",
+              "title": "Created  Gte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "created__lte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "created__lte",
+              "title": "Created  Lte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "modified",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "modified",
+              "title": "Modified"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "modified__gte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "modified__gte",
+              "title": "Modified  Gte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "modified__lte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "modified__lte",
+              "title": "Modified  Lte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "updated_at",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "modified",
+              "title": "Updated At"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "updated_at__gte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "modified__gte",
+              "title": "Updated At  Gte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "updated_at__lte",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "format": "date-time",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "q": "modified__lte",
+              "title": "Updated At  Lte"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "compare_days",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 366,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Also return `previous`: the counts from the newest nightly snapshot at least this many days old. Unfiltered calls only.",
+              "title": "Compare Days"
+            },
+            "required": false,
+            "description": "Also return `previous`: the counts from the newest nightly snapshot at least this many days old. Unfiltered calls only."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AuditStatusCountsSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "**Requires:** all of audits:read\n\n**Requires plan feature:** audits",
+        "tags": [
+          "Audits"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "audits:read"
             ]
           }
         ],
@@ -2499,6 +3180,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -3552,6 +4234,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -4579,6 +5262,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -4918,6 +5602,7 @@
             "name": "limit",
             "schema": {
               "default": 50,
+              "maximum": 500,
               "minimum": 0,
               "title": "Limit",
               "type": "integer"
@@ -5681,6 +6366,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -6459,6 +7145,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -6912,6 +7599,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -8447,6 +9135,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -9706,6 +10395,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -10969,6 +11659,82 @@
         ]
       }
     },
+    "/api/v2/building/{building_id}/legacy-audits": {
+      "get": {
+        "operationId": "legacy_audits",
+        "summary": "Legacy Audits",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Building Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LegacyAuditSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "The building's legacy CSV audits with their ingestion report, newest first. Together with GET /ifc/?building_id= it lists every material source of the building.\n\n**Requires:** all of buildings:read",
+        "tags": [
+          "Building"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "buildings:read"
+            ]
+          }
+        ],
+        "x-features": [
+          "module:building"
+        ]
+      }
+    },
     "/api/v2/building_product/search": {
       "post": {
         "operationId": "search_building_products",
@@ -10989,6 +11755,8 @@
             "name": "page_size",
             "schema": {
               "default": 25,
+              "maximum": 500,
+              "minimum": 1,
               "title": "Page Size",
               "type": "integer"
             },
@@ -12144,6 +12912,51 @@
           {
             "all_of": [
               "building_products:publish"
+            ]
+          }
+        ],
+        "x-features": [
+          "module:building_product"
+        ]
+      }
+    },
+    "/api/v2/building_product/compliance/conformities": {
+      "get": {
+        "operationId": "list_conformity_columns",
+        "summary": "List Conformity Columns",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConformityColumnOUT"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The conformities product compliance is shown by (reference data), each with the certifications that accept it: A1, A2, then the rest by name; certifications by name. Sonstige is left out, and Keine is never listed as a certification, so a conformity linked only to Keine (KBOB) comes with none. `environmental.compliance.by_conformity` of every product follows this list.\n\n**Requires:** all of building_products:read",
+        "tags": [
+          "BuildingProduct"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "building_products:read"
             ]
           }
         ],
@@ -13617,6 +14430,75 @@
         ]
       }
     },
+    "/api/v2/dashboard_lca/{building_id}/operational_energy/check": {
+      "get": {
+        "operationId": "energy_check",
+        "summary": "Building Operational Energy Check",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "building_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Building Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "query",
+            "name": "certification_id",
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Certification Id"
+            },
+            "required": false
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OperationalEnergyCheckOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "**Requires:** all of dashboard_lca:read",
+        "tags": [
+          "DashboardLCA"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "dashboard_lca:read"
+            ]
+          }
+        ],
+        "x-features": [
+          "module:dashboard_lca"
+        ]
+      }
+    },
     "/api/v2/dashboard_lca/{building_id}/operational_emissions": {
       "get": {
         "operationId": "operational_emissions",
@@ -13692,6 +14574,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DashboardBuildingGeneralEmissions"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedErrorOUT"
                 }
               }
             }
@@ -14055,6 +14947,8 @@
             "name": "page_size",
             "schema": {
               "default": 100,
+              "maximum": 500,
+              "minimum": 1,
               "title": "Page Size",
               "type": "integer"
             },
@@ -14329,6 +15223,8 @@
             "name": "page_size",
             "schema": {
               "default": 100,
+              "maximum": 500,
+              "minimum": 1,
               "title": "Page Size",
               "type": "integer"
             },
@@ -17556,6 +18452,22 @@
             },
             "required": false,
             "description": "Django-style: `ordering=name_de`, `ordering=-modified`, comma-separated for tie-breaks. Sortable: name_de, name_en, database, reference_unit, conformity, manufacturer, data_type, created, modified. Unknown field: 400. Default: relevance with a `term`, else name_de."
+          },
+          {
+            "in": "query",
+            "name": "search_mode",
+            "schema": {
+              "default": "any_word",
+              "description": "How `term` matches. `any_word`: a row needs one word, as a word prefix. `all_words`: a row needs every word, also inside a compound (`wolle` finds `Mineralwolle`); names containing all words come first. If no row has every word, the rows with the most words are returned.",
+              "enum": [
+                "any_word",
+                "all_words"
+              ],
+              "title": "Search Mode",
+              "type": "string"
+            },
+            "required": false,
+            "description": "How `term` matches. `any_word`: a row needs one word, as a word prefix. `all_words`: a row needs every word, also inside a compound (`wolle` finds `Mineralwolle`); names containing all words come first. If no row has every word, the rows with the most words are returned."
           },
           {
             "in": "query",
@@ -22554,6 +23466,27 @@
               "type": "boolean"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "module",
+            "schema": {
+              "anyOf": [
+                {
+                  "items": {
+                    "$ref": "#/components/schemas/EventModule"
+                  },
+                  "type": "array"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only events and operations of these modules (repeatable). Each event type's module is on GET /event-types.",
+              "title": "Module"
+            },
+            "required": false,
+            "description": "Only events and operations of these modules (repeatable). Each event type's module is on GET /event-types."
           }
         ],
         "responses": {
@@ -22572,7 +23505,7 @@
             }
           }
         },
-        "description": "Newest-first feed of ungrouped events + operations for the caller's active organisation. Requires an organisation context (X-Organisation header or an org-scoped API key). System bookkeeping (passport_block_refresh) is hidden unless include_machine=true.\n\n**Requires:** all of event_sourcing:timeline",
+        "description": "Newest-first feed of ungrouped events + operations for the caller's active organisation. Requires an organisation context (X-Organisation header or an org-scoped API key). System bookkeeping (passport_block_refresh) is hidden unless include_machine=true. Building activity is not in the event log; GET /activity serves it.\n\n**Requires:** all of event_sourcing:timeline",
         "tags": [
           "EventSourcing"
         ],
@@ -23141,7 +24074,7 @@
             }
           }
         },
-        "description": "Catalog of every recognised event type code.\n\n**Requires:** all of event_sourcing:read",
+        "description": "Catalog of every recognised event type code and the module it belongs to. Readable with the timeline permission, so timeline rows can be labelled.\n\n**Requires:** any of event_sourcing:read, event_sourcing:timeline",
         "tags": [
           "EventSourcing"
         ],
@@ -23155,8 +24088,9 @@
         ],
         "x-permissions": [
           {
-            "all_of": [
-              "event_sourcing:read"
+            "any_of": [
+              "event_sourcing:read",
+              "event_sourcing:timeline"
             ]
           }
         ],
@@ -23361,6 +24295,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -23650,6 +24585,8 @@
             "name": "page_size",
             "schema": {
               "default": 100,
+              "maximum": 500,
+              "minimum": 1,
               "title": "Page Size",
               "type": "integer"
             },
@@ -23686,7 +24623,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ObjectListIN"
+                "$ref": "#/components/schemas/SearchableObjectListIN"
               }
             }
           },
@@ -23821,6 +24758,16 @@
               }
             }
           },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
           "404": {
             "description": "Not Found",
             "content": {
@@ -23832,7 +24779,7 @@
             }
           }
         },
-        "description": "Trigger an asynchronous inventory export for a building.\n\n**Requires:** all of inventory:export\n\n**Requires plan feature:** inventory-exports",
+        "description": "Trigger an asynchronous inventory export for a building. 402 unless `inventory-exports` is licensed for the building (its organisation's or its own licence).\n\n**Requires:** all of inventory:export",
         "tags": [
           "Inventory"
         ],
@@ -23840,7 +24787,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ObjectListIN"
+                "$ref": "#/components/schemas/SearchableObjectListIN"
               }
             }
           },
@@ -23862,7 +24809,6 @@
           }
         ],
         "x-features": [
-          "inventory-exports",
           "module:inventory"
         ]
       }
@@ -23968,6 +24914,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -24924,6 +25871,20 @@
           },
           {
             "in": "query",
+            "name": "product_ids",
+            "schema": {
+              "description": "Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`.",
+              "items": {
+                "type": "integer"
+              },
+              "title": "Product Ids",
+              "type": "array"
+            },
+            "required": false,
+            "description": "Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`."
+          },
+          {
+            "in": "query",
             "name": "category_ids",
             "schema": {
               "items": {
@@ -24933,6 +25894,20 @@
               "type": "array"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "product_class",
+            "schema": {
+              "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Product Class",
+              "type": "array"
+            },
+            "required": false,
+            "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes."
           },
           {
             "in": "query",
@@ -25740,6 +26715,20 @@
           },
           {
             "in": "query",
+            "name": "product_ids",
+            "schema": {
+              "description": "Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`.",
+              "items": {
+                "type": "integer"
+              },
+              "title": "Product Ids",
+              "type": "array"
+            },
+            "required": false,
+            "description": "Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`."
+          },
+          {
+            "in": "query",
             "name": "category_ids",
             "schema": {
               "items": {
@@ -25749,6 +26738,20 @@
               "type": "array"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "product_class",
+            "schema": {
+              "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Product Class",
+              "type": "array"
+            },
+            "required": false,
+            "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes."
           },
           {
             "in": "query",
@@ -28099,6 +29102,20 @@
           },
           {
             "in": "query",
+            "name": "product_ids",
+            "schema": {
+              "description": "Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`.",
+              "items": {
+                "type": "integer"
+              },
+              "title": "Product Ids",
+              "type": "array"
+            },
+            "required": false,
+            "description": "Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`."
+          },
+          {
+            "in": "query",
             "name": "category_ids",
             "schema": {
               "items": {
@@ -28108,6 +29125,20 @@
               "type": "array"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "product_class",
+            "schema": {
+              "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Product Class",
+              "type": "array"
+            },
+            "required": false,
+            "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes."
           },
           {
             "in": "query",
@@ -29735,7 +30766,7 @@
             }
           }
         },
-        "description": "Edit many (product, platform) rows in one request (events: platform_product_edit, product_edit). Every patch field is presence-based. Per-row partial success: each row is written in its own savepoint and reported independently, so read `results` rather than the status code. Re-sending a batch is safe — a row that already succeeded is re-applied to the same values — but it emits a duplicate no-op event per such row, so prefer re-sending only the rows `results` reported as failed. A batch that is empty or larger than 100 rows is refused with 400, and nothing is written. A failed row's `error` is readable text; a refusal a client branches on also sets the row's `code` and `params`: `not_seller` for a product the caller may not write (as the 403 of `PUT /platform-products/{product_id}`), `project_shop_mismatch` for a `project_id` naming a project whose shop does not show the published product (as the 409 there).\n\n**Requires:** all of marketplace:products:bulk-write; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator",
+        "description": "Edit many (product, platform) rows in one request (events: platform_product_edit, product_edit, product_variant_edit). Every patch field is presence-based. `available_from`, `locations`, `price_mode` and `vat_percentage` go onto every variant of the listing; a row's `variants_changed` counts the variants whose value changed, and a listing without variants succeeds with 0. Per-row partial success: each row is written in its own savepoint and reported independently, so read `results` rather than the status code. Re-sending a batch is safe — a row that already succeeded is re-applied to the same values — but it emits a duplicate no-op event per such row, so prefer re-sending only the rows `results` reported as failed. A batch that is empty or larger than 100 rows is refused with 400, and nothing is written. A failed row's `error` is readable text; a refusal a client branches on also sets the row's `code` and `params`: `not_seller` for a product the caller may not write (as the 403 of `PUT /platform-products/{product_id}`), `project_shop_mismatch` for a `project_id` naming a project whose shop does not show the published product (as the 409 there).\n\n**Requires:** all of marketplace:products:bulk-write; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator",
         "tags": [
           "Marketplace"
         ],
@@ -31124,6 +32155,20 @@
               "type": "array"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "product_class",
+            "schema": {
+              "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.",
+              "items": {
+                "type": "string"
+              },
+              "title": "Product Class",
+              "type": "array"
+            },
+            "required": false,
+            "description": "ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes."
           },
           {
             "in": "query",
@@ -39302,28 +40347,6 @@
           },
           {
             "in": "query",
-            "name": "kind",
-            "schema": {
-              "anyOf": [
-                {
-                  "items": {
-                    "$ref": "#/components/schemas/ProjectKind"
-                  },
-                  "type": "array"
-                },
-                {
-                  "type": "null"
-                }
-              ],
-              "description": "Repeat to match any of several kinds: ?kind=warehouse&kind=collection.",
-              "q": "kind__in",
-              "title": "Kind"
-            },
-            "required": false,
-            "description": "Repeat to match any of several kinds: ?kind=warehouse&kind=collection."
-          },
-          {
-            "in": "query",
             "name": "q",
             "schema": {
               "anyOf": [
@@ -39805,7 +40828,7 @@
             }
           }
         },
-        "description": "Edit project master data (event: project_edit). `title` is required; any other field omitted keeps its value, an explicit `null` clears it (`kind: null` keeps the kind, `slug: null` the slug). A `slug` other than the project's is normalised as on create and taken while the project has never been published; once it has (`first_published_at`), it is 409 `project_slug_immutable`. A `slug` another project of the shop holds, live or deleted, is 409 `project_slug_taken`. `image: {file_upload_id}` stores that IMAGE upload's non-expiring URL as `image_url`; 422 `project_image_invalid` for an unknown upload, one that is no image, or an SVG, and 403 `file_upload_foreign` for an upload of another organisation. `image` and `image_url` together are 422.\n\n**Requires:** all of marketplace:projects:write; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator, marketplace_projects",
+        "description": "Edit project master data (event: project_edit). `title` is required; any other field omitted keeps its value, an explicit `null` clears it (`slug: null` keeps the slug). A `slug` other than the project's is normalised as on create and taken while the project has never been published; once it has (`first_published_at`), it is 409 `project_slug_immutable`. A `slug` another project of the shop holds, live or deleted, is 409 `project_slug_taken`. `image: {file_upload_id}` stores that IMAGE upload's non-expiring URL as `image_url`; 422 `project_image_invalid` for an unknown upload, one that is no image, or an SVG, and 403 `file_upload_foreign` for an upload of another organisation. `image` and `image_url` together are 422.\n\n**Requires:** all of marketplace:projects:write; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator, marketplace_projects",
         "tags": [
           "Marketplace"
         ],
@@ -43681,7 +44704,7 @@
             "schema": {
               "allOf": [
                 {
-                  "description": "``relevance`` ranks by the search term and falls back to ``newest``, or in a collection\nto ``collection``; ``recommended`` puts the shop's recommendations first, by their rank,\nand the rest ``newest``; ``collection`` is the curator's order, ``newest`` outside a\ncollection. ``price_asc``/``price_desc`` order by the lowest/highest price of the matching\nvariants (``on_request`` last), ``amount_desc`` by their summed amount,\n``available_from_asc`` by their earliest availability. ``oldest`` is ``newest`` reversed;\n``title`` is ``title_asc``. Every sort ends on ``product_id``, so paging never repeats or\nskips a product.",
+                  "description": "``relevance`` ranks by the search term and falls back to ``newest``, or in a collection\nto ``collection``; ``recommended`` puts the shop's recommendations first, by their rank,\nand the rest ``newest``; ``collection`` is the curator's order, ``newest`` outside a\ncollection. ``newest`` is by ``published_at``, ``oldest`` its reverse. ``price_asc``/\n``price_desc`` order by the lowest price of the matching variants on ``price_basis`` (a\ngiveaway is 0, ``on_request`` last either way), ``amount_desc`` by their summed amount,\n``available_from_asc`` by their earliest availability. ``title_asc``/``title_desc`` (and\n``title``, which is ``title_asc``) compare German, digit runs as numbers (\"9 cm\" before\n\"10 cm\"). Every sort ends on ``product_id``, so paging never repeats or skips a product.",
                   "enum": [
                     "relevance",
                     "newest",
@@ -43720,12 +44743,14 @@
             "name": "page_size",
             "schema": {
               "default": 25,
-              "maximum": 100,
+              "description": "At most 1000, which reads a whole shop catalogue in one call; out of range is a 422.",
+              "maximum": 1000,
               "minimum": 1,
               "title": "Page Size",
               "type": "integer"
             },
-            "required": false
+            "required": false,
+            "description": "At most 1000, which reads a whole shop catalogue in one call; out of range is a 422."
           },
           {
             "in": "query",
@@ -47425,6 +48450,125 @@
         ]
       }
     },
+    "/api/v2/marketplace/shops/{code}/storefront-projects/order": {
+      "put": {
+        "operationId": "storefront_projects",
+        "summary": "Order Storefront Projects",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "schema": {
+              "title": "Code",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "header",
+            "name": "X-Shop",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The code of the shop to act in; 404 `shop_not_found` for an unknown or inactive code. Omitted: the shop the API key is bound to, else the default shop. A bound key may name only its shop (403 `shop_key_bound`).",
+              "title": "X-Shop"
+            },
+            "required": false,
+            "description": "The code of the shop to act in; 404 `shop_not_found` for an unknown or inactive code. Omitted: the shop the API key is bound to, else the default shop. A bound key may name only its shop (403 `shop_key_bound`)."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ProjectStorefrontPlaceSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Shop code `shop_key_bound`: the API key is bound to another shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedRefusalSchema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found. Shop code `shop_not_found`: `X-Shop` names no live, active shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedRefusalSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content. Shop code `shop_ambiguous`: `X-Shop` names a list or `*`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedRefusalSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Order the projects on the shop's storefront (`/projekte` and the home page): `ids` names each published, active project of the shop exactly once, else 422 `storefront_order_invalid` (reload and sort again). Answers their new places. A project published later shows after the sorted ones until the next order. For a platform admin and a holder of `marketplace:shops:branding` whose active organisation operates the shop: 403 `storefront_forbidden` for anyone else, 404 `shop_not_found` for an unknown code.\n\n**Requires:** all of marketplace:shops:branding; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator",
+        "tags": [
+          "Marketplace"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectStorefrontOrderIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "marketplace:shops:branding"
+            ]
+          },
+          {
+            "all_of": [
+              "module:marketplace"
+            ]
+          }
+        ],
+        "x-features": [
+          "marketplace_operator",
+          "module:marketplace"
+        ]
+      }
+    },
     "/api/v2/marketplace/shops/{code}/mail-settings": {
       "get": {
         "operationId": "get_shop_mail_settings",
@@ -48202,7 +49346,7 @@
             }
           }
         },
-        "description": "Switch the listed categories on or off; `enabled: null` restores the default. Answers every category. 422 `mail_category_invalid` for a category that is not a marketplace mail; 403 `mail_category_staff_only` when anyone but a platform admin switches off a transactional one. For a platform admin and a holder of `marketplace:shops:branding` whose active organisation operates the shop: 403 `shop_not_operated` for anyone else, 404 `shop_not_found` for an unknown code.\n\n**Requires:** all of marketplace:shops:branding; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator",
+        "description": "Switch the listed categories on or off; `enabled: null` restores the default. Answers every category. 422 `mail_category_invalid` for a category that is not a marketplace mail; 403 `mail_category_staff_only` when anyone but a platform admin switches off a transactional one the shop does not have to switch on first. For a platform admin and a holder of `marketplace:shops:branding` whose active organisation operates the shop: 403 `shop_not_operated` for anyone else, 404 `shop_not_found` for an unknown code.\n\n**Requires:** all of marketplace:shops:branding; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator",
         "tags": [
           "Marketplace"
         ],
@@ -50427,6 +51571,26 @@
         "summary": "Backoffice Summary",
         "parameters": [
           {
+            "in": "query",
+            "name": "compare_days",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 366,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Also return `previous` on every row and the total: the counts from the newest nightly snapshot at least this many days old.",
+              "title": "Compare Days"
+            },
+            "required": false,
+            "description": "Also return `previous` on every row and the total: the counts from the newest nightly snapshot at least this many days old."
+          },
+          {
             "in": "header",
             "name": "X-Shop",
             "schema": {
@@ -50503,6 +51667,122 @@
           {
             "all_of": [
               "marketplace:purchase-requests:read"
+            ]
+          },
+          {
+            "all_of": [
+              "module:marketplace"
+            ]
+          }
+        ],
+        "x-features": [
+          "marketplace_operator",
+          "module:marketplace"
+        ]
+      }
+    },
+    "/api/v2/marketplace/backoffice/listing-counts": {
+      "get": {
+        "operationId": "listing_counts",
+        "summary": "Backoffice Listing Counts",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "compare_days",
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 366,
+                  "minimum": 1,
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Also return `previous` on every row: the counts from the newest nightly snapshot at least this many days old.",
+              "title": "Compare Days"
+            },
+            "required": false,
+            "description": "Also return `previous` on every row: the counts from the newest nightly snapshot at least this many days old."
+          },
+          {
+            "in": "header",
+            "name": "X-Shop",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "The code of the shop to act in; 404 `shop_not_found` for an unknown or inactive code. Required once a shop exists: without it 422 `shop_required`. Also `*` (every shop the caller's organisation operates, inactive ones included on a read) or a comma list of codes: each must be a live shop the organisation operates.",
+              "title": "X-Shop"
+            },
+            "required": false,
+            "description": "The code of the shop to act in; 404 `shop_not_found` for an unknown or inactive code. Required once a shop exists: without it 422 `shop_required`. Also `*` (every shop the caller's organisation operates, inactive ones included on a read) or a comma list of codes: each must be a live shop the organisation operates."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackofficeListingCountsSchema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden. Shop code `shop_not_operated`: the caller's organisation does not operate the shop; `shop_key_bound`: the API key is bound to another shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedRefusalSchema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found. Shop code `shop_not_found`: `X-Shop` names no live, active shop.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedRefusalSchema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content. Shop code `shop_required`: no `X-Shop` while a shop exists; `shop_ambiguous`: a list or `*`, which only the unified list reads take.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CodedRefusalSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "Per shop `X-Shop` names, and in `total` over all of them: the sellable listings per derived `state` (as `GET /listings?unsellable=false` counts them, archived ones left out) and the approved sources without a listing (as `GET /backoffice/unlisted-products` counts them). One query per shop, one for the total, plus the unlisted screen's.\n\n**Requires:** all of marketplace:products:read; all of module:marketplace\n\n**Requires plan feature:** marketplace_operator",
+        "tags": [
+          "Marketplace"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "marketplace:products:read"
             ]
           },
           {
@@ -56727,6 +58007,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -57934,6 +59215,298 @@
         ]
       }
     },
+    "/api/v2/organisation/{organisation_id}/guests": {
+      "get": {
+        "operationId": "list_guests",
+        "summary": "List Guests",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/OrganisationGuestSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "Every guest of the organisation's buildings, one entry per person, with the buildings they were invited to and the roles they hold on each.\n\n**Requires:** all of organisations:members_read",
+        "tags": [
+          "Organisations"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:members_read"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/guests/assignable-roles": {
+      "get": {
+        "operationId": "list_guest_assignable_roles",
+        "summary": "List Guest Assignable Roles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RoleSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "The roles a building guest may be given (today only Audit: Client).\n\n**Requires:** all of organisations:members_read",
+        "tags": [
+          "Organisations"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:members_read"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/guests/{user_id}/roles": {
+      "put": {
+        "operationId": "set_guest_roles",
+        "summary": "Set Guest Roles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationGuestSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Give the guest these roles on every building of the organisation they are a guest of. A role applies to those buildings only.\n\n**Requires:** all of organisations:members_manage_permissions",
+        "tags": [
+          "Organisations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestRolesUpdateIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:members_manage_permissions"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/guests/{user_id}/buildings/{building_id}/roles": {
+      "put": {
+        "operationId": "set_guest_building_roles",
+        "summary": "Set Guest Building Roles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "schema": {
+              "title": "User Id",
+              "type": "integer"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "building_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Building Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationGuestSchema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Give the guest these roles on one building.\n\n**Requires:** all of organisations:members_manage_permissions",
+        "tags": [
+          "Organisations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuestRolesUpdateIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:members_manage_permissions"
+            ]
+          }
+        ]
+      }
+    },
     "/api/v2/organisation/roles": {
       "get": {
         "operationId": "get_roles",
@@ -58065,6 +59638,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -58591,6 +60165,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -58887,6 +60462,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -58968,6 +60544,7 @@
             "name": "limit",
             "schema": {
               "default": 100,
+              "maximum": 1000,
               "minimum": 1,
               "title": "Limit",
               "type": "integer"
@@ -59315,6 +60892,37 @@
               "type": "string"
             },
             "required": true
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/KeyStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -59353,7 +60961,7 @@
             }
           }
         },
-        "description": "The organisation's integration API keys, newest first, revoked ones included; never their secret. Storefront keys of a shop are listed under the marketplace.\n\n**Requires:** all of organisations:api_keys_manage",
+        "description": "The organisation's integration API keys with their roles, newest first, revoked ones included; never their secret. `status` filters by state, `search` matches name, description and prefix. Storefront keys of a shop are listed under the marketplace. 403 for a caller authenticated with an API key.\n\n**Requires:** any of organisations:api_keys_read, organisations:api_keys_manage",
         "tags": [
           "Organisations"
         ],
@@ -59367,7 +60975,8 @@
         ],
         "x-permissions": [
           {
-            "all_of": [
+            "any_of": [
+              "organisations:api_keys_read",
               "organisations:api_keys_manage"
             ]
           }
@@ -59399,6 +61008,26 @@
               }
             }
           },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
           "403": {
             "description": "Forbidden",
             "content": {
@@ -59420,7 +61049,7 @@
             }
           }
         },
-        "description": "Create an API key pinned to the organisation, with the default member access unless roles are assigned to it. The answer carries `secret` once. 403 for a caller authenticated with an API key.\n\n**Requires:** all of organisations:api_keys_manage",
+        "description": "Create an API key pinned to the organisation. It expires after `expires_in_days` (90 by default, at most 365) and holds `role_ids`, checked like `PUT …/roles`; without roles it has default member access. The answer carries `secret` once. 402 when the organisation's plan has no API access. 403 for a caller authenticated with an API key.\n\n**Requires:** all of organisations:api_keys_manage\n\n**Requires plan feature:** module:api_docs",
         "tags": [
           "Organisations"
         ],
@@ -59448,10 +61077,270 @@
               "organisations:api_keys_manage"
             ]
           }
+        ],
+        "x-features": [
+          "module:api_docs"
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/api-keys/revit": {
+      "post": {
+        "operationId": "create_revit_api_key",
+        "summary": "Create Revit Api Key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKeyCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Create a key for the Revit add-in: the `Revit add-in` template role, valid for 365 days, acting as the caller. Any member holding the template's permissions may call it (403 otherwise); no API-access licence is needed. The answer carries `secret` once. 503 while the template is not seeded. 403 for a caller authenticated with an API key.",
+        "tags": [
+          "Organisations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganisationRevitKeyIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
         ]
       }
     },
     "/api/v2/organisation/{organisation_id}/api-keys/{key_id}": {
+      "get": {
+        "operationId": "get_api_key",
+        "summary": "Get Api Key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKey"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "One integration API key of the organisation, without its secret. 403 for a caller authenticated with an API key.\n\n**Requires:** any of organisations:api_keys_read, organisations:api_keys_manage",
+        "tags": [
+          "Organisations"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "any_of": [
+              "organisations:api_keys_read",
+              "organisations:api_keys_manage"
+            ]
+          }
+        ]
+      },
+      "patch": {
+        "operationId": "update_api_key",
+        "summary": "Update Api Key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Rename a key, change its description, or set a new expiry counted from now. 400 for a revoked key. 403 for a caller authenticated with an API key.\n\n**Requires:** all of organisations:api_keys_manage",
+        "tags": [
+          "Organisations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganisationAPIKeyUpdateIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:api_keys_manage"
+            ]
+          }
+        ]
+      },
       "delete": {
         "operationId": "revoke_api_key",
         "summary": "Revoke Api Key",
@@ -59502,7 +61391,7 @@
             }
           }
         },
-        "description": "Revoke an API key of the organisation; revoking it again is a no-op.\n\n**Requires:** all of organisations:api_keys_manage",
+        "description": "Revoke an API key of the organisation; revoking it again is a no-op. 403 for a caller authenticated with an API key.\n\n**Requires:** all of organisations:api_keys_manage",
         "tags": [
           "Organisations"
         ],
@@ -59517,6 +61406,377 @@
         "x-permissions": [
           {
             "all_of": [
+              "organisations:api_keys_manage"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/api-keys/{key_id}/rotate": {
+      "post": {
+        "operationId": "rotate_api_key",
+        "summary": "Rotate Api Key",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Created",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKeyCreated"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "402": {
+            "description": "Payment Required",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replace a key with a new secret, acting as the caller, with the same name, description, roles, rate limit and expiry span; `rotated_from_id` names the old key. The old key is revoked at once or keeps working for the `grace` period. 400 for a revoked or expired key; 403 when its roles grant more than the caller holds. 403 for a caller authenticated with an API key.\n\n**Requires:** all of organisations:api_keys_manage\n\n**Requires plan feature:** module:api_docs",
+        "tags": [
+          "Organisations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganisationAPIKeyRotateIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:api_keys_manage"
+            ]
+          }
+        ],
+        "x-features": [
+          "module:api_docs"
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/api-keys/{key_id}/roles": {
+      "put": {
+        "operationId": "set_api_key_roles",
+        "summary": "Set Api Key Roles",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKey"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Replace the key's roles. 400 for a role that is not assignable in the organisation or that bundles member, role or key management; 403 when the roles grant a permission the caller does not hold, or for a caller authenticated with an API key. Private roles staff assigned stay.\n\n**Requires:** all of organisations:api_keys_manage",
+        "tags": [
+          "Organisations"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrganisationAPIKeyRolesIN"
+              }
+            }
+          },
+          "required": true
+        },
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "organisations:api_keys_manage"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/api-keys/{key_id}/permissions": {
+      "get": {
+        "operationId": "get_api_key_permissions",
+        "summary": "Get Api Key Permissions",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKeyAccess"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "The key's effective permissions as API-key auth resolves them, and the organisation's licence features that cap them. 403 for a caller authenticated with an API key.\n\n**Requires:** any of organisations:api_keys_read, organisations:api_keys_manage",
+        "tags": [
+          "Organisations"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "any_of": [
+              "organisations:api_keys_read",
+              "organisations:api_keys_manage"
+            ]
+          }
+        ]
+      }
+    },
+    "/api/v2/organisation/{organisation_id}/api-keys/{key_id}/activity": {
+      "get": {
+        "operationId": "get_api_key_activity",
+        "summary": "Get Api Key Activity",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "key_id",
+            "schema": {
+              "format": "uuid",
+              "title": "Key Id",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationAPIKeyActivity"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
+          }
+        },
+        "description": "Who created, edited, re-roled, rotated, revoked the key and when, newest first, plus when it was last used. 403 for a caller authenticated with an API key.\n\n**Requires:** any of organisations:api_keys_read, organisations:api_keys_manage",
+        "tags": [
+          "Organisations"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "any_of": [
+              "organisations:api_keys_read",
               "organisations:api_keys_manage"
             ]
           }
@@ -59568,6 +61828,28 @@
             },
             "required": false,
             "description": "`any` = at least one of the tags, `all` = every one of them."
+          },
+          {
+            "in": "query",
+            "name": "assignable_to",
+            "schema": {
+              "anyOf": [
+                {
+                  "const": "api_key",
+                  "enum": [
+                    "api_key"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "`api_key` hides roles bundling member, role or key management.",
+              "title": "Assignable To"
+            },
+            "required": false,
+            "description": "`api_key` hides roles bundling member, role or key management."
           }
         ],
         "responses": {
@@ -59596,7 +61878,7 @@
             }
           }
         },
-        "description": "List roles available to an organisation, keyed by row id: the org's own custom roles plus the shared system roles (`is_system=true`, read-only here). Optionally narrowed to one or several tags.\n\n**Requires:** all of organisations:members_manage_permissions",
+        "description": "List roles available to an organisation, keyed by row id: the org's own custom roles plus the shared system roles (`is_system=true`, read-only here). Optionally narrowed to one or several tags. `assignable_to=api_key` keeps only roles an API key may hold; the key templates carry the tag `api-key`.\n\n**Requires:** all of organisations:members_manage_permissions",
         "tags": [
           "Organisations"
         ],
@@ -62618,6 +64900,121 @@
         ]
       }
     },
+    "/api/v2/catalog/catalogs/{key}/releases": {
+      "get": {
+        "operationId": "list_releases",
+        "summary": "List Releases",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReleaseSchema"
+                  },
+                  "title": "Response",
+                  "type": "array"
+                }
+              }
+            }
+          }
+        },
+        "description": "**Requires:** all of property_catalog:read",
+        "tags": [
+          "Property catalog"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "property_catalog:read"
+            ]
+          }
+        ],
+        "x-features": [
+          "module:property_catalog"
+        ]
+      }
+    },
+    "/api/v2/catalog/catalogs/{key}/releases/{version}": {
+      "get": {
+        "operationId": "get_release",
+        "summary": "Get Release",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "key",
+            "schema": {
+              "title": "Key",
+              "type": "string"
+            },
+            "required": true
+          },
+          {
+            "in": "path",
+            "name": "version",
+            "schema": {
+              "title": "Version",
+              "type": "string"
+            },
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseDetailSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "**Requires:** all of property_catalog:read",
+        "tags": [
+          "Property catalog"
+        ],
+        "security": [
+          {
+            "AuthBearer": []
+          },
+          {
+            "AuthAPIKeyWithOrg": []
+          }
+        ],
+        "x-permissions": [
+          {
+            "all_of": [
+              "property_catalog:read"
+            ]
+          }
+        ],
+        "x-features": [
+          "module:property_catalog"
+        ]
+      }
+    },
     "/api/v2/catalog/catalogs/{key}/terms": {
       "get": {
         "operationId": "list_terms",
@@ -62731,6 +65128,32 @@
               "title": "Cursor"
             },
             "required": false
+          },
+          {
+            "in": "query",
+            "name": "selectable",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Selectable"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_hidden",
+            "schema": {
+              "default": false,
+              "title": "Include Hidden",
+              "type": "boolean"
+            },
+            "required": false
           }
         ],
         "responses": {
@@ -62815,6 +65238,16 @@
               "default": "de",
               "title": "Lang",
               "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_hidden",
+            "schema": {
+              "default": false,
+              "title": "Include Hidden",
+              "type": "boolean"
             },
             "required": false
           }
@@ -62975,6 +65408,32 @@
               "default": "de",
               "title": "Lang",
               "type": "string"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "entity_type",
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Entity Type"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_hidden",
+            "schema": {
+              "default": false,
+              "title": "Include Hidden",
+              "type": "boolean"
             },
             "required": false
           }
@@ -63446,6 +65905,16 @@
                 }
               ],
               "title": "Cursor"
+            },
+            "required": false
+          },
+          {
+            "in": "query",
+            "name": "include_hidden",
+            "schema": {
+              "default": false,
+              "title": "Include Hidden",
+              "type": "boolean"
             },
             "required": false
           }
@@ -65332,6 +67801,8 @@
             "name": "page_size",
             "schema": {
               "default": 25,
+              "maximum": 500,
+              "minimum": 1,
               "title": "Page Size",
               "type": "integer"
             },
@@ -65705,8 +68176,19 @@
                 }
               }
             }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResultOUT"
+                }
+              }
+            }
           }
         },
+        "description": "Update the caller's profile. 403 for an API key.",
         "tags": [
           "User"
         ],
@@ -65899,10 +68381,50 @@
           }
         ]
       }
+    },
+    "/api/v2/user/rollouts/public": {
+      "get": {
+        "operationId": "get_public_rollouts",
+        "summary": "Get Public Rollouts",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PublicRolloutsSchema"
+                }
+              }
+            }
+          }
+        },
+        "description": "No login. The feature rollouts for pages without a login (help centre, guest shops) that are on for everyone. Cached for a minute.",
+        "tags": [
+          "User"
+        ]
+      }
     }
   },
   "components": {
     "schemas": {
+      "PublicRolloutsSchema": {
+        "properties": {
+          "rollouts": {
+            "description": "Keys of the rollouts read without a login that are on for everyone.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Rollouts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "rollouts"
+        ],
+        "title": "PublicRolloutsSchema",
+        "type": "object"
+      },
       "MyOrganisationsSchema": {
         "description": "`/my-organisations` payload: the org-independent user block once, plus a\nper-organisation capability block for every membership.",
         "properties": {
@@ -65915,6 +68437,13 @@
             },
             "title": "Organisations",
             "type": "array"
+          },
+          "guest_organisations": {
+            "items": {
+              "$ref": "#/components/schemas/GuestOrganisationSchema"
+            },
+            "title": "Guest Organisations",
+            "type": "array"
           }
         },
         "required": [
@@ -65924,8 +68453,8 @@
         "title": "MyOrganisationsSchema",
         "type": "object"
       },
-      "OrganisationMembershipSchema": {
-        "description": "The user's capabilities within one organisation they belong to.\n\nRoles, permissions, and feature flags are all resolved against this org\nalone, so each block equals what `/me` would return with this org pinned.",
+      "GuestOrganisationSchema": {
+        "description": "An organisation the user is no member of but holds roles in as a building guest.\n\nSend its id as `X-Organisation` to act there; only the audit and approval endpoints\nopen to guests answer, limited to `building_ids`.",
         "properties": {
           "id": {
             "format": "uuid",
@@ -65936,15 +68465,16 @@
             "title": "Name",
             "type": "string"
           },
-          "roles": {
+          "building_ids": {
             "items": {
-              "$ref": "#/components/schemas/MeRole"
+              "format": "uuid",
+              "type": "string"
             },
-            "title": "Roles",
+            "title": "Building Ids",
             "type": "array"
           },
           "permissions": {
-            "description": "Permissions granted to this user *in this organisation*.",
+            "description": "Permissions the guest's building roles grant, on those buildings only.",
             "items": {
               "$ref": "#/components/schemas/PermissionKey"
             },
@@ -65952,33 +68482,20 @@
             "type": "array"
           },
           "feature_flags": {
-            "description": "License feature slugs in effect for this user in this organisation. Each value is a member of the `FeatureKey` enum.",
             "items": {
               "$ref": "#/components/schemas/FeatureKey"
             },
             "title": "Feature Flags",
             "type": "array"
-          },
-          "is_active": {
-            "default": false,
-            "description": "True for the organisation the SPA should treat as 'currently active' — the same fallback `/me.active_org_id` uses (the earliest-joined membership), until a per-user selector is persisted.",
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "is_audit_organisation": {
-            "default": false,
-            "description": "True when this organisation holds the internal Audit organisation licence (set up by Concular staff on behalf of a client).",
-            "title": "Is Audit Organisation",
-            "type": "boolean"
           }
         },
         "required": [
           "id",
           "name",
-          "roles",
+          "building_ids",
           "permissions"
         ],
-        "title": "OrganisationMembershipSchema",
+        "title": "GuestOrganisationSchema",
         "type": "object"
       },
       "FeatureKey": {
@@ -66001,10 +68518,12 @@
           "custom_property_options",
           "export-dgnb-gebauderessourcenpass",
           "export-environmental-report",
+          "integrations",
           "inventory",
           "inventory-exports",
           "lcc",
           "lcc-export",
+          "main-dashboard-retool",
           "mapping",
           "marketplace_collections",
           "marketplace_matchfinding",
@@ -66012,10 +68531,13 @@
           "marketplace_projects",
           "marketplace_seller",
           "marketplace_storefront",
+          "material-sales-flow",
+          "module:activity",
           "module:api_docs",
           "module:approvals",
           "module:asset_portfolio",
           "module:audit",
+          "module:auth",
           "module:backoffice",
           "module:benchmark",
           "module:building",
@@ -66044,8 +68566,10 @@
           "module:product_draft",
           "module:property_catalog",
           "module:property_configuration",
+          "module:release_notes",
           "module:report",
           "module:retool",
+          "module:system",
           "module:umk",
           "module:upload",
           "module:urban_mining",
@@ -66111,6 +68635,7 @@
           "epd:delete",
           "epd:read",
           "epd:update",
+          "event_sourcing:activity",
           "event_sourcing:comment",
           "event_sourcing:read",
           "event_sourcing:timeline",
@@ -66177,10 +68702,12 @@
           "marketplace:shops:write",
           "materials2050:read",
           "materials:read",
+          "module:activity",
           "module:api_docs",
           "module:approvals",
           "module:asset_portfolio",
           "module:audit",
+          "module:auth",
           "module:backoffice",
           "module:benchmark",
           "module:building",
@@ -66209,13 +68736,16 @@
           "module:product_draft",
           "module:property_catalog",
           "module:property_configuration",
+          "module:release_notes",
           "module:report",
           "module:retool",
+          "module:system",
           "module:umk",
           "module:upload",
           "module:urban_mining",
           "module:user",
           "organisations:api_keys_manage",
+          "organisations:api_keys_read",
           "organisations:create",
           "organisations:delete",
           "organisations:domains_create",
@@ -66274,6 +68804,71 @@
         "title": "PermissionKey",
         "type": "string"
       },
+      "OrganisationMembershipSchema": {
+        "description": "The user's capabilities within one organisation they belong to.\n\nRoles, permissions, and feature flags are all resolved against this org\nalone, so each block equals what `/me` would return with this org pinned.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "roles": {
+            "items": {
+              "$ref": "#/components/schemas/MeRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "permissions": {
+            "description": "Permissions granted to this user *in this organisation*.",
+            "items": {
+              "$ref": "#/components/schemas/PermissionKey"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "feature_flags": {
+            "description": "License feature slugs in effect for this user in this organisation. Each value is a member of the `FeatureKey` enum.",
+            "items": {
+              "$ref": "#/components/schemas/FeatureKey"
+            },
+            "title": "Feature Flags",
+            "type": "array"
+          },
+          "rollouts": {
+            "description": "Keys of the feature rollouts on for this user in this organisation: those on for everyone and those targeting the user or the organisation. UI switches only, never a licence check.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Rollouts",
+            "type": "array"
+          },
+          "is_active": {
+            "default": false,
+            "description": "True for the organisation the SPA should treat as 'currently active' — the same fallback `/me.active_org_id` uses (the earliest-joined membership), until a per-user selector is persisted.",
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "is_audit_organisation": {
+            "default": false,
+            "description": "True when this organisation holds the internal Audit organisation licence (set up by Concular staff on behalf of a client).",
+            "title": "Is Audit Organisation",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "roles",
+          "permissions"
+        ],
+        "title": "OrganisationMembershipSchema",
+        "type": "object"
+      },
       "MeRole": {
         "properties": {
           "id": {
@@ -66328,6 +68923,12 @@
           "is_staff": {
             "default": false,
             "title": "Is Staff",
+            "type": "boolean"
+          },
+          "can_manage_licenses": {
+            "default": false,
+            "description": "Staff who may assign, change and end licences in the backoffice.",
+            "title": "Can Manage Licenses",
             "type": "boolean"
           },
           "language": {
@@ -66391,6 +68992,14 @@
               "$ref": "#/components/schemas/FeatureKey"
             },
             "title": "Feature Flags",
+            "type": "array"
+          },
+          "rollouts": {
+            "description": "Keys of the feature rollouts on for this user in this organisation: those on for everyone and those targeting the user or the organisation. UI switches only, never a licence check.",
+            "items": {
+              "type": "string"
+            },
+            "title": "Rollouts",
             "type": "array"
           },
           "active_org_id": {
@@ -67553,6 +70162,11 @@
             ],
             "title": "Options"
           },
+          "deprecated": {
+            "default": false,
+            "title": "Deprecated",
+            "type": "boolean"
+          },
           "value": {
             "title": "Value"
           }
@@ -67603,6 +70217,11 @@
           "child_count": {
             "title": "Child Count",
             "type": "integer"
+          },
+          "deprecated": {
+            "default": false,
+            "title": "Deprecated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -68577,6 +71196,11 @@
               }
             ],
             "title": "Options"
+          },
+          "deprecated": {
+            "default": false,
+            "title": "Deprecated",
+            "type": "boolean"
           }
         },
         "required": [
@@ -68638,6 +71262,27 @@
           "deprecated": {
             "title": "Deprecated",
             "type": "boolean"
+          },
+          "hidden_in": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden In"
+          },
+          "replaced_by": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BreadcrumbSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "has_children": {
             "title": "Has Children",
@@ -68722,6 +71367,25 @@
             "title": "Label",
             "type": "string"
           },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "selectable": {
+            "title": "Selectable",
+            "type": "boolean"
+          },
+          "catch_all": {
+            "title": "Catch All",
+            "type": "boolean"
+          },
           "has_children": {
             "title": "Has Children",
             "type": "boolean"
@@ -68729,6 +71393,11 @@
           "child_count": {
             "title": "Child Count",
             "type": "integer"
+          },
+          "deprecated": {
+            "default": false,
+            "title": "Deprecated",
+            "type": "boolean"
           },
           "ancestors": {
             "anyOf": [
@@ -68749,6 +71418,8 @@
           "id",
           "code",
           "label",
+          "selectable",
+          "catch_all",
           "has_children",
           "child_count"
         ],
@@ -68787,6 +71458,90 @@
         "title": "TermListSchema",
         "type": "object"
       },
+      "ReleaseDetailSchema": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "summary": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Summary",
+            "type": "array"
+          },
+          "diff": {
+            "title": "Diff",
+            "type": "object"
+          },
+          "snapshot": {
+            "title": "Snapshot",
+            "type": "object"
+          }
+        },
+        "required": [
+          "version",
+          "sequence",
+          "published_at",
+          "source_ref",
+          "summary",
+          "diff",
+          "snapshot"
+        ],
+        "title": "ReleaseDetailSchema",
+        "type": "object"
+      },
+      "ReleaseSchema": {
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "string"
+          },
+          "sequence": {
+            "title": "Sequence",
+            "type": "integer"
+          },
+          "published_at": {
+            "format": "date-time",
+            "title": "Published At",
+            "type": "string"
+          },
+          "source_ref": {
+            "title": "Source Ref",
+            "type": "string"
+          },
+          "summary": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Summary",
+            "type": "array"
+          }
+        },
+        "required": [
+          "version",
+          "sequence",
+          "published_at",
+          "source_ref",
+          "summary"
+        ],
+        "title": "ReleaseSchema",
+        "type": "object"
+      },
       "CatalogSchema": {
         "properties": {
           "key": {
@@ -68811,6 +71566,17 @@
               }
             ],
             "title": "Root Count"
+          },
+          "version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Version"
           }
         },
         "required": [
@@ -70663,9 +73429,59 @@
             },
             "title": "Dataset Sources",
             "type": "array"
+          },
+          "by_conformity": {
+            "description": "One entry per conformity of `GET /compliance/conformities`, in its order, held or not.",
+            "items": {
+              "$ref": "#/components/schemas/ConformityComplianceOUT"
+            },
+            "title": "By Conformity",
+            "type": "array"
           }
         },
         "title": "ProductComplianceSchema",
+        "type": "object"
+      },
+      "ConformityComplianceOUT": {
+        "description": "A certification is held under a conformity when the product holds both.",
+        "properties": {
+          "conformity": {
+            "$ref": "#/components/schemas/RefSchema"
+          },
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          },
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/CertificationComplianceOUT"
+            },
+            "title": "Certifications",
+            "type": "array"
+          }
+        },
+        "required": [
+          "conformity",
+          "held"
+        ],
+        "title": "ConformityComplianceOUT",
+        "type": "object"
+      },
+      "CertificationComplianceOUT": {
+        "properties": {
+          "certification": {
+            "$ref": "#/components/schemas/RefSchema"
+          },
+          "held": {
+            "title": "Held",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "certification",
+          "held"
+        ],
+        "title": "CertificationComplianceOUT",
         "type": "object"
       },
       "CircResolutionOUT": {
@@ -74701,43 +77517,8 @@
         "title": "RoleIN",
         "type": "object"
       },
-      "OrganisationAPIKeyIN": {
-        "additionalProperties": false,
+      "OrganisationAPIKeyActivity": {
         "properties": {
-          "name": {
-            "description": "What the key serves, e.g. `Revit add-in`",
-            "minLength": 1,
-            "title": "Name",
-            "type": "string"
-          }
-        },
-        "required": [
-          "name"
-        ],
-        "title": "OrganisationAPIKeyIN",
-        "type": "object"
-      },
-      "OrganisationAPIKeyCreated": {
-        "properties": {
-          "id": {
-            "format": "uuid",
-            "title": "Id",
-            "type": "string"
-          },
-          "name": {
-            "title": "Name",
-            "type": "string"
-          },
-          "is_active": {
-            "description": "False once revoked",
-            "title": "Is Active",
-            "type": "boolean"
-          },
-          "created_at": {
-            "format": "date-time",
-            "title": "Created At",
-            "type": "string"
-          },
           "last_used": {
             "anyOf": [
               {
@@ -74748,22 +77529,111 @@
                 "type": "null"
               }
             ],
+            "description": "Updated at most once an hour",
             "title": "Last Used"
           },
-          "secret": {
-            "description": "The key to send as `X-API-Key`. Shown in this answer only.",
-            "title": "Secret",
+          "changes": {
+            "description": "Newest first",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationAPIKeyChange"
+            },
+            "title": "Changes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changes"
+        ],
+        "title": "OrganisationAPIKeyActivity",
+        "type": "object"
+      },
+      "OrganisationAPIKeyChange": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "action": {
+            "description": "`created`, `updated`, `roles_changed`, `rotated`, `revoked`, `expiry_reminded` or `expired`",
+            "title": "Action",
+            "type": "string"
+          },
+          "actor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Email of who acted; null for the system",
+            "title": "Actor"
+          },
+          "changes": {
+            "description": "Changed fields as `[old, new]`, or the action's details",
+            "title": "Changes",
+            "type": "object"
+          },
+          "at": {
+            "format": "date-time",
+            "title": "At",
             "type": "string"
           }
         },
         "required": [
           "id",
-          "name",
-          "is_active",
-          "created_at",
-          "secret"
+          "action",
+          "changes",
+          "at"
         ],
-        "title": "OrganisationAPIKeyCreated",
+        "title": "OrganisationAPIKeyChange",
+        "type": "object"
+      },
+      "OrganisationAPIKeyAccess": {
+        "properties": {
+          "permissions": {
+            "description": "Permission keys the key holds after roles and key restrictions",
+            "items": {
+              "type": "string"
+            },
+            "title": "Permissions",
+            "type": "array"
+          },
+          "features": {
+            "description": "Licence features of the organisation, which cap the modules it reaches",
+            "items": {
+              "type": "string"
+            },
+            "title": "Features",
+            "type": "array"
+          }
+        },
+        "required": [
+          "permissions",
+          "features"
+        ],
+        "title": "OrganisationAPIKeyAccess",
+        "type": "object"
+      },
+      "OrganisationAPIKeyRolesIN": {
+        "additionalProperties": false,
+        "properties": {
+          "role_ids": {
+            "description": "Replaces the key's roles. Only roles assignable in the organisation, none bundling member, role or key management, and none granting more than the caller holds. Empty returns the key to default member access.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Role Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role_ids"
+        ],
+        "title": "OrganisationAPIKeyRolesIN",
         "type": "object"
       },
       "OrganisationAPIKey": {
@@ -74778,15 +77648,54 @@
             "title": "Name",
             "type": "string"
           },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "description": "Visible start of the secret, e.g. `cc_live_7Hq2`; empty for a legacy key",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "last_four": {
+            "default": "",
+            "description": "Last four characters of the secret, if known",
+            "title": "Last Four",
+            "type": "string"
+          },
           "is_active": {
             "description": "False once revoked",
             "title": "Is Active",
             "type": "boolean"
           },
+          "status": {
+            "$ref": "#/components/schemas/KeyStatus",
+            "description": "`expiring` within 14 days of `expires_at`; `expired` keys are refused"
+          },
+          "source": {
+            "description": "`self_service`, `revit`, `admin` (staff), `shop` or `legacy`",
+            "title": "Source",
+            "type": "string"
+          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null = never expires",
+            "title": "Expires At"
           },
           "last_used": {
             "anyOf": [
@@ -74799,15 +77708,395 @@
               }
             ],
             "title": "Last Used"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Email of the user who revoked the key",
+            "title": "Revoked By"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Email of the user who created the key",
+            "title": "Created By"
+          },
+          "creator_is_member": {
+            "default": true,
+            "description": "False when the user the key acts as is no longer a member",
+            "title": "Creator Is Member",
+            "type": "boolean"
+          },
+          "rotated_from_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The key this one replaced by rotation",
+            "title": "Rotated From Id"
+          },
+          "roles": {
+            "description": "Roles granting the key's permissions. None means read-only access for a `self_service` key and default member access for older keys",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationAPIKeyRole"
+            },
+            "title": "Roles",
+            "type": "array"
           }
         },
         "required": [
           "id",
           "name",
           "is_active",
+          "status",
+          "source",
           "created_at"
         ],
         "title": "OrganisationAPIKey",
+        "type": "object"
+      },
+      "OrganisationAPIKeyRole": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "is_system": {
+            "title": "Is System",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "slug",
+          "is_system"
+        ],
+        "title": "OrganisationAPIKeyRole",
+        "type": "object"
+      },
+      "KeyStatus": {
+        "enum": [
+          "active",
+          "expiring",
+          "expired",
+          "revoked"
+        ],
+        "title": "KeyStatus",
+        "type": "string"
+      },
+      "OrganisationAPIKeyRotateIN": {
+        "additionalProperties": false,
+        "properties": {
+          "grace": {
+            "default": "none",
+            "description": "How long the old key keeps working: `none` revokes it at once",
+            "enum": [
+              "none",
+              "1h",
+              "24h",
+              "7d"
+            ],
+            "title": "Grace",
+            "type": "string"
+          }
+        },
+        "title": "OrganisationAPIKeyRotateIN",
+        "type": "object"
+      },
+      "OrganisationAPIKeyCreated": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "title": "Description",
+            "type": "string"
+          },
+          "prefix": {
+            "default": "",
+            "description": "Visible start of the secret, e.g. `cc_live_7Hq2`; empty for a legacy key",
+            "title": "Prefix",
+            "type": "string"
+          },
+          "last_four": {
+            "default": "",
+            "description": "Last four characters of the secret, if known",
+            "title": "Last Four",
+            "type": "string"
+          },
+          "is_active": {
+            "description": "False once revoked",
+            "title": "Is Active",
+            "type": "boolean"
+          },
+          "status": {
+            "$ref": "#/components/schemas/KeyStatus",
+            "description": "`expiring` within 14 days of `expires_at`; `expired` keys are refused"
+          },
+          "source": {
+            "description": "`self_service`, `revit`, `admin` (staff), `shop` or `legacy`",
+            "title": "Source",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null = never expires",
+            "title": "Expires At"
+          },
+          "last_used": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Used"
+          },
+          "revoked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revoked At"
+          },
+          "revoked_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Email of the user who revoked the key",
+            "title": "Revoked By"
+          },
+          "created_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Email of the user who created the key",
+            "title": "Created By"
+          },
+          "creator_is_member": {
+            "default": true,
+            "description": "False when the user the key acts as is no longer a member",
+            "title": "Creator Is Member",
+            "type": "boolean"
+          },
+          "rotated_from_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The key this one replaced by rotation",
+            "title": "Rotated From Id"
+          },
+          "roles": {
+            "description": "Roles granting the key's permissions. None means read-only access for a `self_service` key and default member access for older keys",
+            "items": {
+              "$ref": "#/components/schemas/OrganisationAPIKeyRole"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "secret": {
+            "description": "The key to send as `X-API-Key`. Shown in this answer only.",
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "is_active",
+          "status",
+          "source",
+          "created_at",
+          "secret"
+        ],
+        "title": "OrganisationAPIKeyCreated",
+        "type": "object"
+      },
+      "OrganisationAPIKeyUpdateIN": {
+        "additionalProperties": false,
+        "description": "Fields left out stay as they are.",
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "description": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description"
+          },
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Days from now until the key stops working, 1–365. `null` means it never expires, which only Concular staff may choose (403 otherwise).",
+            "title": "Expires In Days"
+          }
+        },
+        "title": "OrganisationAPIKeyUpdateIN",
+        "type": "object"
+      },
+      "OrganisationRevitKeyIN": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "default": "",
+            "description": "E.g. the machine or project it serves",
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "title": "OrganisationRevitKeyIN",
+        "type": "object"
+      },
+      "OrganisationAPIKeyIN": {
+        "additionalProperties": false,
+        "properties": {
+          "name": {
+            "description": "What the key serves, e.g. `Revit add-in`",
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          },
+          "description": {
+            "default": "",
+            "description": "What the key is for and who runs it",
+            "title": "Description",
+            "type": "string"
+          },
+          "expires_in_days": {
+            "anyOf": [
+              {
+                "maximum": 365,
+                "minimum": 1,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": 90,
+            "description": "Days from now until the key stops working, 1–365. `null` means it never expires, which only Concular staff may choose (403 otherwise).",
+            "title": "Expires In Days"
+          },
+          "role_ids": {
+            "description": "Roles for the key, checked like `PUT …/roles`. Empty means default member access.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Role Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "OrganisationAPIKeyIN",
         "type": "object"
       },
       "OrganisationDomainUpdateIN": {
@@ -74977,6 +78266,18 @@
             "default": "",
             "title": "Status Display",
             "type": "string"
+          },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed At"
           },
           "type": {
             "default": "",
@@ -76970,6 +80271,89 @@
           "role_name"
         ],
         "title": "OrganisationRoleSchema",
+        "type": "object"
+      },
+      "GuestRolesUpdateIN": {
+        "properties": {
+          "role_ids": {
+            "description": "Roles to give the guest; replaces the current ones. Only the roles of `GET /organisations/{id}/guests/assignable-roles` are accepted; an empty list takes every role away.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Role Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "role_ids"
+        ],
+        "title": "GuestRolesUpdateIN",
+        "type": "object"
+      },
+      "OrganisationGuestSchema": {
+        "properties": {
+          "user_id": {
+            "title": "User Id",
+            "type": "integer"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "buildings": {
+            "items": {
+              "$ref": "#/components/schemas/GuestBuildingSchema"
+            },
+            "title": "Buildings",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "buildings"
+        ],
+        "title": "OrganisationGuestSchema",
+        "type": "object"
+      },
+      "GuestBuildingSchema": {
+        "properties": {
+          "building_id": {
+            "format": "uuid",
+            "title": "Building Id",
+            "type": "string"
+          },
+          "building_name": {
+            "title": "Building Name",
+            "type": "string"
+          },
+          "roles": {
+            "description": "Roles the guest holds on this building; empty means read access only.",
+            "items": {
+              "$ref": "#/components/schemas/RoleSchema"
+            },
+            "title": "Roles",
+            "type": "array"
+          }
+        },
+        "required": [
+          "building_id",
+          "building_name",
+          "roles"
+        ],
+        "title": "GuestBuildingSchema",
         "type": "object"
       },
       "ModulePermissionReplaceIN": {
@@ -79955,7 +83339,7 @@
         "type": "string"
       },
       "CatalogImageSchema": {
-        "description": "``role`` is the caption the source gave the image, e.g. ``primary``.",
+        "description": "``role`` is the caption the source gave the image, e.g. ``primary``.\n\n``url`` is the original, for zoom and download. The sized URLs come from the image CDN,\nwhich may answer 415 for an image it cannot decode (HEIC) and a 302 to the same URL for a\nresult over 4 MB. For an image off the CDN every sized URL is ``url`` and ``srcset`` is\nempty.",
         "properties": {
           "url": {
             "title": "Url",
@@ -79971,6 +83355,30 @@
               }
             ],
             "title": "Role"
+          },
+          "thumbnail_url": {
+            "default": "",
+            "description": "160 px wide: gallery thumbnails.",
+            "title": "Thumbnail Url",
+            "type": "string"
+          },
+          "card_url": {
+            "default": "",
+            "description": "320 px wide: catalogue and collection cards.",
+            "title": "Card Url",
+            "type": "string"
+          },
+          "gallery_url": {
+            "default": "",
+            "description": "1280 px wide: the product page's main image.",
+            "title": "Gallery Url",
+            "type": "string"
+          },
+          "srcset": {
+            "default": "",
+            "description": "An `<img srcset>` from 320 to 1920 px wide; pair it with `sizes` for the slot the image fills.",
+            "title": "Srcset",
+            "type": "string"
           }
         },
         "required": [
@@ -84400,6 +87808,145 @@
         "title": "UnlistedAuditSchema",
         "type": "object"
       },
+      "BackofficeListingCountsSchema": {
+        "properties": {
+          "shops": {
+            "description": "One entry per shop `X-Shop` names, in the order of their names.",
+            "items": {
+              "$ref": "#/components/schemas/ShopListingCountsSchema"
+            },
+            "title": "Shops",
+            "type": "array"
+          },
+          "total": {
+            "$ref": "#/components/schemas/TotalListingCountsSchema",
+            "description": "Over all shops `X-Shop` names, each product once: what `GET /listings` and `GET /backoffice/unlisted-products` count for the same `X-Shop`. Less than the sum of `shops` when a seller sells in several of them."
+          }
+        },
+        "required": [
+          "shops",
+          "total"
+        ],
+        "title": "BackofficeListingCountsSchema",
+        "type": "object"
+      },
+      "TotalListingCountsSchema": {
+        "properties": {
+          "listings": {
+            "$ref": "#/components/schemas/ListingStateCountsSchema"
+          },
+          "unlisted_products": {
+            "title": "Unlisted Products",
+            "type": "integer"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousListingCountsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `compare_days`: the same counts from a nightly snapshot; null without one that old, or when `X-Shop` names other than all of one operator's active shops (the snapshot keeps one total per operator)."
+          }
+        },
+        "required": [
+          "listings",
+          "unlisted_products"
+        ],
+        "title": "TotalListingCountsSchema",
+        "type": "object"
+      },
+      "PreviousListingCountsSchema": {
+        "properties": {
+          "taken_on": {
+            "format": "date",
+            "title": "Taken On",
+            "type": "string"
+          },
+          "listings": {
+            "$ref": "#/components/schemas/ListingStateCountsSchema"
+          },
+          "unlisted_products": {
+            "title": "Unlisted Products",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "taken_on",
+          "listings",
+          "unlisted_products"
+        ],
+        "title": "PreviousListingCountsSchema",
+        "type": "object"
+      },
+      "ListingStateCountsSchema": {
+        "properties": {
+          "draft": {
+            "title": "Draft",
+            "type": "integer"
+          },
+          "incomplete": {
+            "title": "Incomplete",
+            "type": "integer"
+          },
+          "ready": {
+            "title": "Ready",
+            "type": "integer"
+          },
+          "published": {
+            "title": "Published",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "draft",
+          "incomplete",
+          "ready",
+          "published"
+        ],
+        "title": "ListingStateCountsSchema",
+        "type": "object"
+      },
+      "ShopListingCountsSchema": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "listings": {
+            "$ref": "#/components/schemas/ListingStateCountsSchema"
+          },
+          "unlisted_products": {
+            "title": "Unlisted Products",
+            "type": "integer"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousListingCountsSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `compare_days`: the same counts from a nightly snapshot; null without one that old."
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "listings",
+          "unlisted_products"
+        ],
+        "title": "ShopListingCountsSchema",
+        "type": "object"
+      },
       "BackofficeSummarySchema": {
         "properties": {
           "shops": {
@@ -84429,6 +87976,17 @@
           },
           "demands": {
             "$ref": "#/components/schemas/OpenDemandCountsSchema"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousOpenWorkSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `compare_days`: the same counts from a nightly snapshot; null without one that old."
           }
         },
         "required": [
@@ -84436,6 +87994,28 @@
           "demands"
         ],
         "title": "OpenWorkCountsSchema",
+        "type": "object"
+      },
+      "PreviousOpenWorkSchema": {
+        "properties": {
+          "taken_on": {
+            "format": "date",
+            "title": "Taken On",
+            "type": "string"
+          },
+          "purchase_requests": {
+            "$ref": "#/components/schemas/OpenPurchaseRequestCountsSchema"
+          },
+          "demands": {
+            "$ref": "#/components/schemas/OpenDemandCountsSchema"
+          }
+        },
+        "required": [
+          "taken_on",
+          "purchase_requests",
+          "demands"
+        ],
+        "title": "PreviousOpenWorkSchema",
         "type": "object"
       },
       "OpenDemandCountsSchema": {
@@ -84481,6 +88061,17 @@
           },
           "demands": {
             "$ref": "#/components/schemas/OpenDemandCountsSchema"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PreviousOpenWorkSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "With `compare_days`: the same counts from a nightly snapshot; null without one that old."
           },
           "code": {
             "title": "Code",
@@ -86289,7 +89880,7 @@
             "type": "boolean"
           },
           "transactional": {
-            "description": "About the customer's own order; only a platform admin may switch it off.",
+            "description": "About the customer's own order; only a platform admin may switch it off, unless it is off until the shop switches it on.",
             "title": "Transactional",
             "type": "boolean"
           },
@@ -86792,6 +90383,46 @@
           }
         },
         "title": "ShopMailSettingsPatchIN",
+        "type": "object"
+      },
+      "ProjectStorefrontOrderIN": {
+        "additionalProperties": false,
+        "properties": {
+          "ids": {
+            "description": "Every published, active project of the shop, each once, in display order.",
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "ProjectStorefrontOrderIN",
+        "type": "object"
+      },
+      "ProjectStorefrontPlaceSchema": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "description": "Its place in the shop's storefront order, from 1.",
+            "title": "Position",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "position"
+        ],
+        "title": "ProjectStorefrontPlaceSchema",
         "type": "object"
       },
       "StorefrontOrderIN": {
@@ -90182,9 +93813,6 @@
             ],
             "title": "Dismantling End"
           },
-          "kind": {
-            "$ref": "#/components/schemas/ProjectKind"
-          },
           "created_at": {
             "format": "date-time",
             "title": "Created At",
@@ -90203,6 +93831,9 @@
             "description": "Send it back as `If-Match` on `PATCH /projects/{project_id}` and `PUT /projects/{project_id}/positions`. Moves with every write to the project or its positions.",
             "title": "Version",
             "type": "integer"
+          },
+          "storefront": {
+            "$ref": "#/components/schemas/ProjectStorefrontSchema"
           }
         },
         "required": [
@@ -90215,23 +93846,32 @@
           "title",
           "is_active",
           "is_published",
-          "kind",
           "created_at",
           "updated_at",
           "last_event_id",
-          "version"
+          "version",
+          "storefront"
         ],
         "title": "ProjectSchema",
         "type": "object"
       },
-      "ProjectKind": {
-        "enum": [
-          "project",
-          "warehouse",
-          "collection"
-        ],
-        "title": "ProjectKind",
-        "type": "string"
+      "ProjectStorefrontSchema": {
+        "properties": {
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Its place in the shop's storefront order, from 1; null: not sorted yet, shown after the sorted projects, newest first. Kept while it is unpublished.",
+            "title": "Position"
+          }
+        },
+        "title": "ProjectStorefrontSchema",
+        "type": "object"
       },
       "ProjectPositionIN": {
         "description": "One entry of the project's whole ordered position list.\n\nOmitted, ``amount`` keeps a held position's amount and leaves a new one without; an\nexplicit ``null`` clears it.",
@@ -91093,17 +94733,6 @@
               }
             ],
             "title": "Client Name"
-          },
-          "kind": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/ProjectKind"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "description": "Omitted or `null`, the stored kind is kept."
           }
         },
         "required": [
@@ -91241,14 +94870,6 @@
               }
             ],
             "title": "Client Name"
-          },
-          "kind": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/ProjectKind"
-              }
-            ],
-            "default": "project"
           }
         },
         "required": [
@@ -96804,7 +100425,7 @@
         "type": "object"
       },
       "PlatformProductBulkPatchIN": {
-        "description": "What one bulk row changes. Every field is presence-based.\n\nA key the row omits is left as it stands; sending ``null`` clears the field.",
+        "description": "What one bulk row changes. Every field is presence-based.\n\nA key the row omits is left as it stands; sending ``null`` clears the field.\nThe variant fields are written onto every variant of the listing.",
         "properties": {
           "category_id": {
             "anyOf": [
@@ -96862,6 +100483,69 @@
               }
             ],
             "title": "Business Unit Code"
+          },
+          "available_from": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every variant's availability date; null clears it (available now).",
+            "title": "Available From"
+          },
+          "locations": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Replaces every variant's locations; `[]` or null clears them.",
+            "title": "Locations"
+          },
+          "price_mode": {
+            "anyOf": [
+              {
+                "enum": [
+                  "fixed",
+                  "negotiable",
+                  "on_request",
+                  "giveaway"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every variant's price mode; null is refused.",
+            "title": "Price Mode"
+          },
+          "vat_percentage": {
+            "anyOf": [
+              {
+                "exclusiveMaximum": 1,
+                "minimum": 0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Every variant's VAT as a fraction, e.g. 0.19; null is refused. A variant with a net price keeps it and gets gross = net × (1 + VAT); one without keeps its gross price and gets net = gross / (1 + VAT), both rounded half up to the cent.",
+            "title": "Vat Percentage"
           }
         },
         "title": "PlatformProductBulkPatchIN",
@@ -96950,6 +100634,12 @@
             ],
             "description": "The coded refusal's parameters, all strings.",
             "title": "Params"
+          },
+          "variants_changed": {
+            "default": 0,
+            "description": "How many variants the row's variant fields changed; 0 on failure.",
+            "title": "Variants Changed",
+            "type": "integer"
           },
           "item": {
             "anyOf": [
@@ -98904,6 +102594,17 @@
             ],
             "title": "Category Name"
           },
+          "product_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductClassRefSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ProductClass of the audit item behind the listing (`produktklasse`); null when it has none or the code is unknown to the catalog."
+          },
           "item_number": {
             "anyOf": [
               {
@@ -99743,6 +103444,69 @@
         "title": "ListingPassportFactsSchema",
         "type": "object"
       },
+      "ProductClassRefSchema": {
+        "description": "A ProductClass catalog term: a class (level 3) or a level-2 group.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "is_group": {
+            "description": "A level-2 group, not a class.",
+            "title": "Is Group",
+            "type": "boolean"
+          },
+          "deprecated": {
+            "description": "No longer offered in the catalog; kept for display.",
+            "title": "Deprecated",
+            "type": "boolean"
+          },
+          "path": {
+            "description": "Root-first, ending with the term itself.",
+            "items": {
+              "$ref": "#/components/schemas/ProductClassPathStepSchema"
+            },
+            "title": "Path",
+            "type": "array"
+          }
+        },
+        "required": [
+          "code",
+          "label",
+          "level",
+          "is_group",
+          "deprecated",
+          "path"
+        ],
+        "title": "ProductClassRefSchema",
+        "type": "object"
+      },
+      "ProductClassPathStepSchema": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "label"
+        ],
+        "title": "ProductClassPathStepSchema",
+        "type": "object"
+      },
       "ListingBulkIN": {
         "properties": {
           "items": {
@@ -100510,6 +104274,17 @@
               }
             ],
             "title": "Category Name"
+          },
+          "product_class": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProductClassRefSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The ProductClass of the audit item behind the listing (`produktklasse`); null when it has none or the code is unknown to the catalog."
           },
           "item_number": {
             "anyOf": [
@@ -102160,8 +105935,22 @@
         "title": "FileMappingStatusSchema",
         "type": "object"
       },
-      "ObjectListIN": {
+      "SearchableObjectListIN": {
+        "description": "The grid request of the views that implement free-text search; never a preset config.",
         "properties": {
+          "search": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Free-text search ANDed onto `filtering`: every term (3+ characters, double-quoted phrases kept whole) must be contained, case-insensitively, in an object column or its parent's, the matched product, its class or EPDs, the DIN number (prefix) or an IFC property value.",
+            "title": "Search"
+          },
           "filtering": {
             "anyOf": [
               {
@@ -102266,7 +106055,7 @@
         "required": [
           "columns_to_display"
         ],
-        "title": "ObjectListIN",
+        "title": "SearchableObjectListIN",
         "type": "object"
       },
       "ColumnToDisplay": {
@@ -102292,6 +106081,7 @@
           "SummaryTable",
           "IFCProperties",
           "ProductProperties",
+          "CatalogProperties",
           "TemplateVariable",
           "Literal"
         ],
@@ -105334,6 +109124,16 @@
               }
             ],
             "title": "Description"
+          },
+          "module": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EventModule"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -105342,6 +109142,15 @@
         ],
         "title": "EventTypeSchema",
         "type": "object"
+      },
+      "EventModule": {
+        "enum": [
+          "audit",
+          "marketplace",
+          "platform"
+        ],
+        "title": "EventModule",
+        "type": "string"
       },
       "TimelineEntrySchema": {
         "description": "One row in a combined events+operations feed. Exactly one of\n``event``/``operation`` is set, discriminated by ``kind`` — a grouped\nevent never appears as its own entry, only as part of its operation (see\n``GET /operations/{operation_id}/events`` for the members).",
@@ -106672,6 +110481,18 @@
               }
             ],
             "title": "Dataset Source"
+          },
+          "dataset_source_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "version_label of the dataset source",
+            "title": "Dataset Source Version"
           },
           "conformities": {
             "anyOf": [
@@ -109266,6 +113087,115 @@
           "source"
         ],
         "title": "DynamicColumnIN",
+        "type": "object"
+      },
+      "ObjectListIN": {
+        "properties": {
+          "filtering": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Filtering"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "retrieve_ids": {
+            "default": false,
+            "title": "Retrieve Ids",
+            "type": "boolean"
+          },
+          "columns_to_display": {
+            "items": {
+              "$ref": "#/components/schemas/ColumnToDisplay"
+            },
+            "title": "Columns To Display",
+            "type": "array"
+          },
+          "sorting": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Sorting"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": [],
+            "title": "Sorting"
+          },
+          "grouping": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ColumnToDisplay"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": [],
+            "title": "Grouping"
+          },
+          "include_matches": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": true,
+            "title": "Include Matches"
+          },
+          "one_row_per_object": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "One Row Per Object"
+          },
+          "apply_masking": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": false,
+            "title": "Apply Masking"
+          },
+          "include_ifc_id": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": true,
+            "title": "Include Ifc Id"
+          }
+        },
+        "required": [
+          "columns_to_display"
+        ],
+        "title": "ObjectListIN",
         "type": "object"
       },
       "EnvironmentalImpactExportOUT": {
@@ -112041,6 +115971,38 @@
           "certification_id"
         ],
         "title": "DashboardBuildingOperationalEmissions",
+        "type": "object"
+      },
+      "OperationalEnergyCheckOUT": {
+        "properties": {
+          "building_id": {
+            "format": "uuid",
+            "title": "Building Id",
+            "type": "string"
+          },
+          "certification_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Certification Id"
+          },
+          "has_data": {
+            "title": "Has Data",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "building_id",
+          "certification_id",
+          "has_data"
+        ],
+        "title": "OperationalEnergyCheckOUT",
         "type": "object"
       },
       "DashboardBuildingOperationalEnergy": {
@@ -115939,6 +119901,32 @@
         "title": "EPDComplianceOUT",
         "type": "object"
       },
+      "ConformityColumnOUT": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "certifications": {
+            "items": {
+              "$ref": "#/components/schemas/RefSchema"
+            },
+            "title": "Certifications",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "ConformityColumnOUT",
+        "type": "object"
+      },
       "ProductPublicationIN": {
         "properties": {
           "publish": {
@@ -118051,6 +122039,104 @@
         "title": "PaginatedBuildingProductSchema",
         "type": "object"
       },
+      "LegacyAuditSchema": {
+        "description": "A legacy CSV audit of the building; ``report`` is its ingestion result, when it has one.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "building_id": {
+            "format": "uuid",
+            "title": "Building Id",
+            "type": "string"
+          },
+          "title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title"
+          },
+          "created": {
+            "format": "date-time",
+            "title": "Created",
+            "type": "string"
+          },
+          "created_by_id": {
+            "title": "Created By Id",
+            "type": "integer"
+          },
+          "created_by_name": {
+            "default": "",
+            "title": "Created By Name",
+            "type": "string"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LegacyIngestionReportSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "building_id",
+          "created",
+          "created_by_id"
+        ],
+        "title": "LegacyAuditSchema",
+        "type": "object"
+      },
+      "LegacyIngestionReportSchema": {
+        "properties": {
+          "source_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source Type"
+          },
+          "total_objects": {
+            "title": "Total Objects",
+            "type": "integer"
+          },
+          "discarded_objects": {
+            "title": "Discarded Objects",
+            "type": "integer"
+          },
+          "details": {
+            "anyOf": [
+              {
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Details"
+          }
+        },
+        "required": [
+          "total_objects",
+          "discarded_objects"
+        ],
+        "title": "LegacyIngestionReportSchema",
+        "type": "object"
+      },
       "InventoryOverlapOUT": {
         "properties": {
           "building_id": {
@@ -120091,6 +124177,17 @@
             },
             "title": "Media",
             "type": "object"
+          },
+          "product_class_source": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PropertySourceSchema"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where the `produktklasse` value came from. Null when unset or unknown."
           }
         },
         "required": [
@@ -120108,6 +124205,38 @@
           "type"
         ],
         "title": "AuditableItemSchema",
+        "type": "object"
+      },
+      "PropertySourceSchema": {
+        "properties": {
+          "method": {
+            "description": "How the value was set: \"manual\" (a user), or the backfill method (\"din276\", \"din276_group\", \"din276+text\", \"din276+rule\", \"ebkp_h\", …).",
+            "title": "Method",
+            "type": "string"
+          },
+          "set_at": {
+            "format": "date-time",
+            "title": "Set At",
+            "type": "string"
+          },
+          "set_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Name of the user who set it; null for the backfill.",
+            "title": "Set By"
+          }
+        },
+        "required": [
+          "method",
+          "set_at"
+        ],
+        "title": "PropertySourceSchema",
         "type": "object"
       },
       "AuditableItemMediaSchema": {
@@ -123764,6 +127893,18 @@
             "title": "Status Display",
             "type": "string"
           },
+          "status_changed_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status Changed At"
+          },
           "type": {
             "default": "",
             "title": "Type",
@@ -124099,6 +128240,107 @@
           "label"
         ],
         "title": "AuditStatusChoiceSchema",
+        "type": "object"
+      },
+      "AuditStatusCountsSchema": {
+        "description": "Audits per status; ``none`` counts audits without a status. ``deleted`` is left out.",
+        "properties": {
+          "requested": {
+            "default": 0,
+            "title": "Requested",
+            "type": "integer"
+          },
+          "in_preparation": {
+            "default": 0,
+            "title": "In Preparation",
+            "type": "integer"
+          },
+          "in_progress": {
+            "default": 0,
+            "title": "In Progress",
+            "type": "integer"
+          },
+          "afterwork": {
+            "default": 0,
+            "title": "Afterwork",
+            "type": "integer"
+          },
+          "released": {
+            "default": 0,
+            "title": "Released",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "none": {
+            "default": 0,
+            "title": "None",
+            "type": "integer"
+          },
+          "previous": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AuditStatusCountsPreviousSchema"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "title": "AuditStatusCountsSchema",
+        "type": "object"
+      },
+      "AuditStatusCountsPreviousSchema": {
+        "properties": {
+          "requested": {
+            "default": 0,
+            "title": "Requested",
+            "type": "integer"
+          },
+          "in_preparation": {
+            "default": 0,
+            "title": "In Preparation",
+            "type": "integer"
+          },
+          "in_progress": {
+            "default": 0,
+            "title": "In Progress",
+            "type": "integer"
+          },
+          "afterwork": {
+            "default": 0,
+            "title": "Afterwork",
+            "type": "integer"
+          },
+          "released": {
+            "default": 0,
+            "title": "Released",
+            "type": "integer"
+          },
+          "completed": {
+            "default": 0,
+            "title": "Completed",
+            "type": "integer"
+          },
+          "none": {
+            "default": 0,
+            "title": "None",
+            "type": "integer"
+          },
+          "taken_on": {
+            "format": "date",
+            "title": "Taken On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "taken_on"
+        ],
+        "title": "AuditStatusCountsPreviousSchema",
         "type": "object"
       },
       "AuditIN": {

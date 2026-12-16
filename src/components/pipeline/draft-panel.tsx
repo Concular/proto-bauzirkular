@@ -16,7 +16,8 @@ import type { PropertyInput } from '@/pipeline/drafts';
 import { deleteDraftAction, updateDraftAction, type DraftField } from '@/server/actions/pipeline';
 import type { DraftDetail, DraftView } from '@/server/queries/pipeline';
 import { type FieldValue, PropertyFields, toFieldValue, toPropertyInput } from './property-fields';
-import { ScoreSection } from './score-section';
+import { MatchTab } from './match-tab';
+import { ScoreTab } from './score-tab';
 import { usePipelineMessages } from './use-pipeline-messages';
 
 type Values = { name: string; description: string; amount: string; unit: ConcoreUnit; properties: Record<string, FieldValue> };
@@ -258,12 +259,15 @@ function UnmappedSection({ product }: { product: DraftView }) {
   );
 }
 
-type PanelTab = 'details' | 'instances';
+type PanelTab = 'details' | 'properties' | 'match' | 'score' | 'instances';
 
 /**
- * One product draft in a Panel next to the drafts table: "Details" (the form, then what the
- * extractor found) and "Instances". The page loads the product for `?open=`; closing removes
- * the parameter. Everything is read-only unless the draft's state is `draft`.
+ * One product draft in a Panel next to the drafts table, in five tabs: "Details" (name, amount,
+ * description, sources), "Properties" (the audit's properties, conflicts and what the extractor
+ * could not map; both form tabs share one form and its footer), "Matching" and "Score" (absent
+ * when there is nothing to score with), and "Instances". The page loads the product for
+ * `?open=`; closing removes the parameter. Everything is read-only unless the draft's state is
+ * `draft`.
  */
 export function DraftPanel({
   buildingId,
@@ -291,7 +295,8 @@ export function DraftPanel({
   const [confirmClose, setConfirmClose] = useState(false);
   const reasons = orderedReasons(product.reviewReasons, product.blockers);
   // The footer belongs to the product form only (Panel: a footer only for a form that must be saved).
-  const footer = tab === 'details' && form.editable;
+  const footer = (tab === 'details' || tab === 'properties') && form.editable;
+  const scored = product.score !== undefined;
   // A Panel does not guard unsaved work itself, so closing asks first.
   const unsaved = form.dirty || instances.some((instance) => instance.id === editingId);
 
@@ -304,6 +309,13 @@ export function DraftPanel({
           label: t('pipeline.drafts.views'),
           items: [
             { value: 'details', label: t('pipeline.drafts.tabDetails') },
+            { value: 'properties', label: t('pipeline.drafts.tabProperties') },
+            ...(scored
+              ? [
+                  { value: 'match' as const, label: t('pipeline.drafts.tabMatch') },
+                  { value: 'score' as const, label: t('pipeline.drafts.tabScore') },
+                ]
+              : []),
             { value: 'instances', label: t('pipeline.drafts.tabInstances', { count: formatAmount(instances.length, 0, locale) }) },
           ],
           value: tab,
@@ -335,8 +347,15 @@ export function DraftPanel({
             ))}
           </div>
 
-          {tab === 'details' ? (
-            <DetailsTab buildingId={buildingId} form={form} product={product} classOptions={detail.classOptions} />
+          {tab === 'details' || tab === 'properties' ? (
+            <>
+              <FormAlerts form={form} product={product} />
+              {tab === 'details' ? <DetailsTab form={form} product={product} /> : <PropertiesTab form={form} product={product} />}
+            </>
+          ) : tab === 'match' ? (
+            <MatchTab buildingId={buildingId} product={product} onGoToProperties={() => setTab('properties')} />
+          ) : tab === 'score' ? (
+            <ScoreTab product={product} onGoTo={setTab} />
           ) : instances.length === 0 ? (
             <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noInstances')}</p>
           ) : (
@@ -379,68 +398,30 @@ export function DraftPanel({
   );
 }
 
-/** The product form, then what the extractor found: properties, unmapped attributes, sources. */
-function DetailsTab({
-  buildingId,
-  form,
-  product,
-  classOptions,
-}: {
-  buildingId: string;
-  form: ReturnType<typeof useDraftForm>;
-  product: DraftView;
-  classOptions: DraftDetail['classOptions'];
-}) {
+/** What stops or warns about saving, above both form tabs; at most two at once, the error first. */
+function FormAlerts({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
+  const t = useTranslations();
+  if (!form.problem && form.editable && !product.commitError) return null;
+  return (
+    <div className="flex flex-col gap-gap-stack">
+      {form.problem && <AlertBox type="error" description={form.problem} />}
+      {!form.editable ? (
+        <AlertBox type="info" description={t('pipeline.drafts.notEditable')} />
+      ) : (
+        product.commitError && !form.problem && <AlertBox type="warning" description={t('pipeline.drafts.commitError')} />
+      )}
+    </div>
+  );
+}
+
+/** The product's own fields, then where the extractor found it. */
+function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
   const t = useTranslations();
   const locale = useLocale();
 
   return (
     <>
-      <div className="flex flex-col gap-gap-stack">
-        {/* At most two alerts at once, the error first */}
-        {form.problem && <AlertBox type="error" description={form.problem} />}
-        {!form.editable ? (
-          <AlertBox type="info" description={t('pipeline.drafts.notEditable')} />
-        ) : (
-          product.commitError && !form.problem && <AlertBox type="warning" description={t('pipeline.drafts.commitError')} />
-        )}
-        <DraftFields form={form} withDescription />
-      </div>
-
-      <Section title={t('pipeline.drafts.properties')}>
-        {form.editable && product.fields.length > 0 ? (
-          <PropertyFields
-            fields={product.fields}
-            values={form.values.properties}
-            onChange={form.changeProperty}
-            errors={form.errors.properties ?? {}}
-            disabled={form.pending}
-          />
-        ) : product.properties.length === 0 ? (
-          <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noProperties')}</p>
-        ) : (
-          <KeyValueList items={product.properties.map((property) => ({ key: property.slug, label: property.label, value: property.value }))} />
-        )}
-      </Section>
-
-      <ScoreSection buildingId={buildingId} product={product} classOptions={classOptions} />
-
-      {product.conflicts.length > 0 && (
-        <Section title={t('pipeline.drafts.conflicts')}>
-          <AlertText type="warning" description={t('pipeline.drafts.conflictsHint')} />
-          <KeyValueList
-            items={product.conflicts.map((conflict) => ({
-              key: conflict.slug,
-              label: conflict.label,
-              value: conflict.values
-                .map((option) => t('pipeline.drafts.conflictValue', { value: option.value, positions: t('pipeline.drafts.positionCount', { count: option.positions }) }))
-                .join(' · '),
-            }))}
-          />
-        </Section>
-      )}
-
-      {product.unmapped.length > 0 && <UnmappedSection product={product} />}
+      <DraftFields form={form} withDescription />
 
       {product.sources.length > 0 && (
         <Section title={t('pipeline.drafts.sources')}>
@@ -459,6 +440,46 @@ function DetailsTab({
           </ul>
         </Section>
       )}
+    </>
+  );
+}
+
+/** The audit's properties as a form, then where the positions disagreed and what could not be mapped. */
+function PropertiesTab({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
+  const t = useTranslations();
+
+  return (
+    <>
+      {form.editable && product.fields.length > 0 ? (
+        <PropertyFields
+          fields={product.fields}
+          values={form.values.properties}
+          onChange={form.changeProperty}
+          errors={form.errors.properties ?? {}}
+          disabled={form.pending}
+        />
+      ) : product.properties.length === 0 ? (
+        <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noProperties')}</p>
+      ) : (
+        <KeyValueList items={product.properties.map((property) => ({ key: property.slug, label: property.label, value: property.value }))} />
+      )}
+
+      {product.conflicts.length > 0 && (
+        <Section title={t('pipeline.drafts.conflicts')}>
+          <AlertText type="warning" description={t('pipeline.drafts.conflictsHint')} />
+          <KeyValueList
+            items={product.conflicts.map((conflict) => ({
+              key: conflict.slug,
+              label: conflict.label,
+              value: conflict.values
+                .map((option) => t('pipeline.drafts.conflictValue', { value: option.value, positions: t('pipeline.drafts.positionCount', { count: option.positions }) }))
+                .join(' · '),
+            }))}
+          />
+        </Section>
+      )}
+
+      {product.unmapped.length > 0 && <UnmappedSection product={product} />}
     </>
   );
 }

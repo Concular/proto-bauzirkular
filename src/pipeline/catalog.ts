@@ -54,7 +54,12 @@ export interface CatalogEntry {
   reference_unit?: string;
   life_span?: number;
   din?: { id: string; number?: string; name?: string };
-  product_class?: { id: string; name?: string };
+  /**
+   * The product's class. `code` is a code of Concore's product class catalog (`AB.01.02`), what
+   * matching joins a draft by. Concore's catalogue products carry no such code yet (their class
+   * is an older, separate list), so the sync leaves it empty and references are found by name.
+   */
+  product_class?: { id: string; name?: string; code?: string };
   /** The organisation that owns the product in Concore. Absent for a product without an owner. */
   organisation_id?: string;
   is_public: boolean;

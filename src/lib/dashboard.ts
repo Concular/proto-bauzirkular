@@ -4,6 +4,7 @@
  * the scoring itself is `scoreFromInputs` (`src/pipeline/scoring.ts`), so the dashboard shows
  * what the drafts list will show once the settings are saved.
  */
+import type { ReferenceSource } from '@/pipeline/draft-matching';
 import { type Confidence, type ScoreResult, type ScoringSettings, scoreFromInputs } from '@/pipeline/scoring';
 import type { DashboardProduct } from '@/server/queries/dashboard';
 
@@ -19,6 +20,10 @@ export type ScoredProduct = DashboardProduct & {
   check: boolean;
   /** The best route's expected value in EUR, when the score comes from a route. */
   expected: number | undefined;
+  /** How its reference product was found; absent without one. */
+  reference: ReferenceSource | undefined;
+  /** Take-back systems and wanted records it is matched with. */
+  takers: number;
 };
 
 export type ScoreStats = {
@@ -31,10 +36,13 @@ export type ScoreStats = {
   excluded: number;
   checks: number;
   confidence: Record<Confidence['level'], number>;
-  /** Scored from a route that pays off, or from the potential alone. */
-  fromRoute: number;
-  fromPotential: number;
-  withReference: number;
+  /**
+   * What the scores rest on, one row per product (the rows add up to all products): excluded by a
+   * rule; else from a taker, from the environment potential, or nothing to score.
+   */
+  basis: { route: number; potential: number; excluded: number; unscored: number };
+  /** What matching found ("Zuordnung"). */
+  matching: { withClass: number; byClass: number; byName: number; chosen: number; withoutReference: number; withTakers: number };
   withTakeback: number;
   withWanted: number;
   /** Avoided GWP of the products with a reference in their unit, kg CO₂e. */
@@ -56,6 +64,8 @@ export function scoreStats(products: DashboardProduct[], settings: ScoringSettin
       excluded,
       check: result.checks.length > 0,
       expected: result.basis === 'route' && !excluded ? result.routes[0]?.expected : undefined,
+      reference: result.reference?.source,
+      takers: product.inputs.routes.length,
     };
   });
   const totals = scored.flatMap((product) => (product.total === undefined ? [] : [product.total]));
@@ -70,9 +80,20 @@ export function scoreStats(products: DashboardProduct[], settings: ScoringSettin
     excluded: count((product) => product.excluded),
     checks: count((product) => product.check),
     confidence: { high: count((p) => p.confidence === 'high'), medium: count((p) => p.confidence === 'medium'), low: count((p) => p.confidence === 'low') },
-    fromRoute: count((product) => product.basis === 'route' && (product.expected ?? 0) > 0),
-    fromPotential: count((product) => product.basis === 'potential' && !product.excluded),
-    withReference: count((product) => product.inputs.environment !== undefined && product.inputs.environment.match >= settings.environment.min_reference_match),
+    basis: {
+      excluded: count((product) => product.excluded),
+      route: count((product) => !product.excluded && product.basis === 'route'),
+      potential: count((product) => !product.excluded && product.basis === 'potential'),
+      unscored: count((product) => !product.excluded && product.basis === undefined),
+    },
+    matching: {
+      withClass: count((product) => Boolean(product.inputs.product_class)),
+      byClass: count((product) => product.reference === 'class'),
+      byName: count((product) => product.reference === 'name'),
+      chosen: count((product) => product.reference === 'chosen'),
+      withoutReference: count((product) => product.reference === undefined),
+      withTakers: count((product) => product.takers > 0),
+    },
     withTakeback: count((product) => product.inputs.routes.some((route) => route.kind === 'takeback')),
     withWanted: count((product) => product.inputs.routes.some((route) => route.kind === 'wanted')),
     avoidedKg: results.reduce((sum, result) => sum + (result.gwp_avoided ?? 0), 0),

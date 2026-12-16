@@ -28,9 +28,18 @@ const tenthScore = (full: number) => Math.log10(1 + full / 10) / Math.log10(1 + 
 
 const sameSettings = (a: ScoringSettings, b: ScoringSettings) => JSON.stringify(a) === JSON.stringify(b);
 
+/** A rule on this property that triggers on its first value: yes for a yes/no property, the first choice otherwise. */
+const ruleOn = (option: VetoPropertyOption, effect: VetoEffect = 'exclude'): VetoRule => ({
+  property: option.slug,
+  value: option.type === 'boolean' ? 'true' : (option.choices[0]?.value ?? ''),
+  effect,
+});
+
 /**
- * The scoring method of the organisation, explained and editable: the vetoes, how routes out of
- * the building are valued in EUR, the environment potential, and the match criteria. Every change
+ * The method of the organisation, explained and editable, in two groups. Matching ("Zuordnung"):
+ * when a product found by name counts as the reference, and how the match criteria weigh. Scoring
+ * ("Bewertung"): the vetoes, how routes out of the building are valued in EUR, the environment
+ * potential. Every change
  * is scored at once against this building's product drafts (saved settings against the settings
  * chosen here); Save makes them the organisation's, so every draft score uses them.
  */
@@ -108,7 +117,9 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   );
 
   const environmentWeights = [preview.environment.gwp_weight, preview.environment.cpx_weight];
-  const criterionWeights = CRITERIA.map((criterion) => preview.criteria[criterion]);
+  const criterionWeights = CRITERIA.map((criterion) => preview.matching.criteria[criterion]);
+  // A new rule starts on a yes/no property where there is one: its value then always fits.
+  const firstProperty = data.scoring.properties.find((property) => property.type === 'boolean') ?? data.scoring.properties[0];
   const tonnes = (kg: number) => formatAmount(kg / 1000, 0, locale);
 
   return (
@@ -136,6 +147,30 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           </div>
         </Card>
 
+        <h3 className="pt-gap-stack typo-heading-section text-fg-default">{t('scoring.groups.matching')}</h3>
+        <SectionCard title={t('scoring.reference.title')} subtitle={t('scoring.reference.subtitle')}>
+          <SettingRows>
+            {stepRow('minMatch', t('scoring.environment.minMatch'), t('scoring.environment.minMatchHelp', { share: percent(preview.matching.min_reference_match) }), SCORING_STEPS.min_reference_match, preview.matching.min_reference_match, (match) => t(`scoring.environment.matchSteps.${SCORING_STEPS.min_reference_match.indexOf(match as 0.3) as 0 | 1 | 2}`), (draft, match) => void (draft.matching.min_reference_match = match))}
+          </SettingRows>
+        </SectionCard>
+
+        <SectionCard title={t('scoring.criteria.title')} subtitle={t('scoring.criteria.help')}>
+          <SettingRows shareHeader={t('scoring.shareHeader')}>
+            {CRITERIA.map((criterion) =>
+              weightRow(
+                criterion,
+                t(`scoring.criteria.${criterion}`),
+                undefined,
+                preview.matching.criteria[criterion],
+                criterionWeights,
+                // The criteria object is read-only in the type; the clone made in `change` is ours to fill.
+                (draft, level) => void ((draft.matching.criteria as Record<Criterion, number>)[criterion] = level),
+              ),
+            )}
+          </SettingRows>
+        </SectionCard>
+
+        <h3 className="pt-gap-stack typo-heading-section text-fg-default">{t('scoring.groups.scoring')}</h3>
         <SectionCard title={t('scoring.vetoes.title')} subtitle={t('scoring.vetoes.subtitle')}>
           <div className="flex flex-col divide-y divide-line-default">
             {preview.vetoes.map((rule, index) => (
@@ -156,7 +191,7 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
               size="s"
               iconLeft={IconPlus}
               disabled={pending || preview.vetoes.length >= SCORING_LIMITS.vetoes}
-              onClick={() => change((draft) => void draft.vetoes.push({ property: data.scoring.properties[0]?.slug ?? '', value: 'true', effect: 'exclude' }))}
+              onClick={() => change((draft) => void draft.vetoes.push(firstProperty ? ruleOn(firstProperty) : { property: '', value: '', effect: 'exclude' }))}
             >
               {t('scoring.vetoes.add')}
             </Button>
@@ -176,23 +211,6 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
             {weightRow('gwp', t('scoring.environment.gwp'), t('scoring.environment.gwpHelp'), preview.environment.gwp_weight, environmentWeights, (draft, level) => void (draft.environment.gwp_weight = level))}
             {weightRow('cpx', t('scoring.environment.cpx'), t('scoring.environment.cpxHelp'), preview.environment.cpx_weight, environmentWeights, (draft, level) => void (draft.environment.cpx_weight = level))}
             {stepRow('fullGwp', t('scoring.environment.fullGwp'), t('scoring.environment.fullGwpHelp', { tenth: tonnes(preview.environment.full_gwp_kg / 10), score: percent(tenthScore(preview.environment.full_gwp_kg)) }), SCORING_STEPS.full_gwp_kg, preview.environment.full_gwp_kg, (kg) => t('scoring.environment.tonnes', { value: tonnes(kg) }), (draft, kg) => void (draft.environment.full_gwp_kg = kg))}
-            {stepRow('minMatch', t('scoring.environment.minMatch'), t('scoring.environment.minMatchHelp', { share: percent(preview.environment.min_reference_match) }), SCORING_STEPS.min_reference_match, preview.environment.min_reference_match, (match) => t(`scoring.environment.matchSteps.${SCORING_STEPS.min_reference_match.indexOf(match as 0.3) as 0 | 1 | 2}`), (draft, match) => void (draft.environment.min_reference_match = match))}
-          </SettingRows>
-        </SectionCard>
-
-        <SectionCard title={t('scoring.criteria.title')} subtitle={t('scoring.criteria.help')}>
-          <SettingRows shareHeader={t('scoring.shareHeader')}>
-            {CRITERIA.map((criterion) =>
-              weightRow(
-                criterion,
-                t(`scoring.criteria.${criterion}`),
-                undefined,
-                preview.criteria[criterion],
-                criterionWeights,
-                // The criteria object is read-only in the type; the clone made in `change` is ours to fill.
-                (draft, level) => void ((draft.criteria as Record<Criterion, number>)[criterion] = level),
-              ),
-            )}
           </SettingRows>
         </SectionCard>
       </div>
@@ -341,7 +359,7 @@ function VetoRow({
                 id: option.slug,
                 label: option.label,
                 selected: option.slug === slug,
-                onSelect: () => onChange({ ...rule, property: option.slug, value: option.type === 'boolean' ? 'true' : (option.choices[0]?.value ?? '') }),
+                onSelect: () => onChange(ruleOn(option, rule.effect)),
               })),
             },
           ]}

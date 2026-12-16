@@ -5,6 +5,18 @@ export type ClientOptions = {
 };
 
 /**
+ * PublicRolloutsSchema
+ */
+export type PublicRolloutsSchema = {
+    /**
+     * Rollouts
+     *
+     * Keys of the rollouts read without a login that are on for everyone.
+     */
+    rollouts: Array<string>;
+};
+
+/**
  * MyOrganisationsSchema
  *
  * `/my-organisations` payload: the org-independent user block once, plus a
@@ -16,7 +28,54 @@ export type MyOrganisationsSchema = {
      * Organisations
      */
     organisations: Array<OrganisationMembershipSchema>;
+    /**
+     * Guest Organisations
+     */
+    guest_organisations?: Array<GuestOrganisationSchema>;
 };
+
+/**
+ * GuestOrganisationSchema
+ *
+ * An organisation the user is no member of but holds roles in as a building guest.
+ *
+ * Send its id as `X-Organisation` to act there; only the audit and approval endpoints
+ * open to guests answer, limited to `building_ids`.
+ */
+export type GuestOrganisationSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Building Ids
+     */
+    building_ids: Array<string>;
+    /**
+     * Permissions
+     *
+     * Permissions the guest's building roles grant, on those buildings only.
+     */
+    permissions: Array<PermissionKey>;
+    /**
+     * Feature Flags
+     */
+    feature_flags?: Array<FeatureKey>;
+};
+
+/**
+ * FeatureKey
+ */
+export type FeatureKey = 'analytics-dashboards' | 'archive-building' | 'asset_portfolio' | 'audit_approvals' | 'audit_export_clca' | 'audit_exports' | 'audit_listing_proposal' | 'audit_to_marketplace' | 'audits' | 'b6-xml' | 'building-data-upload-ifc-csv' | 'button-lca-grp-exports-enabled' | 'circular-projects' | 'circularity' | 'custom-view-presets' | 'custom_property_options' | 'export-dgnb-gebauderessourcenpass' | 'export-environmental-report' | 'integrations' | 'inventory' | 'inventory-exports' | 'lcc' | 'lcc-export' | 'main-dashboard-retool' | 'mapping' | 'marketplace_collections' | 'marketplace_matchfinding' | 'marketplace_operator' | 'marketplace_projects' | 'marketplace_seller' | 'marketplace_storefront' | 'material-sales-flow' | 'module:activity' | 'module:api_docs' | 'module:approvals' | 'module:asset_portfolio' | 'module:audit' | 'module:auth' | 'module:backoffice' | 'module:benchmark' | 'module:building' | 'module:building_product' | 'module:circular_project' | 'module:circularity' | 'module:dashboard_lca' | 'module:dynamic_column' | 'module:energy' | 'module:epd' | 'module:event_sourcing' | 'module:geocode' | 'module:ifc' | 'module:inventory' | 'module:lcc' | 'module:license' | 'module:manufacturer' | 'module:mapping_editor' | 'module:marketplace' | 'module:material' | 'module:materials2050' | 'module:notifications' | 'module:organisation' | 'module:passport' | 'module:permissions' | 'module:product_draft' | 'module:property_catalog' | 'module:property_configuration' | 'module:release_notes' | 'module:report' | 'module:retool' | 'module:system' | 'module:umk' | 'module:upload' | 'module:urban_mining' | 'module:user' | 'pdf-report-exports' | 'potfolio-screener' | 'product-management' | 'variant-comparison';
+
+/**
+ * PermissionKey
+ */
+export type PermissionKey = 'asset_portfolio:read' | 'asset_portfolio:write' | 'audit_catalog:create' | 'audit_catalog:delete' | 'audit_catalog:read' | 'audit_catalog:update' | 'audit_items:create' | 'audit_items:delete' | 'audit_items:read' | 'audit_items:update' | 'audit_items:update_next_life_use' | 'audit_items:update_notes' | 'audit_sync:read' | 'audit_sync:submit' | 'audits:circularity_write' | 'audits:create' | 'audits:delete' | 'audits:export_clca' | 'audits:export_pdf' | 'audits:export_xlsx' | 'audits:read' | 'audits:triage' | 'audits:update' | 'backoffice:access' | 'benchmark:read' | 'benchmark:write' | 'building_products:publish' | 'building_products:read' | 'building_products:write' | 'buildings:create' | 'buildings:delete' | 'buildings:read' | 'buildings:update' | 'circular_projects:create' | 'circular_projects:delete' | 'circular_projects:manage_buildings' | 'circular_projects:read' | 'circular_projects:update' | 'circularity:read' | 'circularity:write' | 'dashboard_lca:read' | 'dynamic_columns:create' | 'dynamic_columns:delete' | 'dynamic_columns:read' | 'dynamic_columns:update' | 'energy:read' | 'energy:write' | 'epd:create' | 'epd:delete' | 'epd:read' | 'epd:update' | 'event_sourcing:activity' | 'event_sourcing:comment' | 'event_sourcing:read' | 'event_sourcing:timeline' | 'ifc:create' | 'ifc:delete' | 'ifc:read' | 'ifc:update' | 'ifc:upload' | 'inventory:export' | 'inventory:read' | 'inventory:update' | 'lcc:read' | 'lcc:write' | 'license:archive' | 'license:create' | 'license:features_read' | 'license:read' | 'license:types_create' | 'license:types_delete' | 'license:types_read' | 'license:types_update' | 'license:update' | 'manufacturers:create' | 'manufacturers:read' | 'mapping_objects:read' | 'mapping_objects:update' | 'marketplace:business-units:write' | 'marketplace:catalog:read' | 'marketplace:collections:read' | 'marketplace:collections:share' | 'marketplace:collections:write' | 'marketplace:customers:read' | 'marketplace:customers:write' | 'marketplace:demands:match' | 'marketplace:demands:read' | 'marketplace:demands:submit' | 'marketplace:demands:write' | 'marketplace:listings:delete' | 'marketplace:listings:release' | 'marketplace:listings:shops' | 'marketplace:listings:write' | 'marketplace:partner-products:moderate' | 'marketplace:partner-products:read' | 'marketplace:partner-quotes:release' | 'marketplace:products:bulk-write' | 'marketplace:products:content-status' | 'marketplace:products:read' | 'marketplace:products:write' | 'marketplace:projects:archive' | 'marketplace:projects:publish' | 'marketplace:projects:read' | 'marketplace:projects:write' | 'marketplace:publications:write' | 'marketplace:purchase-requests:accept' | 'marketplace:purchase-requests:allocate' | 'marketplace:purchase-requests:comment' | 'marketplace:purchase-requests:read' | 'marketplace:purchase-requests:submit' | 'marketplace:purchase-requests:write' | 'marketplace:shops:branding' | 'marketplace:shops:members' | 'marketplace:shops:public-links' | 'marketplace:shops:read' | 'marketplace:shops:write' | 'materials2050:read' | 'materials:read' | 'module:activity' | 'module:api_docs' | 'module:approvals' | 'module:asset_portfolio' | 'module:audit' | 'module:auth' | 'module:backoffice' | 'module:benchmark' | 'module:building' | 'module:building_product' | 'module:circular_project' | 'module:circularity' | 'module:dashboard_lca' | 'module:dynamic_column' | 'module:energy' | 'module:epd' | 'module:event_sourcing' | 'module:geocode' | 'module:ifc' | 'module:inventory' | 'module:lcc' | 'module:license' | 'module:manufacturer' | 'module:mapping_editor' | 'module:marketplace' | 'module:material' | 'module:materials2050' | 'module:notifications' | 'module:organisation' | 'module:passport' | 'module:permissions' | 'module:product_draft' | 'module:property_catalog' | 'module:property_configuration' | 'module:release_notes' | 'module:report' | 'module:retool' | 'module:system' | 'module:umk' | 'module:upload' | 'module:urban_mining' | 'module:user' | 'organisations:api_keys_manage' | 'organisations:api_keys_read' | 'organisations:create' | 'organisations:delete' | 'organisations:domains_create' | 'organisations:domains_delete' | 'organisations:domains_read' | 'organisations:domains_update' | 'organisations:members_invite' | 'organisations:members_manage_permissions' | 'organisations:members_read' | 'organisations:members_remove' | 'organisations:members_update' | 'organisations:read' | 'organisations:update' | 'passport:comment' | 'passport:read' | 'passport:write' | 'processing_rules:create' | 'processing_rules:delete' | 'processing_rules:read' | 'processing_rules:update' | 'product_drafts:commit' | 'product_drafts:read' | 'product_drafts:write' | 'property_browser:read' | 'property_catalog:read' | 'property_catalog:value_read' | 'property_catalog:value_write' | 'property_configurations:create' | 'property_configurations:delete' | 'property_configurations:read' | 'property_configurations:update' | 'report:delete' | 'report:read' | 'retool:catalog:read' | 'retool:demands:match' | 'retool:demands:write' | 'retool:partner-products:moderate' | 'retool:partner-products:read' | 'retool:partner-quotes:release' | 'retool:purchase-requests:write' | 'uploads:manage' | 'urban-mining:audits:audit-finished' | 'urban-mining:audits:signoff-client' | 'urban-mining:audits:signoff-internal' | 'urban-mining:inventory:write' | 'urban-mining:locations:write' | 'urban-mining:marketplace:write' | 'urban-mining:products:write' | 'urban-mining:read' | 'urban-mining:transactions:write' | 'urban-mining:transfers:write' | 'urban-mining:wishlist:write' | 'view_presets:manage' | 'view_presets:read';
 
 /**
  * OrganisationMembershipSchema
@@ -52,6 +111,12 @@ export type OrganisationMembershipSchema = {
      */
     feature_flags?: Array<FeatureKey>;
     /**
+     * Rollouts
+     *
+     * Keys of the feature rollouts on for this user in this organisation: those on for everyone and those targeting the user or the organisation. UI switches only, never a licence check.
+     */
+    rollouts?: Array<string>;
+    /**
      * Is Active
      *
      * True for the organisation the SPA should treat as 'currently active' — the same fallback `/me.active_org_id` uses (the earliest-joined membership), until a per-user selector is persisted.
@@ -64,16 +129,6 @@ export type OrganisationMembershipSchema = {
      */
     is_audit_organisation?: boolean;
 };
-
-/**
- * FeatureKey
- */
-export type FeatureKey = 'analytics-dashboards' | 'archive-building' | 'asset_portfolio' | 'audit_approvals' | 'audit_export_clca' | 'audit_exports' | 'audit_listing_proposal' | 'audit_to_marketplace' | 'audits' | 'b6-xml' | 'building-data-upload-ifc-csv' | 'button-lca-grp-exports-enabled' | 'circular-projects' | 'circularity' | 'custom-view-presets' | 'custom_property_options' | 'export-dgnb-gebauderessourcenpass' | 'export-environmental-report' | 'inventory' | 'inventory-exports' | 'lcc' | 'lcc-export' | 'mapping' | 'marketplace_collections' | 'marketplace_matchfinding' | 'marketplace_operator' | 'marketplace_projects' | 'marketplace_seller' | 'marketplace_storefront' | 'module:api_docs' | 'module:approvals' | 'module:asset_portfolio' | 'module:audit' | 'module:backoffice' | 'module:benchmark' | 'module:building' | 'module:building_product' | 'module:circular_project' | 'module:circularity' | 'module:dashboard_lca' | 'module:dynamic_column' | 'module:energy' | 'module:epd' | 'module:event_sourcing' | 'module:geocode' | 'module:ifc' | 'module:inventory' | 'module:lcc' | 'module:license' | 'module:manufacturer' | 'module:mapping_editor' | 'module:marketplace' | 'module:material' | 'module:materials2050' | 'module:notifications' | 'module:organisation' | 'module:passport' | 'module:permissions' | 'module:product_draft' | 'module:property_catalog' | 'module:property_configuration' | 'module:report' | 'module:retool' | 'module:umk' | 'module:upload' | 'module:urban_mining' | 'module:user' | 'pdf-report-exports' | 'potfolio-screener' | 'product-management' | 'variant-comparison';
-
-/**
- * PermissionKey
- */
-export type PermissionKey = 'asset_portfolio:read' | 'asset_portfolio:write' | 'audit_catalog:create' | 'audit_catalog:delete' | 'audit_catalog:read' | 'audit_catalog:update' | 'audit_items:create' | 'audit_items:delete' | 'audit_items:read' | 'audit_items:update' | 'audit_items:update_next_life_use' | 'audit_items:update_notes' | 'audit_sync:read' | 'audit_sync:submit' | 'audits:circularity_write' | 'audits:create' | 'audits:delete' | 'audits:export_clca' | 'audits:export_pdf' | 'audits:export_xlsx' | 'audits:read' | 'audits:triage' | 'audits:update' | 'backoffice:access' | 'benchmark:read' | 'benchmark:write' | 'building_products:publish' | 'building_products:read' | 'building_products:write' | 'buildings:create' | 'buildings:delete' | 'buildings:read' | 'buildings:update' | 'circular_projects:create' | 'circular_projects:delete' | 'circular_projects:manage_buildings' | 'circular_projects:read' | 'circular_projects:update' | 'circularity:read' | 'circularity:write' | 'dashboard_lca:read' | 'dynamic_columns:create' | 'dynamic_columns:delete' | 'dynamic_columns:read' | 'dynamic_columns:update' | 'energy:read' | 'energy:write' | 'epd:create' | 'epd:delete' | 'epd:read' | 'epd:update' | 'event_sourcing:comment' | 'event_sourcing:read' | 'event_sourcing:timeline' | 'ifc:create' | 'ifc:delete' | 'ifc:read' | 'ifc:update' | 'ifc:upload' | 'inventory:export' | 'inventory:read' | 'inventory:update' | 'lcc:read' | 'lcc:write' | 'license:archive' | 'license:create' | 'license:features_read' | 'license:read' | 'license:types_create' | 'license:types_delete' | 'license:types_read' | 'license:types_update' | 'license:update' | 'manufacturers:create' | 'manufacturers:read' | 'mapping_objects:read' | 'mapping_objects:update' | 'marketplace:business-units:write' | 'marketplace:catalog:read' | 'marketplace:collections:read' | 'marketplace:collections:share' | 'marketplace:collections:write' | 'marketplace:customers:read' | 'marketplace:customers:write' | 'marketplace:demands:match' | 'marketplace:demands:read' | 'marketplace:demands:submit' | 'marketplace:demands:write' | 'marketplace:listings:delete' | 'marketplace:listings:release' | 'marketplace:listings:shops' | 'marketplace:listings:write' | 'marketplace:partner-products:moderate' | 'marketplace:partner-products:read' | 'marketplace:partner-quotes:release' | 'marketplace:products:bulk-write' | 'marketplace:products:content-status' | 'marketplace:products:read' | 'marketplace:products:write' | 'marketplace:projects:archive' | 'marketplace:projects:publish' | 'marketplace:projects:read' | 'marketplace:projects:write' | 'marketplace:publications:write' | 'marketplace:purchase-requests:accept' | 'marketplace:purchase-requests:allocate' | 'marketplace:purchase-requests:comment' | 'marketplace:purchase-requests:read' | 'marketplace:purchase-requests:submit' | 'marketplace:purchase-requests:write' | 'marketplace:shops:branding' | 'marketplace:shops:members' | 'marketplace:shops:public-links' | 'marketplace:shops:read' | 'marketplace:shops:write' | 'materials2050:read' | 'materials:read' | 'module:api_docs' | 'module:approvals' | 'module:asset_portfolio' | 'module:audit' | 'module:backoffice' | 'module:benchmark' | 'module:building' | 'module:building_product' | 'module:circular_project' | 'module:circularity' | 'module:dashboard_lca' | 'module:dynamic_column' | 'module:energy' | 'module:epd' | 'module:event_sourcing' | 'module:geocode' | 'module:ifc' | 'module:inventory' | 'module:lcc' | 'module:license' | 'module:manufacturer' | 'module:mapping_editor' | 'module:marketplace' | 'module:material' | 'module:materials2050' | 'module:notifications' | 'module:organisation' | 'module:passport' | 'module:permissions' | 'module:product_draft' | 'module:property_catalog' | 'module:property_configuration' | 'module:report' | 'module:retool' | 'module:umk' | 'module:upload' | 'module:urban_mining' | 'module:user' | 'organisations:api_keys_manage' | 'organisations:create' | 'organisations:delete' | 'organisations:domains_create' | 'organisations:domains_delete' | 'organisations:domains_read' | 'organisations:domains_update' | 'organisations:members_invite' | 'organisations:members_manage_permissions' | 'organisations:members_read' | 'organisations:members_remove' | 'organisations:members_update' | 'organisations:read' | 'organisations:update' | 'passport:comment' | 'passport:read' | 'passport:write' | 'processing_rules:create' | 'processing_rules:delete' | 'processing_rules:read' | 'processing_rules:update' | 'product_drafts:commit' | 'product_drafts:read' | 'product_drafts:write' | 'property_browser:read' | 'property_catalog:read' | 'property_catalog:value_read' | 'property_catalog:value_write' | 'property_configurations:create' | 'property_configurations:delete' | 'property_configurations:read' | 'property_configurations:update' | 'report:delete' | 'report:read' | 'retool:catalog:read' | 'retool:demands:match' | 'retool:demands:write' | 'retool:partner-products:moderate' | 'retool:partner-products:read' | 'retool:partner-quotes:release' | 'retool:purchase-requests:write' | 'uploads:manage' | 'urban-mining:audits:audit-finished' | 'urban-mining:audits:signoff-client' | 'urban-mining:audits:signoff-internal' | 'urban-mining:inventory:write' | 'urban-mining:locations:write' | 'urban-mining:marketplace:write' | 'urban-mining:products:write' | 'urban-mining:read' | 'urban-mining:transactions:write' | 'urban-mining:transfers:write' | 'urban-mining:wishlist:write' | 'view_presets:manage' | 'view_presets:read';
 
 /**
  * MeRole
@@ -122,6 +177,12 @@ export type MeUser = {
      */
     is_staff?: boolean;
     /**
+     * Can Manage Licenses
+     *
+     * Staff who may assign, change and end licences in the backoffice.
+     */
+    can_manage_licenses?: boolean;
+    /**
      * Language
      *
      * Language for notifications and UI copy
@@ -162,6 +223,12 @@ export type MeSchema = {
      * Union of license feature slugs across all organisations the user belongs to. Each value is a member of the `FeatureKey` enum.
      */
     feature_flags?: Array<FeatureKey>;
+    /**
+     * Rollouts
+     *
+     * Keys of the feature rollouts on for this user in this organisation: those on for everyone and those targeting the user or the organisation. UI switches only, never a licence check.
+     */
+    rollouts?: Array<string>;
     /**
      * Active Org Id
      *
@@ -889,6 +956,10 @@ export type MergedPropertySchema = {
      */
     options?: Array<OptionSchema> | null;
     /**
+     * Deprecated
+     */
+    deprecated?: boolean;
+    /**
      * Value
      */
     value?: unknown;
@@ -922,6 +993,10 @@ export type OptionSchema = {
      * Child Count
      */
     child_count: number;
+    /**
+     * Deprecated
+     */
+    deprecated?: boolean;
 };
 
 /**
@@ -1555,6 +1630,10 @@ export type ResolvedPropertySchema = {
      * Options
      */
     options?: Array<OptionSchema> | null;
+    /**
+     * Deprecated
+     */
+    deprecated?: boolean;
 };
 
 /**
@@ -1600,6 +1679,11 @@ export type TermDetailSchema = {
      */
     deprecated: boolean;
     /**
+     * Hidden In
+     */
+    hidden_in?: string | null;
+    replaced_by?: BreadcrumbSchema | null;
+    /**
      * Has Children
      */
     has_children: boolean;
@@ -1644,6 +1728,18 @@ export type TermNodeSchema = {
      */
     label: string;
     /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Selectable
+     */
+    selectable: boolean;
+    /**
+     * Catch All
+     */
+    catch_all: boolean;
+    /**
      * Has Children
      */
     has_children: boolean;
@@ -1651,6 +1747,10 @@ export type TermNodeSchema = {
      * Child Count
      */
     child_count: number;
+    /**
+     * Deprecated
+     */
+    deprecated?: boolean;
     /**
      * Ancestors
      */
@@ -1676,6 +1776,70 @@ export type TermListSchema = {
 };
 
 /**
+ * ReleaseDetailSchema
+ */
+export type ReleaseDetailSchema = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Sequence
+     */
+    sequence: number;
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Source Ref
+     */
+    source_ref: string;
+    /**
+     * Summary
+     */
+    summary: Array<string>;
+    /**
+     * Diff
+     */
+    diff: {
+        [key: string]: unknown;
+    };
+    /**
+     * Snapshot
+     */
+    snapshot: {
+        [key: string]: unknown;
+    };
+};
+
+/**
+ * ReleaseSchema
+ */
+export type ReleaseSchema = {
+    /**
+     * Version
+     */
+    version: string;
+    /**
+     * Sequence
+     */
+    sequence: number;
+    /**
+     * Published At
+     */
+    published_at: string;
+    /**
+     * Source Ref
+     */
+    source_ref: string;
+    /**
+     * Summary
+     */
+    summary: Array<string>;
+};
+
+/**
  * CatalogSchema
  */
 export type CatalogSchema = {
@@ -1695,6 +1859,10 @@ export type CatalogSchema = {
      * Root Count
      */
     root_count?: number | null;
+    /**
+     * Version
+     */
+    version?: string | null;
 };
 
 /**
@@ -2734,6 +2902,40 @@ export type ProductComplianceSchema = {
      * Dataset Sources
      */
     dataset_sources?: Array<RefSchema>;
+    /**
+     * By Conformity
+     *
+     * One entry per conformity of `GET /compliance/conformities`, in its order, held or not.
+     */
+    by_conformity?: Array<ConformityComplianceOut>;
+};
+
+/**
+ * ConformityComplianceOUT
+ *
+ * A certification is held under a conformity when the product holds both.
+ */
+export type ConformityComplianceOut = {
+    conformity: RefSchema;
+    /**
+     * Held
+     */
+    held: boolean;
+    /**
+     * Certifications
+     */
+    certifications?: Array<CertificationComplianceOut>;
+};
+
+/**
+ * CertificationComplianceOUT
+ */
+export type CertificationComplianceOut = {
+    certification: RefSchema;
+    /**
+     * Held
+     */
+    held: boolean;
 };
 
 /**
@@ -5018,49 +5220,85 @@ export type RoleIn = {
 };
 
 /**
- * OrganisationAPIKeyIN
+ * OrganisationAPIKeyActivity
  */
-export type OrganisationApiKeyIn = {
+export type OrganisationApiKeyActivity = {
     /**
-     * Name
+     * Last Used
      *
-     * What the key serves, e.g. `Revit add-in`
+     * Updated at most once an hour
      */
-    name: string;
+    last_used?: string | null;
+    /**
+     * Changes
+     *
+     * Newest first
+     */
+    changes: Array<OrganisationApiKeyChange>;
 };
 
 /**
- * OrganisationAPIKeyCreated
+ * OrganisationAPIKeyChange
  */
-export type OrganisationApiKeyCreated = {
+export type OrganisationApiKeyChange = {
     /**
      * Id
      */
     id: string;
     /**
-     * Name
-     */
-    name: string;
-    /**
-     * Is Active
+     * Action
      *
-     * False once revoked
+     * `created`, `updated`, `roles_changed`, `rotated`, `revoked`, `expiry_reminded` or `expired`
      */
-    is_active: boolean;
+    action: string;
     /**
-     * Created At
-     */
-    created_at: string;
-    /**
-     * Last Used
-     */
-    last_used?: string | null;
-    /**
-     * Secret
+     * Actor
      *
-     * The key to send as `X-API-Key`. Shown in this answer only.
+     * Email of who acted; null for the system
      */
-    secret: string;
+    actor?: string | null;
+    /**
+     * Changes
+     *
+     * Changed fields as `[old, new]`, or the action's details
+     */
+    changes: {
+        [key: string]: unknown;
+    };
+    /**
+     * At
+     */
+    at: string;
+};
+
+/**
+ * OrganisationAPIKeyAccess
+ */
+export type OrganisationApiKeyAccess = {
+    /**
+     * Permissions
+     *
+     * Permission keys the key holds after roles and key restrictions
+     */
+    permissions: Array<string>;
+    /**
+     * Features
+     *
+     * Licence features of the organisation, which cap the modules it reaches
+     */
+    features: Array<string>;
+};
+
+/**
+ * OrganisationAPIKeyRolesIN
+ */
+export type OrganisationApiKeyRolesIn = {
+    /**
+     * Role Ids
+     *
+     * Replaces the key's roles. Only roles assignable in the organisation, none bundling member, role or key management, and none granting more than the caller holds. Empty returns the key to default member access.
+     */
+    role_ids: Array<string>;
 };
 
 /**
@@ -5078,19 +5316,288 @@ export type OrganisationApiKey = {
      */
     name: string;
     /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Prefix
+     *
+     * Visible start of the secret, e.g. `cc_live_7Hq2`; empty for a legacy key
+     */
+    prefix?: string;
+    /**
+     * Last Four
+     *
+     * Last four characters of the secret, if known
+     */
+    last_four?: string;
+    /**
      * Is Active
      *
      * False once revoked
      */
     is_active: boolean;
     /**
+     * `expiring` within 14 days of `expires_at`; `expired` keys are refused
+     */
+    status: KeyStatus;
+    /**
+     * Source
+     *
+     * `self_service`, `revit`, `admin` (staff), `shop` or `legacy`
+     */
+    source: string;
+    /**
      * Created At
      */
     created_at: string;
     /**
+     * Expires At
+     *
+     * Null = never expires
+     */
+    expires_at?: string | null;
+    /**
      * Last Used
      */
     last_used?: string | null;
+    /**
+     * Revoked At
+     */
+    revoked_at?: string | null;
+    /**
+     * Revoked By
+     *
+     * Email of the user who revoked the key
+     */
+    revoked_by?: string | null;
+    /**
+     * Created By
+     *
+     * Email of the user who created the key
+     */
+    created_by?: string | null;
+    /**
+     * Creator Is Member
+     *
+     * False when the user the key acts as is no longer a member
+     */
+    creator_is_member?: boolean;
+    /**
+     * Rotated From Id
+     *
+     * The key this one replaced by rotation
+     */
+    rotated_from_id?: string | null;
+    /**
+     * Roles
+     *
+     * Roles granting the key's permissions. None means read-only access for a `self_service` key and default member access for older keys
+     */
+    roles?: Array<OrganisationApiKeyRole>;
+};
+
+/**
+ * OrganisationAPIKeyRole
+ */
+export type OrganisationApiKeyRole = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Slug
+     */
+    slug: string;
+    /**
+     * Is System
+     */
+    is_system: boolean;
+};
+
+/**
+ * KeyStatus
+ */
+export type KeyStatus = 'active' | 'expiring' | 'expired' | 'revoked';
+
+/**
+ * OrganisationAPIKeyRotateIN
+ */
+export type OrganisationApiKeyRotateIn = {
+    /**
+     * Grace
+     *
+     * How long the old key keeps working: `none` revokes it at once
+     */
+    grace?: 'none' | '1h' | '24h' | '7d';
+};
+
+/**
+ * OrganisationAPIKeyCreated
+ */
+export type OrganisationApiKeyCreated = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Description
+     */
+    description?: string;
+    /**
+     * Prefix
+     *
+     * Visible start of the secret, e.g. `cc_live_7Hq2`; empty for a legacy key
+     */
+    prefix?: string;
+    /**
+     * Last Four
+     *
+     * Last four characters of the secret, if known
+     */
+    last_four?: string;
+    /**
+     * Is Active
+     *
+     * False once revoked
+     */
+    is_active: boolean;
+    /**
+     * `expiring` within 14 days of `expires_at`; `expired` keys are refused
+     */
+    status: KeyStatus;
+    /**
+     * Source
+     *
+     * `self_service`, `revit`, `admin` (staff), `shop` or `legacy`
+     */
+    source: string;
+    /**
+     * Created At
+     */
+    created_at: string;
+    /**
+     * Expires At
+     *
+     * Null = never expires
+     */
+    expires_at?: string | null;
+    /**
+     * Last Used
+     */
+    last_used?: string | null;
+    /**
+     * Revoked At
+     */
+    revoked_at?: string | null;
+    /**
+     * Revoked By
+     *
+     * Email of the user who revoked the key
+     */
+    revoked_by?: string | null;
+    /**
+     * Created By
+     *
+     * Email of the user who created the key
+     */
+    created_by?: string | null;
+    /**
+     * Creator Is Member
+     *
+     * False when the user the key acts as is no longer a member
+     */
+    creator_is_member?: boolean;
+    /**
+     * Rotated From Id
+     *
+     * The key this one replaced by rotation
+     */
+    rotated_from_id?: string | null;
+    /**
+     * Roles
+     *
+     * Roles granting the key's permissions. None means read-only access for a `self_service` key and default member access for older keys
+     */
+    roles?: Array<OrganisationApiKeyRole>;
+    /**
+     * Secret
+     *
+     * The key to send as `X-API-Key`. Shown in this answer only.
+     */
+    secret: string;
+};
+
+/**
+ * OrganisationAPIKeyUpdateIN
+ *
+ * Fields left out stay as they are.
+ */
+export type OrganisationApiKeyUpdateIn = {
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Description
+     */
+    description?: string | null;
+    /**
+     * Expires In Days
+     *
+     * Days from now until the key stops working, 1–365. `null` means it never expires, which only Concular staff may choose (403 otherwise).
+     */
+    expires_in_days?: number | null;
+};
+
+/**
+ * OrganisationRevitKeyIN
+ */
+export type OrganisationRevitKeyIn = {
+    /**
+     * Description
+     *
+     * E.g. the machine or project it serves
+     */
+    description?: string;
+};
+
+/**
+ * OrganisationAPIKeyIN
+ */
+export type OrganisationApiKeyIn = {
+    /**
+     * Name
+     *
+     * What the key serves, e.g. `Revit add-in`
+     */
+    name: string;
+    /**
+     * Description
+     *
+     * What the key is for and who runs it
+     */
+    description?: string;
+    /**
+     * Expires In Days
+     *
+     * Days from now until the key stops working, 1–365. `null` means it never expires, which only Concular staff may choose (403 otherwise).
+     */
+    expires_in_days?: number | null;
+    /**
+     * Role Ids
+     *
+     * Roles for the key, checked like `PUT …/roles`. Empty means default member access.
+     */
+    role_ids?: Array<string>;
 };
 
 /**
@@ -5192,6 +5699,10 @@ export type AuditSchema = {
      * Status Display
      */
     status_display?: string;
+    /**
+     * Status Changed At
+     */
+    status_changed_at?: string | null;
     /**
      * Type
      */
@@ -6255,6 +6766,60 @@ export type OrganisationRoleSchema = {
      * Human-readable role label.
      */
     role_name: string;
+};
+
+/**
+ * GuestRolesUpdateIN
+ */
+export type GuestRolesUpdateIn = {
+    /**
+     * Role Ids
+     *
+     * Roles to give the guest; replaces the current ones. Only the roles of `GET /organisations/{id}/guests/assignable-roles` are accepted; an empty list takes every role away.
+     */
+    role_ids: Array<string>;
+};
+
+/**
+ * OrganisationGuestSchema
+ */
+export type OrganisationGuestSchema = {
+    /**
+     * User Id
+     */
+    user_id: number;
+    /**
+     * Name
+     */
+    name?: string | null;
+    /**
+     * Email
+     */
+    email: string;
+    /**
+     * Buildings
+     */
+    buildings: Array<GuestBuildingSchema>;
+};
+
+/**
+ * GuestBuildingSchema
+ */
+export type GuestBuildingSchema = {
+    /**
+     * Building Id
+     */
+    building_id: string;
+    /**
+     * Building Name
+     */
+    building_name: string;
+    /**
+     * Roles
+     *
+     * Roles the guest holds on this building; empty means read access only.
+     */
+    roles: Array<RoleSchema>;
 };
 
 /**
@@ -7926,6 +8491,11 @@ export type CatalogPriceMode = 'fixed' | 'negotiable' | 'on_request' | 'giveaway
  * CatalogImageSchema
  *
  * ``role`` is the caption the source gave the image, e.g. ``primary``.
+ *
+ * ``url`` is the original, for zoom and download. The sized URLs come from the image CDN,
+ * which may answer 415 for an image it cannot decode (HEIC) and a 302 to the same URL for a
+ * result over 4 MB. For an image off the CDN every sized URL is ``url`` and ``srcset`` is
+ * empty.
  */
 export type CatalogImageSchema = {
     /**
@@ -7936,6 +8506,30 @@ export type CatalogImageSchema = {
      * Role
      */
     role?: string | null;
+    /**
+     * Thumbnail Url
+     *
+     * 160 px wide: gallery thumbnails.
+     */
+    thumbnail_url?: string;
+    /**
+     * Card Url
+     *
+     * 320 px wide: catalogue and collection cards.
+     */
+    card_url?: string;
+    /**
+     * Gallery Url
+     *
+     * 1280 px wide: the product page's main image.
+     */
+    gallery_url?: string;
+    /**
+     * Srcset
+     *
+     * An `<img srcset>` from 320 to 1920 px wide; pair it with `sizes` for the slot the image fills.
+     */
+    srcset?: string;
 };
 
 /**
@@ -10502,6 +11096,97 @@ export type UnlistedAuditSchema = {
 };
 
 /**
+ * BackofficeListingCountsSchema
+ */
+export type BackofficeListingCountsSchema = {
+    /**
+     * Shops
+     *
+     * One entry per shop `X-Shop` names, in the order of their names.
+     */
+    shops: Array<ShopListingCountsSchema>;
+    /**
+     * Over all shops `X-Shop` names, each product once: what `GET /listings` and `GET /backoffice/unlisted-products` count for the same `X-Shop`. Less than the sum of `shops` when a seller sells in several of them.
+     */
+    total: TotalListingCountsSchema;
+};
+
+/**
+ * TotalListingCountsSchema
+ */
+export type TotalListingCountsSchema = {
+    listings: ListingStateCountsSchema;
+    /**
+     * Unlisted Products
+     */
+    unlisted_products: number;
+    /**
+     * With `compare_days`: the same counts from a nightly snapshot; null without one that old, or when `X-Shop` names other than all of one operator's active shops (the snapshot keeps one total per operator).
+     */
+    previous?: PreviousListingCountsSchema | null;
+};
+
+/**
+ * PreviousListingCountsSchema
+ */
+export type PreviousListingCountsSchema = {
+    /**
+     * Taken On
+     */
+    taken_on: string;
+    listings: ListingStateCountsSchema;
+    /**
+     * Unlisted Products
+     */
+    unlisted_products: number;
+};
+
+/**
+ * ListingStateCountsSchema
+ */
+export type ListingStateCountsSchema = {
+    /**
+     * Draft
+     */
+    draft: number;
+    /**
+     * Incomplete
+     */
+    incomplete: number;
+    /**
+     * Ready
+     */
+    ready: number;
+    /**
+     * Published
+     */
+    published: number;
+};
+
+/**
+ * ShopListingCountsSchema
+ */
+export type ShopListingCountsSchema = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Name
+     */
+    name: string;
+    listings: ListingStateCountsSchema;
+    /**
+     * Unlisted Products
+     */
+    unlisted_products: number;
+    /**
+     * With `compare_days`: the same counts from a nightly snapshot; null without one that old.
+     */
+    previous?: PreviousListingCountsSchema | null;
+};
+
+/**
  * BackofficeSummarySchema
  */
 export type BackofficeSummarySchema = {
@@ -10521,6 +11206,22 @@ export type BackofficeSummarySchema = {
  * OpenWorkCountsSchema
  */
 export type OpenWorkCountsSchema = {
+    purchase_requests: OpenPurchaseRequestCountsSchema;
+    demands: OpenDemandCountsSchema;
+    /**
+     * With `compare_days`: the same counts from a nightly snapshot; null without one that old.
+     */
+    previous?: PreviousOpenWorkSchema | null;
+};
+
+/**
+ * PreviousOpenWorkSchema
+ */
+export type PreviousOpenWorkSchema = {
+    /**
+     * Taken On
+     */
+    taken_on: string;
     purchase_requests: OpenPurchaseRequestCountsSchema;
     demands: OpenDemandCountsSchema;
 };
@@ -10559,6 +11260,10 @@ export type OpenPurchaseRequestCountsSchema = {
 export type ShopOpenWorkSchema = {
     purchase_requests: OpenPurchaseRequestCountsSchema;
     demands: OpenDemandCountsSchema;
+    /**
+     * With `compare_days`: the same counts from a nightly snapshot; null without one that old.
+     */
+    previous?: PreviousOpenWorkSchema | null;
     /**
      * Code
      */
@@ -11563,7 +12268,7 @@ export type ShopMailCategorySchema = {
     /**
      * Transactional
      *
-     * About the customer's own order; only a platform admin may switch it off.
+     * About the customer's own order; only a platform admin may switch it off, unless it is off until the shop switches it on.
      */
     transactional: boolean;
     /**
@@ -11819,6 +12524,34 @@ export type ShopMailSettingsPatchIn = {
      * Reminder Working Days
      */
     reminder_working_days?: number | null;
+};
+
+/**
+ * ProjectStorefrontOrderIN
+ */
+export type ProjectStorefrontOrderIn = {
+    /**
+     * Ids
+     *
+     * Every published, active project of the shop, each once, in display order.
+     */
+    ids: Array<string>;
+};
+
+/**
+ * ProjectStorefrontPlaceSchema
+ */
+export type ProjectStorefrontPlaceSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Position
+     *
+     * Its place in the shop's storefront order, from 1.
+     */
+    position: number;
 };
 
 /**
@@ -13896,7 +14629,6 @@ export type ProjectSchema = {
      * Dismantling End
      */
     dismantling_end?: string | null;
-    kind: ProjectKind;
     /**
      * Created At
      */
@@ -13915,12 +14647,20 @@ export type ProjectSchema = {
      * Send it back as `If-Match` on `PATCH /projects/{project_id}` and `PUT /projects/{project_id}/positions`. Moves with every write to the project or its positions.
      */
     version: number;
+    storefront: ProjectStorefrontSchema;
 };
 
 /**
- * ProjectKind
+ * ProjectStorefrontSchema
  */
-export type ProjectKind = 'project' | 'warehouse' | 'collection';
+export type ProjectStorefrontSchema = {
+    /**
+     * Position
+     *
+     * Its place in the shop's storefront order, from 1; null: not sorted yet, shown after the sorted projects, newest first. Kept while it is unpublished.
+     */
+    position?: number | null;
+};
 
 /**
  * ProjectPositionIN
@@ -14405,10 +15145,6 @@ export type ProjectEditIn = {
      * Client Name
      */
     client_name?: string | null;
-    /**
-     * Omitted or `null`, the stored kind is kept.
-     */
-    kind?: ProjectKind | null;
 };
 
 /**
@@ -14477,7 +15213,6 @@ export type ProjectCreateIn = {
      * Client Name
      */
     client_name?: string | null;
-    kind?: ProjectKind;
 };
 
 /**
@@ -17335,6 +18070,7 @@ export type PlatformProductBulkRowIn = {
  * What one bulk row changes. Every field is presence-based.
  *
  * A key the row omits is left as it stands; sending ``null`` clears the field.
+ * The variant fields are written onto every variant of the listing.
  */
 export type PlatformProductBulkPatchIn = {
     /**
@@ -17357,6 +18093,30 @@ export type PlatformProductBulkPatchIn = {
      * Business Unit Code
      */
     business_unit_code?: string | null;
+    /**
+     * Available From
+     *
+     * Every variant's availability date; null clears it (available now).
+     */
+    available_from?: string | null;
+    /**
+     * Locations
+     *
+     * Replaces every variant's locations; `[]` or null clears them.
+     */
+    locations?: Array<string> | null;
+    /**
+     * Price Mode
+     *
+     * Every variant's price mode; null is refused.
+     */
+    price_mode?: 'fixed' | 'negotiable' | 'on_request' | 'giveaway' | null;
+    /**
+     * Vat Percentage
+     *
+     * Every variant's VAT as a fraction, e.g. 0.19; null is refused. A variant with a net price keeps it and gets gross = net × (1 + VAT); one without keeps its gross price and gets net = gross / (1 + VAT), both rounded half up to the cent.
+     */
+    vat_percentage?: number | string | null;
 };
 
 /**
@@ -17425,6 +18185,12 @@ export type PlatformProductBulkResultRow = {
     params?: {
         [key: string]: string;
     } | null;
+    /**
+     * Variants Changed
+     *
+     * How many variants the row's variant fields changed; 0 on failure.
+     */
+    variants_changed?: number;
     item?: PlatformProductSchema | null;
 };
 
@@ -18384,6 +19150,10 @@ export type ListingDetailSchema = {
      */
     category_name?: string | null;
     /**
+     * The ProductClass of the audit item behind the listing (`produktklasse`); null when it has none or the code is unknown to the catalog.
+     */
+    product_class?: ProductClassRefSchema | null;
+    /**
      * Item Number
      */
     item_number?: string | null;
@@ -18743,6 +19513,58 @@ export type ListingPassportFactsSchema = {
      * Production Year
      */
     production_year?: string | null;
+};
+
+/**
+ * ProductClassRefSchema
+ *
+ * A ProductClass catalog term: a class (level 3) or a level-2 group.
+ */
+export type ProductClassRefSchema = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Label
+     */
+    label: string;
+    /**
+     * Level
+     */
+    level: number;
+    /**
+     * Is Group
+     *
+     * A level-2 group, not a class.
+     */
+    is_group: boolean;
+    /**
+     * Deprecated
+     *
+     * No longer offered in the catalog; kept for display.
+     */
+    deprecated: boolean;
+    /**
+     * Path
+     *
+     * Root-first, ending with the term itself.
+     */
+    path: Array<ProductClassPathStepSchema>;
+};
+
+/**
+ * ProductClassPathStepSchema
+ */
+export type ProductClassPathStepSchema = {
+    /**
+     * Code
+     */
+    code: string;
+    /**
+     * Label
+     */
+    label: string;
 };
 
 /**
@@ -19194,6 +20016,10 @@ export type ListingSchema = {
      * Category Name
      */
     category_name?: string | null;
+    /**
+     * The ProductClass of the audit item behind the listing (`produktklasse`); null when it has none or the code is unknown to the catalog.
+     */
+    product_class?: ProductClassRefSchema | null;
     /**
      * Item Number
      */
@@ -19938,9 +20764,17 @@ export type FileMappingStatusSchema = {
 };
 
 /**
- * ObjectListIN
+ * SearchableObjectListIN
+ *
+ * The grid request of the views that implement free-text search; never a preset config.
  */
-export type ObjectListIn = {
+export type SearchableObjectListIn = {
+    /**
+     * Search
+     *
+     * Free-text search ANDed onto `filtering`: every term (3+ characters, double-quoted phrases kept whole) must be contained, case-insensitively, in an object column or its parent's, the matched product, its class or EPDs, the DIN number (prefix) or an IFC property value.
+     */
+    search?: string | null;
     filtering?: Filtering | null;
     /**
      * Retrieve Ids
@@ -19990,7 +20824,7 @@ export type ColumnToDisplay = {
 /**
  * ColumnSourceEnum
  */
-export type ColumnSourceEnum = 'PhysicalObject' | 'SummaryTable' | 'IFCProperties' | 'ProductProperties' | 'TemplateVariable' | 'Literal';
+export type ColumnSourceEnum = 'PhysicalObject' | 'SummaryTable' | 'IFCProperties' | 'ProductProperties' | 'CatalogProperties' | 'TemplateVariable' | 'Literal';
 
 /**
  * Sorting
@@ -21253,7 +22087,13 @@ export type EventTypeSchema = {
      * Description
      */
     description?: string | null;
+    module?: EventModule | null;
 };
+
+/**
+ * EventModule
+ */
+export type EventModule = 'audit' | 'marketplace' | 'platform';
 
 /**
  * TimelineEntrySchema
@@ -21928,6 +22768,12 @@ export type EpdDetailOut = {
      * Dataset Source
      */
     dataset_source?: string | null;
+    /**
+     * Dataset Source Version
+     *
+     * version_label of the dataset source
+     */
+    dataset_source_version?: string | null;
     /**
      * Conformities
      */
@@ -23087,6 +23933,45 @@ export type DynamicColumnIn = {
      * Indicator Id
      */
     indicator_id?: string | null;
+};
+
+/**
+ * ObjectListIN
+ */
+export type ObjectListIn = {
+    filtering?: Filtering | null;
+    /**
+     * Retrieve Ids
+     */
+    retrieve_ids?: boolean;
+    /**
+     * Columns To Display
+     */
+    columns_to_display: Array<ColumnToDisplay>;
+    /**
+     * Sorting
+     */
+    sorting?: Array<Sorting> | null;
+    /**
+     * Grouping
+     */
+    grouping?: Array<ColumnToDisplay> | null;
+    /**
+     * Include Matches
+     */
+    include_matches?: boolean | null;
+    /**
+     * One Row Per Object
+     */
+    one_row_per_object?: boolean | null;
+    /**
+     * Apply Masking
+     */
+    apply_masking?: boolean | null;
+    /**
+     * Include Ifc Id
+     */
+    include_ifc_id?: boolean | null;
 };
 
 /**
@@ -24829,6 +25714,24 @@ export type DashboardBuildingOperationalEmissions = {
      * Penrt Modules
      */
     penrt_modules?: Array<string>;
+};
+
+/**
+ * OperationalEnergyCheckOUT
+ */
+export type OperationalEnergyCheckOut = {
+    /**
+     * Building Id
+     */
+    building_id: string;
+    /**
+     * Certification Id
+     */
+    certification_id: string | null;
+    /**
+     * Has Data
+     */
+    has_data: boolean;
 };
 
 /**
@@ -26722,6 +27625,24 @@ export type EpdComplianceOut = {
 };
 
 /**
+ * ConformityColumnOUT
+ */
+export type ConformityColumnOut = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Name
+     */
+    name: string;
+    /**
+     * Certifications
+     */
+    certifications?: Array<RefSchema>;
+};
+
+/**
  * ProductPublicationIN
  */
 export type ProductPublicationIn = {
@@ -27826,6 +28747,63 @@ export type PaginatedBuildingProductSchema = {
 };
 
 /**
+ * LegacyAuditSchema
+ *
+ * A legacy CSV audit of the building; ``report`` is its ingestion result, when it has one.
+ */
+export type LegacyAuditSchema = {
+    /**
+     * Id
+     */
+    id: string;
+    /**
+     * Building Id
+     */
+    building_id: string;
+    /**
+     * Title
+     */
+    title?: string | null;
+    /**
+     * Created
+     */
+    created: string;
+    /**
+     * Created By Id
+     */
+    created_by_id: number;
+    /**
+     * Created By Name
+     */
+    created_by_name?: string;
+    report?: LegacyIngestionReportSchema | null;
+};
+
+/**
+ * LegacyIngestionReportSchema
+ */
+export type LegacyIngestionReportSchema = {
+    /**
+     * Source Type
+     */
+    source_type?: string | null;
+    /**
+     * Total Objects
+     */
+    total_objects: number;
+    /**
+     * Discarded Objects
+     */
+    discarded_objects: number;
+    /**
+     * Details
+     */
+    details?: {
+        [key: string]: unknown;
+    } | null;
+};
+
+/**
  * InventoryOverlapOUT
  */
 export type InventoryOverlapOut = {
@@ -28831,6 +29809,32 @@ export type AuditableItemSchema = {
     media?: {
         [key: string]: AuditableItemMediaSchema;
     };
+    /**
+     * Where the `produktklasse` value came from. Null when unset or unknown.
+     */
+    product_class_source?: PropertySourceSchema | null;
+};
+
+/**
+ * PropertySourceSchema
+ */
+export type PropertySourceSchema = {
+    /**
+     * Method
+     *
+     * How the value was set: "manual" (a user), or the backfill method ("din276", "din276_group", "din276+text", "din276+rule", "ebkp_h", …).
+     */
+    method: string;
+    /**
+     * Set At
+     */
+    set_at: string;
+    /**
+     * Set By
+     *
+     * Name of the user who set it; null for the backfill.
+     */
+    set_by?: string | null;
 };
 
 /**
@@ -30923,6 +31927,10 @@ export type AuditFullSchema = {
      */
     status_display?: string;
     /**
+     * Status Changed At
+     */
+    status_changed_at?: string | null;
+    /**
      * Type
      */
     type?: string;
@@ -31104,6 +32112,81 @@ export type AuditStatusChoiceSchema = {
 };
 
 /**
+ * AuditStatusCountsSchema
+ *
+ * Audits per status; ``none`` counts audits without a status. ``deleted`` is left out.
+ */
+export type AuditStatusCountsSchema = {
+    /**
+     * Requested
+     */
+    requested?: number;
+    /**
+     * In Preparation
+     */
+    in_preparation?: number;
+    /**
+     * In Progress
+     */
+    in_progress?: number;
+    /**
+     * Afterwork
+     */
+    afterwork?: number;
+    /**
+     * Released
+     */
+    released?: number;
+    /**
+     * Completed
+     */
+    completed?: number;
+    /**
+     * None
+     */
+    none?: number;
+    previous?: AuditStatusCountsPreviousSchema | null;
+};
+
+/**
+ * AuditStatusCountsPreviousSchema
+ */
+export type AuditStatusCountsPreviousSchema = {
+    /**
+     * Requested
+     */
+    requested?: number;
+    /**
+     * In Preparation
+     */
+    in_preparation?: number;
+    /**
+     * In Progress
+     */
+    in_progress?: number;
+    /**
+     * Afterwork
+     */
+    afterwork?: number;
+    /**
+     * Released
+     */
+    released?: number;
+    /**
+     * Completed
+     */
+    completed?: number;
+    /**
+     * None
+     */
+    none?: number;
+    /**
+     * Taken On
+     */
+    taken_on: string;
+};
+
+/**
  * AuditIN
  */
 export type AuditIn = {
@@ -31154,7 +32237,7 @@ export type AuditsListAuditsData = {
         /**
          * Ordering
          *
-         * Server-side sort applied before pagination (orders the whole filtered set, not just the page). Django-style: `ordering=name` asc, `ordering=-created` desc, comma-separated for tie-breaks (e.g. `status,name`). Sortable fields: name, status, created, modified/updated_at, type, building_name, auditor, progress. Unknown field → 400. Default: name.
+         * Server-side sort applied before pagination (orders the whole filtered set, not just the page). Django-style: `ordering=name` asc, `ordering=-created` desc, comma-separated for tie-breaks (e.g. `status,name`). Sortable fields: name, status, created, modified/updated_at, status_changed_at, type, building_name, auditor, progress. Unknown field → 400. Default: name.
          */
         ordering?: string | null;
         /**
@@ -31163,6 +32246,12 @@ export type AuditsListAuditsData = {
          * Include soft-deleted audits (they carry a non-null `deleted_at`); default hides them, so a soft-deleted audit otherwise vanishes from the list silently. Bounded tombstone delta: `?include_deleted=true&deleted_at__gte=<last_sync>`. `Fortschritt` counts stay live-only regardless.
          */
         include_deleted?: boolean;
+        /**
+         * Auditor Id
+         *
+         * Only audits assigned to this auditor: an `auth.User` id, or `me` for the signed-in user (400 with an API key).
+         */
+        auditor_id?: string | null;
         /**
          * Deleted Only
          *
@@ -31201,6 +32290,18 @@ export type AuditsListAuditsData = {
          * Status  Icontains
          */
         status__icontains?: string | null;
+        /**
+         * Status Changed At
+         */
+        status_changed_at?: string | null;
+        /**
+         * Status Changed At  Gte
+         */
+        status_changed_at__gte?: string | null;
+        /**
+         * Status Changed At  Lte
+         */
+        status_changed_at__lte?: string | null;
         /**
          * Type
          */
@@ -31293,6 +32394,145 @@ export type CreateAuditResponses = {
 };
 
 export type CreateAuditResponse = CreateAuditResponses[keyof CreateAuditResponses];
+
+export type StatusCountsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Building Id
+         */
+        building_id?: string | null;
+        /**
+         * Status  In
+         *
+         * Comma-separated status slugs.
+         */
+        status__in?: string | null;
+        /**
+         * Auditor Id
+         *
+         * An `auth.User` id, or `me` for the signed-in user.
+         */
+        auditor_id?: string | null;
+        /**
+         * Id
+         */
+        id?: string | null;
+        /**
+         * Name
+         */
+        name?: string | null;
+        /**
+         * Name  Icontains
+         */
+        name__icontains?: string | null;
+        /**
+         * Building Layout Id
+         */
+        building_layout_id?: string | null;
+        /**
+         * Um Location Id
+         */
+        um_location_id?: string | null;
+        /**
+         * Organisation Id
+         */
+        organisation_id?: string | null;
+        /**
+         * Status
+         */
+        status?: string | null;
+        /**
+         * Status  Icontains
+         */
+        status__icontains?: string | null;
+        /**
+         * Status Changed At
+         */
+        status_changed_at?: string | null;
+        /**
+         * Status Changed At  Gte
+         */
+        status_changed_at__gte?: string | null;
+        /**
+         * Status Changed At  Lte
+         */
+        status_changed_at__lte?: string | null;
+        /**
+         * Type
+         */
+        type?: string | null;
+        /**
+         * Type  Icontains
+         */
+        type__icontains?: string | null;
+        /**
+         * Deleted At
+         */
+        deleted_at?: string | null;
+        /**
+         * Deleted At  Gte
+         */
+        deleted_at__gte?: string | null;
+        /**
+         * Deleted At  Lte
+         */
+        deleted_at__lte?: string | null;
+        /**
+         * Created
+         */
+        created?: string | null;
+        /**
+         * Created  Gte
+         */
+        created__gte?: string | null;
+        /**
+         * Created  Lte
+         */
+        created__lte?: string | null;
+        /**
+         * Modified
+         */
+        modified?: string | null;
+        /**
+         * Modified  Gte
+         */
+        modified__gte?: string | null;
+        /**
+         * Modified  Lte
+         */
+        modified__lte?: string | null;
+        /**
+         * Updated At
+         */
+        updated_at?: string | null;
+        /**
+         * Updated At  Gte
+         */
+        updated_at__gte?: string | null;
+        /**
+         * Updated At  Lte
+         */
+        updated_at__lte?: string | null;
+        /**
+         * Compare Days
+         *
+         * Also return `previous`: the counts from the newest nightly snapshot at least this many days old. Unfiltered calls only.
+         */
+        compare_days?: number | null;
+    };
+    url: '/api/v2/ca/audit/status-counts';
+};
+
+export type StatusCountsResponses = {
+    /**
+     * OK
+     */
+    200: AuditStatusCountsSchema;
+};
+
+export type StatusCountsResponse = StatusCountsResponses[keyof StatusCountsResponses];
 
 export type ListAuditStatusesData = {
     body?: never;
@@ -34576,6 +35816,42 @@ export type InventoryOverlapResponses = {
 
 export type InventoryOverlapResponse = InventoryOverlapResponses[keyof InventoryOverlapResponses];
 
+export type LegacyAuditsData = {
+    body?: never;
+    path: {
+        /**
+         * Building Id
+         */
+        building_id: string;
+    };
+    query?: never;
+    url: '/api/v2/building/{building_id}/legacy-audits';
+};
+
+export type LegacyAuditsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type LegacyAuditsError = LegacyAuditsErrors[keyof LegacyAuditsErrors];
+
+export type LegacyAuditsResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<LegacyAuditSchema>;
+};
+
+export type LegacyAuditsResponse = LegacyAuditsResponses[keyof LegacyAuditsResponses];
+
 export type SearchBuildingProductsData = {
     body: BuildingProductSearchIn;
     path?: never;
@@ -35017,6 +36293,24 @@ export type SetProductPublicationResponses = {
 };
 
 export type SetProductPublicationResponse = SetProductPublicationResponses[keyof SetProductPublicationResponses];
+
+export type ListConformityColumnsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v2/building_product/compliance/conformities';
+};
+
+export type ListConformityColumnsResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<ConformityColumnOut>;
+};
+
+export type ListConformityColumnsResponse = ListConformityColumnsResponses[keyof ListConformityColumnsResponses];
 
 export type CheckEpdComplianceData = {
     body: EpdComplianceCheckIn;
@@ -35614,6 +36908,32 @@ export type OperationalEnergyResponses = {
 
 export type OperationalEnergyResponse = OperationalEnergyResponses[keyof OperationalEnergyResponses];
 
+export type EnergyCheckData = {
+    body?: never;
+    path: {
+        /**
+         * Building Id
+         */
+        building_id: string;
+    };
+    query?: {
+        /**
+         * Certification Id
+         */
+        certification_id?: string | null;
+    };
+    url: '/api/v2/dashboard_lca/{building_id}/operational_energy/check';
+};
+
+export type EnergyCheckResponses = {
+    /**
+     * OK
+     */
+    200: OperationalEnergyCheckOut;
+};
+
+export type EnergyCheckResponse = EnergyCheckResponses[keyof EnergyCheckResponses];
+
 export type OperationalEmissionsData = {
     body?: never;
     path: {
@@ -35646,6 +36966,15 @@ export type GeneralEmissionsData = {
     query?: never;
     url: '/api/v2/dashboard_lca/{building_id}/general_emissions';
 };
+
+export type GeneralEmissionsErrors = {
+    /**
+     * Conflict
+     */
+    409: CodedErrorOut;
+};
+
+export type GeneralEmissionsError = GeneralEmissionsErrors[keyof GeneralEmissionsErrors];
 
 export type GeneralEmissionsResponses = {
     /**
@@ -36883,6 +38212,12 @@ export type ListEpdSpecificationsData = {
          * Django-style: `ordering=name_de`, `ordering=-modified`, comma-separated for tie-breaks. Sortable: name_de, name_en, database, reference_unit, conformity, manufacturer, data_type, created, modified. Unknown field: 400. Default: relevance with a `term`, else name_de.
          */
         ordering?: string | null;
+        /**
+         * Search Mode
+         *
+         * How `term` matches. `any_word`: a row needs one word, as a word prefix. `all_words`: a row needs every word, also inside a compound (`wolle` finds `Mineralwolle`); names containing all words come first. If no row has every word, the rows with the most words are returned.
+         */
+        search_mode?: 'any_word' | 'all_words';
         /**
          * Id
          */
@@ -38375,6 +39710,12 @@ export type GetOrganisationTimelineData = {
          * Include Machine
          */
         include_machine?: boolean;
+        /**
+         * Module
+         *
+         * Only events and operations of these modules (repeatable). Each event type's module is on GET /event-types.
+         */
+        module?: Array<EventModule> | null;
     };
     url: '/api/v2/event-sourcing/timeline/organisation';
 };
@@ -38795,7 +40136,7 @@ export type ReportTileResponses = {
 export type ReportTileResponse = ReportTileResponses[keyof ReportTileResponses];
 
 export type ListBuildingInventoryData = {
-    body: ObjectListIn;
+    body: SearchableObjectListIn;
     path: {
         /**
          * Building Id
@@ -38868,7 +40209,7 @@ export type CheckDatasetComplianceResponses = {
 export type CheckDatasetComplianceResponse = CheckDatasetComplianceResponses[keyof CheckDatasetComplianceResponses];
 
 export type ExportBuildingInventoryData = {
-    body: ObjectListIn;
+    body: SearchableObjectListIn;
     path: {
         /**
          * Building Id
@@ -38880,6 +40221,10 @@ export type ExportBuildingInventoryData = {
 };
 
 export type ExportBuildingInventoryErrors = {
+    /**
+     * Payment Required
+     */
+    402: ResultOut;
     /**
      * Not Found
      */
@@ -39276,9 +40621,21 @@ export type ListListingsData = {
          */
         q?: string | null;
         /**
+         * Product Ids
+         *
+         * Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`.
+         */
+        product_ids?: Array<number>;
+        /**
          * Category Ids
          */
         category_ids?: Array<string>;
+        /**
+         * Product Class
+         *
+         * ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.
+         */
+        product_class?: Array<string>;
         /**
          * Platform Content Ready
          */
@@ -39592,9 +40949,21 @@ export type ListListingFacetsData = {
          */
         q?: string | null;
         /**
+         * Product Ids
+         *
+         * Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`.
+         */
+        product_ids?: Array<number>;
+        /**
          * Category Ids
          */
         category_ids?: Array<string>;
+        /**
+         * Product Class
+         *
+         * ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.
+         */
+        product_class?: Array<string>;
         /**
          * Platform Content Ready
          */
@@ -40514,9 +41883,21 @@ export type ListListingVariantsData = {
          */
         q?: string | null;
         /**
+         * Product Ids
+         *
+         * Only the listings of these products (`product_id`, exact; any of them). Drafts are included; an archived listing needs `archived=true`.
+         */
+        product_ids?: Array<number>;
+        /**
          * Category Ids
          */
         category_ids?: Array<string>;
+        /**
+         * Product Class
+         *
+         * ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.
+         */
+        product_class?: Array<string>;
         /**
          * Platform Content Ready
          */
@@ -41525,6 +42906,12 @@ export type ListProductsData = {
          * Category Ids
          */
         category_ids?: Array<string>;
+        /**
+         * Product Class
+         *
+         * ProductClass codes of the item behind the listing, any of them; a level-2 group code (`AS.01`) also matches its classes.
+         */
+        product_class?: Array<string>;
         /**
          * Project Ids
          */
@@ -44268,12 +45655,6 @@ export type ListProjectsData = {
          */
         last_event_id__lte?: number | null;
         /**
-         * Kind
-         *
-         * Repeat to match any of several kinds: ?kind=warehouse&kind=collection.
-         */
-        kind?: Array<ProjectKind> | null;
-        /**
          * Q
          *
          * Free text over slug / title / description / location / client_name.
@@ -46060,11 +47441,12 @@ export type ListPublicProductsData = {
          * ``relevance`` ranks by the search term and falls back to ``newest``, or in a collection
          * to ``collection``; ``recommended`` puts the shop's recommendations first, by their rank,
          * and the rest ``newest``; ``collection`` is the curator's order, ``newest`` outside a
-         * collection. ``price_asc``/``price_desc`` order by the lowest/highest price of the matching
-         * variants (``on_request`` last), ``amount_desc`` by their summed amount,
-         * ``available_from_asc`` by their earliest availability. ``oldest`` is ``newest`` reversed;
-         * ``title`` is ``title_asc``. Every sort ends on ``product_id``, so paging never repeats or
-         * skips a product.
+         * collection. ``newest`` is by ``published_at``, ``oldest`` its reverse. ``price_asc``/
+         * ``price_desc`` order by the lowest price of the matching variants on ``price_basis`` (a
+         * giveaway is 0, ``on_request`` last either way), ``amount_desc`` by their summed amount,
+         * ``available_from_asc`` by their earliest availability. ``title_asc``/``title_desc`` (and
+         * ``title``, which is ``title_asc``) compare German, digit runs as numbers ("9 cm" before
+         * "10 cm"). Every sort ends on ``product_id``, so paging never repeats or skips a product.
          */
         sort?: 'relevance' | 'newest' | 'oldest' | 'title' | 'title_asc' | 'title_desc' | 'recommended' | 'collection' | 'price_asc' | 'price_desc' | 'amount_desc' | 'available_from_asc';
         /**
@@ -46073,6 +47455,8 @@ export type ListPublicProductsData = {
         page?: number;
         /**
          * Page Size
+         *
+         * At most 1000, which reads a whole shop catalogue in one call; out of range is a 422.
          */
         page_size?: number;
         /**
@@ -47626,6 +49010,54 @@ export type StorefrontCollectionsResponses = {
 
 export type StorefrontCollectionsResponse = StorefrontCollectionsResponses[keyof StorefrontCollectionsResponses];
 
+export type StorefrontProjectsData = {
+    body: ProjectStorefrontOrderIn;
+    headers?: {
+        /**
+         * X-Shop
+         *
+         * The code of the shop to act in; 404 `shop_not_found` for an unknown or inactive code. Omitted: the shop the API key is bound to, else the default shop. A bound key may name only its shop (403 `shop_key_bound`).
+         */
+        'X-Shop'?: string | null;
+    };
+    path: {
+        /**
+         * Code
+         */
+        code: string;
+    };
+    query?: never;
+    url: '/api/v2/marketplace/shops/{code}/storefront-projects/order';
+};
+
+export type StorefrontProjectsErrors = {
+    /**
+     * Forbidden. Shop code `shop_key_bound`: the API key is bound to another shop.
+     */
+    403: CodedRefusalSchema;
+    /**
+     * Not Found. Shop code `shop_not_found`: `X-Shop` names no live, active shop.
+     */
+    404: CodedRefusalSchema;
+    /**
+     * Unprocessable Content. Shop code `shop_ambiguous`: `X-Shop` names a list or `*`.
+     */
+    422: CodedRefusalSchema;
+};
+
+export type StorefrontProjectsError = StorefrontProjectsErrors[keyof StorefrontProjectsErrors];
+
+export type StorefrontProjectsResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<ProjectStorefrontPlaceSchema>;
+};
+
+export type StorefrontProjectsResponse = StorefrontProjectsResponses[keyof StorefrontProjectsResponses];
+
 export type GetShopMailSettingsData = {
     body?: never;
     headers?: {
@@ -48905,7 +50337,14 @@ export type BackofficeSummaryData = {
         'X-Shop'?: string | null;
     };
     path?: never;
-    query?: never;
+    query?: {
+        /**
+         * Compare Days
+         *
+         * Also return `previous` on every row and the total: the counts from the newest nightly snapshot at least this many days old.
+         */
+        compare_days?: number | null;
+    };
     url: '/api/v2/marketplace/backoffice/summary';
 };
 
@@ -48934,6 +50373,54 @@ export type BackofficeSummaryResponses = {
 };
 
 export type BackofficeSummaryResponse = BackofficeSummaryResponses[keyof BackofficeSummaryResponses];
+
+export type ListingCountsData = {
+    body?: never;
+    headers?: {
+        /**
+         * X-Shop
+         *
+         * The code of the shop to act in; 404 `shop_not_found` for an unknown or inactive code. Required once a shop exists: without it 422 `shop_required`. Also `*` (every shop the caller's organisation operates, inactive ones included on a read) or a comma list of codes: each must be a live shop the organisation operates.
+         */
+        'X-Shop'?: string | null;
+    };
+    path?: never;
+    query?: {
+        /**
+         * Compare Days
+         *
+         * Also return `previous` on every row: the counts from the newest nightly snapshot at least this many days old.
+         */
+        compare_days?: number | null;
+    };
+    url: '/api/v2/marketplace/backoffice/listing-counts';
+};
+
+export type ListingCountsErrors = {
+    /**
+     * Forbidden. Shop code `shop_not_operated`: the caller's organisation does not operate the shop; `shop_key_bound`: the API key is bound to another shop.
+     */
+    403: CodedRefusalSchema;
+    /**
+     * Not Found. Shop code `shop_not_found`: `X-Shop` names no live, active shop.
+     */
+    404: CodedRefusalSchema;
+    /**
+     * Unprocessable Content. Shop code `shop_required`: no `X-Shop` while a shop exists; `shop_ambiguous`: a list or `*`, which only the unified list reads take.
+     */
+    422: CodedRefusalSchema;
+};
+
+export type ListingCountsError = ListingCountsErrors[keyof ListingCountsErrors];
+
+export type ListingCountsResponses = {
+    /**
+     * OK
+     */
+    200: BackofficeListingCountsSchema;
+};
+
+export type ListingCountsResponse = ListingCountsResponses[keyof ListingCountsResponses];
 
 export type ListUnlistedProductsData = {
     body?: never;
@@ -52030,6 +53517,132 @@ export type ReplaceMemberPermissionsResponses = {
 
 export type ReplaceMemberPermissionsResponse = ReplaceMemberPermissionsResponses[keyof ReplaceMemberPermissionsResponses];
 
+export type ListGuestsData = {
+    body?: never;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/guests';
+};
+
+export type ListGuestsResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<OrganisationGuestSchema>;
+};
+
+export type ListGuestsResponse = ListGuestsResponses[keyof ListGuestsResponses];
+
+export type ListGuestAssignableRolesData = {
+    body?: never;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/guests/assignable-roles';
+};
+
+export type ListGuestAssignableRolesResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<RoleSchema>;
+};
+
+export type ListGuestAssignableRolesResponse = ListGuestAssignableRolesResponses[keyof ListGuestAssignableRolesResponses];
+
+export type SetGuestRolesData = {
+    body: GuestRolesUpdateIn;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * User Id
+         */
+        user_id: number;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/guests/{user_id}/roles';
+};
+
+export type SetGuestRolesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type SetGuestRolesError = SetGuestRolesErrors[keyof SetGuestRolesErrors];
+
+export type SetGuestRolesResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationGuestSchema;
+};
+
+export type SetGuestRolesResponse = SetGuestRolesResponses[keyof SetGuestRolesResponses];
+
+export type SetGuestBuildingRolesData = {
+    body: GuestRolesUpdateIn;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * User Id
+         */
+        user_id: number;
+        /**
+         * Building Id
+         */
+        building_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/guests/{user_id}/buildings/{building_id}/roles';
+};
+
+export type SetGuestBuildingRolesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type SetGuestBuildingRolesError = SetGuestBuildingRolesErrors[keyof SetGuestBuildingRolesErrors];
+
+export type SetGuestBuildingRolesResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationGuestSchema;
+};
+
+export type SetGuestBuildingRolesResponse = SetGuestBuildingRolesResponses[keyof SetGuestBuildingRolesResponses];
+
 export type GetRolesData = {
     body?: never;
     path?: never;
@@ -52584,7 +54197,13 @@ export type ListApiKeysData = {
          */
         organisation_id: string;
     };
-    query?: never;
+    query?: {
+        status?: KeyStatus | null;
+        /**
+         * Search
+         */
+        search?: string | null;
+    };
     url: '/api/v2/organisation/{organisation_id}/api-keys';
 };
 
@@ -52626,6 +54245,14 @@ export type CreateApiKeyData = {
 
 export type CreateApiKeyErrors = {
     /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Payment Required
+     */
+    402: ResultOut;
+    /**
      * Forbidden
      */
     403: ResultOut;
@@ -52645,6 +54272,44 @@ export type CreateApiKeyResponses = {
 };
 
 export type CreateApiKeyResponse = CreateApiKeyResponses[keyof CreateApiKeyResponses];
+
+export type CreateRevitApiKeyData = {
+    body: OrganisationRevitKeyIn;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/revit';
+};
+
+export type CreateRevitApiKeyErrors = {
+    /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type CreateRevitApiKeyError = CreateRevitApiKeyErrors[keyof CreateRevitApiKeyErrors];
+
+export type CreateRevitApiKeyResponses = {
+    /**
+     * Created
+     */
+    201: OrganisationApiKeyCreated;
+};
+
+export type CreateRevitApiKeyResponse = CreateRevitApiKeyResponses[keyof CreateRevitApiKeyResponses];
 
 export type RevokeApiKeyData = {
     body?: never;
@@ -52684,6 +54349,250 @@ export type RevokeApiKeyResponses = {
 
 export type RevokeApiKeyResponse = RevokeApiKeyResponses[keyof RevokeApiKeyResponses];
 
+export type GetApiKeyData = {
+    body?: never;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/{key_id}';
+};
+
+export type GetApiKeyErrors = {
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type GetApiKeyError = GetApiKeyErrors[keyof GetApiKeyErrors];
+
+export type GetApiKeyResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationApiKey;
+};
+
+export type GetApiKeyResponse = GetApiKeyResponses[keyof GetApiKeyResponses];
+
+export type UpdateApiKeyData = {
+    body: OrganisationApiKeyUpdateIn;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/{key_id}';
+};
+
+export type UpdateApiKeyErrors = {
+    /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type UpdateApiKeyError = UpdateApiKeyErrors[keyof UpdateApiKeyErrors];
+
+export type UpdateApiKeyResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationApiKey;
+};
+
+export type UpdateApiKeyResponse = UpdateApiKeyResponses[keyof UpdateApiKeyResponses];
+
+export type RotateApiKeyData = {
+    body: OrganisationApiKeyRotateIn;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/{key_id}/rotate';
+};
+
+export type RotateApiKeyErrors = {
+    /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Payment Required
+     */
+    402: ResultOut;
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type RotateApiKeyError = RotateApiKeyErrors[keyof RotateApiKeyErrors];
+
+export type RotateApiKeyResponses = {
+    /**
+     * Created
+     */
+    201: OrganisationApiKeyCreated;
+};
+
+export type RotateApiKeyResponse = RotateApiKeyResponses[keyof RotateApiKeyResponses];
+
+export type SetApiKeyRolesData = {
+    body: OrganisationApiKeyRolesIn;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/{key_id}/roles';
+};
+
+export type SetApiKeyRolesErrors = {
+    /**
+     * Bad Request
+     */
+    400: ResultOut;
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type SetApiKeyRolesError = SetApiKeyRolesErrors[keyof SetApiKeyRolesErrors];
+
+export type SetApiKeyRolesResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationApiKey;
+};
+
+export type SetApiKeyRolesResponse = SetApiKeyRolesResponses[keyof SetApiKeyRolesResponses];
+
+export type GetApiKeyPermissionsData = {
+    body?: never;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/{key_id}/permissions';
+};
+
+export type GetApiKeyPermissionsErrors = {
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type GetApiKeyPermissionsError = GetApiKeyPermissionsErrors[keyof GetApiKeyPermissionsErrors];
+
+export type GetApiKeyPermissionsResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationApiKeyAccess;
+};
+
+export type GetApiKeyPermissionsResponse = GetApiKeyPermissionsResponses[keyof GetApiKeyPermissionsResponses];
+
+export type GetApiKeyActivityData = {
+    body?: never;
+    path: {
+        /**
+         * Organisation Id
+         */
+        organisation_id: string;
+        /**
+         * Key Id
+         */
+        key_id: string;
+    };
+    query?: never;
+    url: '/api/v2/organisation/{organisation_id}/api-keys/{key_id}/activity';
+};
+
+export type GetApiKeyActivityErrors = {
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+    /**
+     * Not Found
+     */
+    404: ResultOut;
+};
+
+export type GetApiKeyActivityError = GetApiKeyActivityErrors[keyof GetApiKeyActivityErrors];
+
+export type GetApiKeyActivityResponses = {
+    /**
+     * OK
+     */
+    200: OrganisationApiKeyActivity;
+};
+
+export type GetApiKeyActivityResponse = GetApiKeyActivityResponses[keyof GetApiKeyActivityResponses];
+
 export type ListRolesData = {
     body?: never;
     path: {
@@ -52705,6 +54614,12 @@ export type ListRolesData = {
          * `any` = at least one of the tags, `all` = every one of them.
          */
         match?: 'any' | 'all';
+        /**
+         * Assignable To
+         *
+         * `api_key` hides roles bundling member, role or key management.
+         */
+        assignable_to?: 'api_key' | null;
     };
     url: '/api/v2/organisation/{organisation_id}/roles';
 };
@@ -53828,6 +55743,54 @@ export type GetCatalogResponses = {
 
 export type GetCatalogResponse = GetCatalogResponses[keyof GetCatalogResponses];
 
+export type ListReleasesData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+    };
+    query?: never;
+    url: '/api/v2/catalog/catalogs/{key}/releases';
+};
+
+export type ListReleasesResponses = {
+    /**
+     * Response
+     *
+     * OK
+     */
+    200: Array<ReleaseSchema>;
+};
+
+export type ListReleasesResponse = ListReleasesResponses[keyof ListReleasesResponses];
+
+export type GetReleaseData = {
+    body?: never;
+    path: {
+        /**
+         * Key
+         */
+        key: string;
+        /**
+         * Version
+         */
+        version: string;
+    };
+    query?: never;
+    url: '/api/v2/catalog/catalogs/{key}/releases/{version}';
+};
+
+export type GetReleaseResponses = {
+    /**
+     * OK
+     */
+    200: ReleaseDetailSchema;
+};
+
+export type GetReleaseResponse = GetReleaseResponses[keyof GetReleaseResponses];
+
 export type ListTermsData = {
     body?: never;
     path: {
@@ -53865,6 +55828,14 @@ export type ListTermsData = {
          * Cursor
          */
         cursor?: string | null;
+        /**
+         * Selectable
+         */
+        selectable?: boolean | null;
+        /**
+         * Include Hidden
+         */
+        include_hidden?: boolean;
     };
     url: '/api/v2/catalog/catalogs/{key}/terms';
 };
@@ -53899,6 +55870,10 @@ export type GetTermData = {
          * Lang
          */
         lang?: string;
+        /**
+         * Include Hidden
+         */
+        include_hidden?: boolean;
     };
     url: '/api/v2/catalog/catalogs/{key}/terms/{ref}';
 };
@@ -53965,6 +55940,14 @@ export type TermPropertiesData = {
          * Lang
          */
         lang?: string;
+        /**
+         * Entity Type
+         */
+        entity_type?: string | null;
+        /**
+         * Include Hidden
+         */
+        include_hidden?: boolean;
     };
     url: '/api/v2/catalog/catalogs/{key}/terms/{ref}/properties';
 };
@@ -54160,6 +56143,10 @@ export type PropertyOptionsData = {
          * Cursor
          */
         cursor?: string | null;
+        /**
+         * Include Hidden
+         */
+        include_hidden?: boolean;
     };
     url: '/api/v2/catalog/properties/{ref}/options';
 };
@@ -55107,6 +57094,15 @@ export type UpdateUserProfileData = {
     url: '/api/v2/user/profile';
 };
 
+export type UpdateUserProfileErrors = {
+    /**
+     * Forbidden
+     */
+    403: ResultOut;
+};
+
+export type UpdateUserProfileError = UpdateUserProfileErrors[keyof UpdateUserProfileErrors];
+
 export type UpdateUserProfileResponses = {
     /**
      * OK
@@ -55201,3 +57197,19 @@ export type GetMyOrganisationsResponses = {
 };
 
 export type GetMyOrganisationsResponse = GetMyOrganisationsResponses[keyof GetMyOrganisationsResponses];
+
+export type GetPublicRolloutsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/v2/user/rollouts/public';
+};
+
+export type GetPublicRolloutsResponses = {
+    /**
+     * OK
+     */
+    200: PublicRolloutsSchema;
+};
+
+export type GetPublicRolloutsResponse = GetPublicRolloutsResponses[keyof GetPublicRolloutsResponses];

@@ -16,7 +16,8 @@ import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
-import { DEFAULT_SCORING_SETTINGS, findReference, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputs, scoreOffer, vetoProperty } from './scoring';
+import { findReferenceByClass, findReferenceByName, matchOffer, nameMatch } from './draft-matching';
+import { DEFAULT_SCORING_SETTINGS, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputsOf, scoreOffer, vetoProperty, vetoesOf } from './scoring';
 import { editTakebackSystem, matchTakeback, searchTakeback } from './takeback';
 import { mapUnit } from './units';
 import { editWantedRecord, matchWanted, searchWanted } from './wanted';
@@ -154,6 +155,22 @@ test('the manual prompt names every document, its job and the answer format', ()
     // The item's own fields are answered by the item, not by an attribute.
     for (const core of ['name', 'menge', 'mengeneinheit']) assert.ok(!prompt.includes(`- \`${core}\` (`), `${language}: ${core} is not offered`);
   }
+});
+
+test('the manual prompt lists every product class and asks for one per product', () => {
+  // As on staging: some 300 classes, well over the limit for other choice lists.
+  const choices = Array.from({ length: 320 }, (_, index) => ({ value: `AB.${String(Math.floor(index / 10)).padStart(2, '0')}.${String(index % 10).padStart(2, '0')}`, label: `Klasse ${index}`, group: `AB.${String(Math.floor(index / 10)).padStart(2, '0')} Gruppe` }));
+  const klasse = { slug: 'produktklasse', label: 'Produktklasse', type: 'select' as const, on: 'product' as const, mandatoryProduct: false, mandatoryInstance: false, optionSource: 'product_class', choices };
+  const manufacturers = { slug: 'hersteller', label: 'Hersteller', type: 'multiselect' as const, on: 'product' as const, mandatoryProduct: false, mandatoryInstance: false, optionSource: 'manufacturer', choices: choices.map((choice) => ({ value: choice.value, label: `Firma ${choice.label}` })) };
+  for (const language of ['de', 'en'] as const) {
+    const prompt = buildManualPrompt({ language, auditName: 'A', properties: [klasse, manufacturers], jobs: [] });
+    assert.ok(prompt.includes('`AB.31.09` Klasse 319'), `${language}: the last class is listed`);
+    assert.ok(prompt.includes('  - AB.00 Gruppe'), `${language}: classes are grouped by parent`);
+    assert.ok(!prompt.includes('Firma Klasse 0'), `${language}: a long list of another property stays out`);
+    assert.ok(prompt.includes('`produktklasse` für jeden `type_key`') || prompt.includes('`produktklasse` for every `type_key`'), `${language}: every product is classified`);
+  }
+  // Without the property, no rule asks for it.
+  assert.ok(!buildManualPrompt({ language: 'en', auditName: 'A', properties: [manufacturers], jobs: [] }).includes('Classify every product'));
 });
 
 test('a pasted answer is found in prose, fences, arrays and several blocks', () => {
@@ -730,7 +747,7 @@ test('a draft is scored from vetoes, routes valued in EUR, and the environment p
 
   const score = scoreOffer(offer, data, now);
   // The reference in the draft's unit wins, so its GWP can be multiplied with the amount.
-  assert.deepEqual([score.reference?.product_id, score.gwp_avoided, score.reference?.cpx], ['p-door', 1440, 0.6]);
+  assert.deepEqual([score.reference_product?.product_id, score.reference?.source, score.gwp_avoided, score.reference?.cpx], ['p-door', 'name', 1440, 0.6]);
   // The school wants 12 of the 24 doors at up to 180 €: 2160 € + 72 € CO₂ (0.72 t at 100 €/t). Costs are not counted yet.
   const best = score.routes[0]!;
   assert.deepEqual([best.kind, best.id, best.quantity, best.lot_share, best.revenue, best.net, best.score], ['wanted', 'w-inner-doors', 12, 0.5, 2160, 2232, 1]);
@@ -753,7 +770,7 @@ test('a draft is scored from vetoes, routes valued in EUR, and the environment p
 
   // Without a taker the environment potential counts, capped (at 50 % by default).
   const classless = scoreOffer({ ...offer, product_class: undefined }, data, now);
-  assert.deepEqual([classless.missing_class, classless.routes, classless.basis, classless.total], [true, [], 'potential', classless.potential]);
+  assert.deepEqual([classless.matches.product_class, classless.routes, classless.basis, classless.total], [undefined, [], 'potential', classless.potential]);
   assert.equal(classless.potential, Number((classless.environment! * 0.5).toFixed(3)));
   assert.ok(classless.confidence.reasons.some((reason) => reason.code === 'no_class'));
   // Without a reference only routes count; with nothing at all there is no score.
@@ -762,15 +779,15 @@ test('a draft is scored from vetoes, routes valued in EUR, and the environment p
   assert.equal(scoreOffer(offer, { catalog: [], takeback: [], wanted: [] }, now).total, undefined);
 
   // Other settings: the inputs alone give the same score as scoring with the data.
-  const inputs = scoreInputs(offer, data, now);
+  const inputs = scoreInputsOf(offer, matchOffer(offer, data, DEFAULT_SCORING_SETTINGS.matching, now));
   const variants = [
     DEFAULT_SCORING_SETTINGS,
-    normalizeScoringSettings({ routes: { co2_price_eur_t: 0, full_value_eur: 100_000, potential_cap: 1 }, environment: { full_gwp_kg: 500, cpx_weight: 0 }, criteria: { class: 0, condition: 9 } }),
-    normalizeScoringSettings({ environment: { min_reference_match: 1 }, vetoes: [] }),
+    normalizeScoringSettings({ routes: { co2_price_eur_t: 0, full_value_eur: 100_000, potential_cap: 1 }, environment: { full_gwp_kg: 500, cpx_weight: 0 }, matching: { criteria: { class: 0, condition: 9 } } }),
+    normalizeScoringSettings({ matching: { min_reference_match: 0.7 }, vetoes: [] }),
     normalizeScoringSettings({ routes: { co2_price_eur_t: 250, potential_cap: 0 } }),
   ];
   for (const settings of variants) {
-    const { reference: _reference, takeback: _takeback, wanted: _wanted, missing_class: _missing, matchable: _matchable, ...full } = scoreOffer(offer, { ...data, settings }, now);
+    const { matches: _matches, reference_product: _product, takeback: _takeback, wanted: _wanted, ...full } = scoreOffer(offer, { ...data, settings }, now);
     assert.deepEqual(scoreFromInputs(inputs, settings), full);
   }
   // A higher CO₂ price raises a route's value: at 250 €/t the take-back pays off.
@@ -779,12 +796,14 @@ test('a draft is scored from vetoes, routes valued in EUR, and the environment p
   assert.equal(pricier.routes.find((route) => route.id === 'w-inner-doors')?.co2_value, 180);
 
   // Stored settings are completed and moved to the nearest step (the GWP and EUR on a log scale); settings no longer used are dropped.
-  assert.equal(normalizeScoringSettings({ environment: { min_reference_match: -1 } }).environment.min_reference_match, 0.3);
+  assert.equal(normalizeScoringSettings({ matching: { min_reference_match: -1 } }).matching.min_reference_match, 0.3);
+  // Settings stored before matching had its own group keep their threshold and criteria.
+  assert.deepEqual(normalizeScoringSettings({ environment: { min_reference_match: 0.7 }, criteria: { class: 1 } }).matching, { min_reference_match: 0.7, criteria: { ...DEFAULT_SCORING_SETTINGS.matching.criteria, class: 1 } });
   assert.deepEqual(
     [
       normalizeScoringSettings({ environment: { full_gwp_kg: 500 } }).environment.full_gwp_kg,
       normalizeScoringSettings({ environment: { full_gwp_kg: 40_000 } }).environment.full_gwp_kg,
-      normalizeScoringSettings({ criteria: { class: 1.4 } }).criteria.class,
+      normalizeScoringSettings({ matching: { criteria: { class: 1.4 } } }).matching.criteria.class,
       normalizeScoringSettings({ routes: { co2_price_eur_t: 80, full_value_eur: 4000, transport_per_lot_eur: 150 } }).routes,
     ],
     [1_000, 100_000, 1, { ...DEFAULT_SCORING_SETTINGS.routes, co2_price_eur_t: 100, full_value_eur: 10_000 }],
@@ -793,25 +812,56 @@ test('a draft is scored from vetoes, routes valued in EUR, and the environment p
   assert.deepEqual(normalizeScoringSettings({ parts: { wanted: 2 } }).vetoes, DEFAULT_SCORING_SETTINGS.vetoes);
   assert.deepEqual(normalizeScoringSettings({ vetoes: [{ property: 'asbest', value: 'true', effect: 'exclude' }, { property: '', value: 'x', effect: 'check' }, { property: 'a', value: 'b', effect: 'maybe' }] }).vetoes, [{ property: 'asbest', value: 'true', effect: 'exclude' }]);
   assert.deepEqual(normalizeScoringSettings(undefined), DEFAULT_SCORING_SETTINGS);
-  // A rule names a slug, or a word in one.
+  // A rule names a slug, or a word in one: the property that is just that word first, else the shortest, whatever the order.
   assert.deepEqual([vetoProperty({ property: 'schadstoffverdacht' }, ['name', 'offenkundiger-schadstoffverdacht']), vetoProperty({ property: 'asbest' }, ['name'])], ['offenkundiger-schadstoffverdacht', undefined]);
+  for (const slugs of [['schadstoffbelastung-art', 'schadstoffbelastung'], ['schadstoffbelastung', 'schadstoffbelastung-art']]) {
+    assert.equal(vetoProperty({ property: 'schadstoffbelastung' }, slugs), 'schadstoffbelastung');
+  }
+  assert.equal(vetoProperty({ property: 'schadstoff' }, ['schadstoffbelastung-vorhanden', 'schadstoffbelastung']), 'schadstoffbelastung');
+  // A rule is unanswered only where the audit has its property: an audit without it says nothing.
+  const rules = DEFAULT_SCORING_SETTINGS.vetoes;
+  assert.deepEqual(vetoesOf({}, rules, ['name']).unanswered, []);
+  assert.deepEqual(vetoesOf({}, rules, ['name', 'schadstoffbelastung']).unanswered.map((rule) => rule.property), ['schadstoffbelastung']);
 
   // A word found only inside a longer one is no reference: a wall is not a wall-hung boiler.
   const boiler = entry('p-boiler', 'Öl-Brennwertgerät < 20 kW (Wandgerät)', 'PCS', 400, 0);
   const wall = entry('p-wall-brick', 'Wand Mauerwerk', 'PCS', 120, 0.3);
-  assert.equal(findReference({ name: 'Wand W1', unit: 'Stück' }, [boiler]), undefined);
-  assert.equal(findReference({ name: 'Wand W1', unit: 'Stück' }, [boiler, wall])?.entry.product_id, 'p-wall-brick');
+  assert.equal(findReferenceByName({ name: 'Wand W1', unit: 'Stück' }, [boiler]), undefined);
+  assert.equal(findReferenceByName({ name: 'Wand W1', unit: 'Stück' }, [boiler, wall])?.entry.product_id, 'p-wall-brick');
   // Half credit for a fragment: one whole word and one fragment out of two words each.
-  assert.equal(findReference({ name: 'Innentür Holz' }, [entry('p-frame', 'Innentür Holzrahmen', 'PCS', 1, 0)], 0)?.match, 0.75);
+  assert.equal(nameMatch({ name: 'Innentür Holz' }, entry('p-frame', 'Innentür Holzrahmen', 'PCS', 1, 0)), 0.75);
+  // The threshold comes before the unit: a weak name in the draft's unit does not hide a good one in another.
+  const weakSameUnit = entry('p-weak', 'Innentür Holz Stahlzarge Brandschutz T30 zweiflügelig', 'PCS', 1, 0);
+  const goodOtherUnit = entry('p-good', 'Innentür Holz', 'M2', 1, 0);
+  assert.equal(findReferenceByName({ name: 'Innentür Holz', unit: 'Stück' }, [weakSameUnit, goodOtherUnit], 0.7)?.entry.product_id, 'p-good');
+  assert.equal(findReferenceByName({ name: 'Innentür Holz', unit: 'Stück' }, [weakSameUnit, goodOtherUnit], 0.3)?.entry.product_id, 'p-weak');
 
-  // A person's choice: the chosen product is the reference whatever its name, and a chosen class matches.
+  // Class first: a product of the draft's class (or one above it) is the reference whatever its name, before any found by name.
+  const partition = catalogEntry({ ...entry('p-partition', 'Glastrennwandsystem Aluminium', 'M2', 50, 0.8), product_class: { id: 'c-1', code: 'AB.01' } });
+  const byClass = findReferenceByClass({ name: 'Wand W1', product_class: 'AB.01.02', unit: 'm²' }, [wall, partition]);
+  assert.deepEqual([byClass?.entry.product_id, byClass?.source, byClass?.same_unit], ['p-partition', 'class', true]);
+  assert.equal(findReferenceByClass({ name: 'Wand W1', product_class: 'TW.02.01' }, [wall, partition]), undefined);
+  const classMatches = matchOffer({ name: 'Wand W1', product_class: 'AB.01.02', unit: 'm²' }, { catalog: [wall, partition], takeback: [], wanted: [] });
+  assert.deepEqual([classMatches.reference?.entry.product_id, classMatches.by_threshold], ['p-partition', []]);
+  const classInputs = scoreInputsOf({ name: 'Wand W1', product_class: 'AB.01.02', unit: 'm²', amount: 10 }, classMatches);
+  // Found by class, the reference is the same at every threshold and does not lower the confidence.
+  for (const min of [0.3, 0.7]) assert.equal(scoreFromInputs(classInputs, normalizeScoringSettings({ matching: { min_reference_match: min } })).gwp_avoided, 500);
+  assert.ok(!scoreFromInputs(classInputs).confidence.reasons.some((reason) => reason.code === 'reference'));
+
+  // A person's choice: the chosen product is the reference whatever its name.
   const chosen = scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [] }, now, { reference_id: 'p-boiler' });
-  assert.deepEqual([chosen.reference?.product_id, chosen.reference?.chosen, chosen.reference?.match, chosen.gwp_avoided], ['p-boiler', true, 1, 800]);
-  assert.equal(scoreOffer({ name: 'Wand W1' }, { catalog: [boiler], takeback: [], wanted: [] }, now, { reference_id: 'p-gone' }).reference, undefined);
-  const strict = normalizeScoringSettings({ environment: { min_reference_match: 1 } });
-  const chosenInputs = scoreInputs({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [] }, now, { reference_id: 'p-boiler' });
-  assert.equal(scoreFromInputs(chosenInputs, strict).environment, scoreOffer({ name: 'Wand W1', amount: 2, unit: 'Stück' }, { catalog: [boiler, wall], takeback: [], wanted: [], settings: strict }, now, { reference_id: 'p-boiler' }).environment);
-  const classed = offerOfDraft(draft('PRODUCT', {}), [], { productClass: 'AB.02.01' });
+  assert.deepEqual([chosen.reference_product?.product_id, chosen.reference?.source, chosen.reference?.match, chosen.gwp_avoided], ['p-boiler', 'chosen', 1, 800]);
+  const gone = scoreOffer({ name: 'Wand W1' }, { catalog: [boiler], takeback: [], wanted: [] }, now, { reference_id: 'p-gone' });
+  assert.deepEqual([gone.reference, gone.matches.chosen_missing], [undefined, true]);
+  const strict = normalizeScoringSettings({ matching: { min_reference_match: 0.7 } });
+  const chosenOffer = { name: 'Wand W1', amount: 2, unit: 'Stück' as const };
+  const chosenInputs = scoreInputsOf(chosenOffer, matchOffer(chosenOffer, { catalog: [boiler, wall], takeback: [], wanted: [] }, DEFAULT_SCORING_SETTINGS.matching, now, { reference_id: 'p-boiler' }));
+  assert.equal(scoreFromInputs(chosenInputs, strict).environment, scoreOffer(chosenOffer, { catalog: [boiler, wall], takeback: [], wanted: [], settings: strict }, now, { reference_id: 'p-boiler' }).environment);
+  // The product class is the draft's own property.
+  const classed = offerOfDraft(draft('PRODUCT', { produktklasse: 'AB.02.01' }), []);
   assert.equal(classed.product_class, 'AB.02.01');
-  assert.equal(scoreOffer({ ...classed, unit: 'Stück' }, { catalog: [], takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now).missing_class, false);
+  assert.equal(scoreOffer({ ...classed, unit: 'Stück' }, { catalog: [], takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, now).matches.product_class, 'AB.02.01');
+  // A system partition wall (the re-analysed offer's class) finds the partition-wall dealer and the office refit.
+  const wallMatches = matchOffer({ name: 'Wand W1', product_class: 'AB.01.02', amount: 1, unit: 'Stück' }, { catalog: [], takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, DEFAULT_SCORING_SETTINGS.matching, now);
+  assert.deepEqual([wallMatches.takeback.map((match) => match.system.id), wallMatches.wanted.map((match) => match.record.id)], [['tb-partition-walls'], ['w-system-walls']]);
 });
