@@ -32,7 +32,7 @@ export function ListingDetailView({ listing, timeline }: { listing: ListingDetai
   return (
     <>
       <AppHeader title={listing.title} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('listings.title'), href: '/listings' }, { label: listing.title }]} />
 
         <div className="flex flex-wrap items-center gap-gap-cluster">

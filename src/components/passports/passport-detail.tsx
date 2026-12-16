@@ -27,7 +27,7 @@ export function PassportDetailView({ passport }: { passport: PassportDetail }) {
   return (
     <>
       <AppHeader title={passport.name} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('passports.title'), href: '/passports' }, { label: passport.name }]} />
 
         <div className="flex shrink-0 flex-wrap items-center gap-gap-cluster">

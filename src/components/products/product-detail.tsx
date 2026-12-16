@@ -21,7 +21,8 @@ export function ProductDetailView({ product, notes }: { product: ProductDetail; 
   return (
     <>
       <AppHeader title={product.title} primaryAction={{ label: t('nav.postDemand'), href: '/demands/new' }} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      {/* relative: the scroll box contains absolute children (sr-only labels), else they stretch the window and it scrolls too. */}
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('nav.products'), href: '/' }, { label: product.title }]} />
 
         <div className="flex shrink-0 flex-wrap items-start gap-layout-gutter">

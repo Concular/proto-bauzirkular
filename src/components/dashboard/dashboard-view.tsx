@@ -22,7 +22,8 @@ export function DashboardView({ building, data, tab }: { building: { id: string;
   return (
     <>
       <AppHeader title={`${t('title')} · ${building.name}`} />
-      <main className="flex min-h-0 flex-1 flex-col gap-gap-stack overflow-y-auto p-layout-margin">
+      {/* relative: the scroll box contains absolute children (sr-only labels), else they stretch the window and it scrolls too. */}
+      <main className="relative flex min-h-0 flex-1 flex-col gap-gap-stack overflow-y-auto p-layout-margin">
         <Tabs<DashboardTab>
           label={t('tabs.label')}
           value={tab}
