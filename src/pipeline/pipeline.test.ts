@@ -15,6 +15,7 @@ import { type AuditPropertySet, answerableProperties, applyPropertyEdits, buildD
 import { runReferenceExtractor } from './extract';
 import { parseResultKey, resultKey } from './ingest';
 import { classFit, distanceKm, sameName } from './matching';
+import { queueFor } from './routing';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from './sample-data';
 import { findReferenceByClass, findReferenceByName, matchOffer, nameMatch } from './draft-matching';
 import { DEFAULT_SCORING_SETTINGS, normalizeScoringSettings, offerOfDraft, scoreFromInputs, scoreInputsOf, scoreOffer, vetoProperty, vetoesOf } from './scoring';
@@ -864,4 +865,13 @@ test('a draft is scored from vetoes, routes valued in EUR, and the environment p
   // A system partition wall (the re-analysed offer's class) finds the partition-wall dealer and the office refit.
   const wallMatches = matchOffer({ name: 'Wand W1', product_class: 'AB.01.02', amount: 1, unit: 'Stück' }, { catalog: [], takeback: SAMPLE_TAKEBACK, wanted: SAMPLE_WANTED }, DEFAULT_SCORING_SETTINGS.matching, now);
   assert.deepEqual([wallMatches.takeback.map((match) => match.system.id), wallMatches.wanted.map((match) => match.record.id)], [['tb-partition-walls'], ['w-system-walls']]);
+});
+
+test('PDFs go to the PDF queue only when it is configured', () => {
+  const queues = { queueUrl: 'default', pdfQueueUrl: 'pdf' };
+  assert.equal(queueFor({ name: 'LV.PDF', media_type: 'application/octet-stream' }, queues), 'pdf');
+  assert.equal(queueFor({ name: 'scan', media_type: 'application/pdf' }, queues), 'pdf');
+  assert.equal(queueFor({ name: 'liste.xlsx', media_type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }, queues), 'default');
+  assert.equal(queueFor({ name: 'foto.jpg', media_type: 'image/jpeg' }, queues), 'default');
+  assert.equal(queueFor({ name: 'LV.pdf', media_type: 'application/pdf' }, { queueUrl: 'default' }), 'default');
 });

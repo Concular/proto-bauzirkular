@@ -14,7 +14,7 @@ export interface BuildSpecProps {
 }
 
 /** Amplify environment variables that carry the document pipeline's resources into .env.production. */
-const PIPELINE_ENV = ["PIPELINE_TABLE", "PIPELINE_QUEUE_URL", "PIPELINE_BUCKET"];
+const PIPELINE_ENV = ["PIPELINE_TABLE", "PIPELINE_QUEUE_URL", "PIPELINE_PDF_QUEUE_URL", "PIPELINE_BUCKET"];
 
 const yamlList = (commands: string[], indent: string) =>
   commands.map((command) => `${indent}- ${JSON.stringify(command)}`).join("\n");

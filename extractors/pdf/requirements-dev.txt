@@ -1,0 +1,4 @@
+# For the tests (not in the image).
+-r requirements.txt
+pytest>=8
+jsonschema>=4.23

@@ -1,0 +1,5 @@
+assay pdfextract, copied by sync_pdfextract.py
+commit: f618bce513cde90dc8a49080fd157a1fb4f2e1ce
+branch: pdfextract-ueberarbeitung
+local changes in src/assay/pdfextract at copy time: none
+files: __init__.py, config.py, document_date.py, extract_llm.py, extract_text.py, fingerprint.py, llm_backend.py, ocr_backend.py, pipeline.py, schema.py, triage.py

@@ -1,0 +1,6 @@
+tests
+**/__pycache__
+.pytest_cache
+sync_pdfextract.py
+requirements-dev.txt
+README.md

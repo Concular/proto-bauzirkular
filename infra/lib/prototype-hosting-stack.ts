@@ -56,6 +56,7 @@ export class PrototypeHostingStack extends Stack {
     });
     pipeline.table.grantReadWriteData(computeRole);
     pipeline.jobs.grantSendMessages(computeRole);
+    pipeline.pdfJobs.grantSendMessages(computeRole);
 
     // --- A password in front of the app and its previews ----------------------------------------
     const basicAuth = new secretsmanager.Secret(this, "BasicAuth", {
@@ -91,6 +92,7 @@ export class PrototypeHostingStack extends Stack {
         { name: "CONCORE_SHOP", value: shop },
         { name: "PIPELINE_TABLE", value: pipeline.table.tableName },
         { name: "PIPELINE_QUEUE_URL", value: pipeline.jobs.queueUrl },
+        { name: "PIPELINE_PDF_QUEUE_URL", value: pipeline.pdfJobs.queueUrl },
         { name: "PIPELINE_BUCKET", value: pipeline.results.bucketName },
       ],
       basicAuthConfig: {

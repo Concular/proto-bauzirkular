@@ -132,13 +132,18 @@ Change the schemas, the examples and this page in the same commit.
 
 ## Transport
 
-Not part of the contract, and **not built yet**. The plan for the first version:
+Not part of the contract. As built (`infra/lib/pipeline-stack.ts`):
 
 - A job arrives as the body of an SQS message.
-- The extractor is its own Lambda function (any runtime; Python is fine), triggered by that queue.
+- The extractor is its own Lambda function, triggered by that queue.
 - It reads the document from `document.location` and writes the result as one JSON file to
   `result_location`.
 - The framework picks the result up from there and validates it.
+
+There are two queues. PDFs go to the PDF extractor's own queue
+([`extractors/pdf`](../../extractors/pdf/README.md), Python) when `PIPELINE_PDF_QUEUE_URL` is set.
+Everything else, and PDFs when that variable is not set, goes to the reference extractor
+(`lambdas/extractor.ts`). `src/pipeline/routing.ts` decides.
 
 Because both sides only exchange JSON that the schemas describe, the transport can change without
 touching an extractor's logic.

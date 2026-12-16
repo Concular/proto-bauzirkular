@@ -25,6 +25,8 @@ export class PrototypePipelineStack extends Stack {
   /** What the hosted app needs: its environment and the permissions to use them. */
   readonly table: dynamodb.Table;
   readonly jobs: sqs.Queue;
+  /** Jobs for the PDF extractor (extractors/pdf); the app sends PDFs here. */
+  readonly pdfJobs: sqs.Queue;
   readonly results: s3.Bucket;
 
   constructor(scope: Construct, id: string, settings: PrototypeSettings, props: StackProps) {
@@ -71,6 +73,24 @@ export class PrototypePipelineStack extends Stack {
     };
     const logGroup = (id: string) =>
       new logs.LogGroup(this, id, { retention: logs.RetentionDays.ONE_MONTH, removalPolicy: RemovalPolicy.DESTROY });
+    // Both extractors read the model keys from SSM (SecureStrings, decrypted only through SSM).
+    const readModelKeys = (fn: lambda.IFunction) => {
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ["ssm:GetParameter"],
+          resources: ["anthropic-api-key", "gemini-api-key"].map(
+            (key) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${names.parameterPrefix}/${key}`,
+          ),
+        }),
+      );
+      fn.addToRolePolicy(
+        new iam.PolicyStatement({
+          actions: ["kms:Decrypt"],
+          resources: [`arn:${this.partition}:kms:${this.region}:${this.account}:key/*`],
+          conditions: { StringEquals: { "kms:ViaService": `ssm.${this.region}.amazonaws.com` } },
+        }),
+      );
+    };
 
     const extractor = new NodejsFunction(this, "Extractor", {
       ...common,
@@ -90,21 +110,37 @@ export class PrototypePipelineStack extends Stack {
     extractor.addEventSource(new SqsEventSource(jobs, { batchSize: 1 }));
     // The extractor may only write result files. It cannot read the table or other results.
     results.grantPut(extractor, "results/*");
-    extractor.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ["ssm:GetParameter"],
-        resources: ["anthropic-api-key", "gemini-api-key"].map(
-          (key) => `arn:${this.partition}:ssm:${this.region}:${this.account}:parameter${names.parameterPrefix}/${key}`,
-        ),
-      }),
-    );
-    extractor.addToRolePolicy(
-      new iam.PolicyStatement({
-        actions: ["kms:Decrypt"],
-        resources: [`arn:${this.partition}:kms:${this.region}:${this.account}:key/*`],
-        conditions: { StringEquals: { "kms:ViaService": `ssm.${this.region}.amazonaws.com` } },
-      }),
-    );
+    readModelKeys(extractor);
+
+    // --- The PDF extractor: assay's pdfextract (Python) on its own queue -------------------------------
+    // Same contract as the reference extractor (contracts/extract), its own runtime: a container image,
+    // because PyMuPDF, pdfplumber and numpy outgrow a zip package. extractors/pdf/README.md.
+    const pdfExtractorTimeout = Duration.minutes(15);
+    const pdfDeadLetters = new sqs.Queue(this, "PdfExtractJobsDeadLetters", { retentionPeriod: Duration.days(14), enforceSSL: true });
+    const pdfJobs = new sqs.Queue(this, "PdfExtractJobs", {
+      visibilityTimeout: Duration.seconds(pdfExtractorTimeout.toSeconds() * 6),
+      // One delivery: every failure the function can catch becomes a failed result, so a second
+      // delivery only follows a crash or a timeout, and repeating it would pay for the model twice.
+      deadLetterQueue: { queue: pdfDeadLetters, maxReceiveCount: 1 },
+      enforceSSL: true,
+    });
+    const pdfExtractor = new lambda.DockerImageFunction(this, "PdfExtractor", {
+      description: "PDF extractor (assay pdfextract): one PDF in, one result file out (contracts/extract).",
+      code: lambda.DockerImageCode.fromImageAsset(path.join(root, "extractors", "pdf")),
+      architecture: lambda.Architecture.ARM_64,
+      logGroup: logGroup("PdfExtractorLogs"),
+      timeout: pdfExtractorTimeout,
+      memorySize: 2048,
+      environment: {
+        GEMINI_API_KEY_PARAMETER: `${names.parameterPrefix}/gemini-api-key`,
+        ANTHROPIC_API_KEY_PARAMETER: `${names.parameterPrefix}/anthropic-api-key`,
+        // Measured with Gemini (extractors/pdf/README.md); claude works once a key exists.
+        EXTRACT_MODEL_PROVIDER: "gemini",
+      },
+    });
+    pdfExtractor.addEventSource(new SqsEventSource(pdfJobs, { batchSize: 1 }));
+    results.grantPut(pdfExtractor, "results/*");
+    readModelKeys(pdfExtractor);
 
     const ingest = new NodejsFunction(this, "Ingest", {
       ...common,
@@ -121,6 +157,7 @@ export class PrototypePipelineStack extends Stack {
 
     this.table = table;
     this.jobs = jobs;
+    this.pdfJobs = pdfJobs;
     this.results = results;
 
     // What the app needs in its environment (.env.local on a developer's machine).
@@ -128,5 +165,7 @@ export class PrototypePipelineStack extends Stack {
     new CfnOutput(this, "PipelineQueueUrl", { value: jobs.queueUrl });
     new CfnOutput(this, "PipelineBucket", { value: results.bucketName });
     new CfnOutput(this, "DeadLetterQueueUrl", { value: deadLetters.queueUrl });
+    new CfnOutput(this, "PipelinePdfQueueUrl", { value: pdfJobs.queueUrl });
+    new CfnOutput(this, "PdfDeadLetterQueueUrl", { value: pdfDeadLetters.queueUrl });
   }
 }

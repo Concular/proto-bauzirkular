@@ -11,6 +11,7 @@ import { CONCORE_UNITS, type Draft, EXTRACT_CONTRACT_VERSION, type ExtractJob, t
 import { type AuditPropertySet, answerableProperties, applyPropertyEdits, commitBlockers, syncCoreProperties, withReview } from '@/pipeline/drafts';
 import { ingestResult, resultKey } from '@/pipeline/ingest';
 import { buildManualPrompt, MANUAL_DEADLINE_MS, parseManualAnswer } from '@/pipeline/manual';
+import { queueFor } from '@/pipeline/routing';
 import { type DocumentRecord, type DraftRef, type JobRecord, newRunId, StoreConflictError, type StoredDraft } from '@/pipeline/store';
 import { actionFailure } from '@/server/action-failure';
 import { attachFile, createItems, detachFile, getDataForDownload, listFiles, readConcoreConfig, unwrap, uploadFiles } from '@/server/concore';
@@ -189,7 +190,7 @@ export async function startRunAction(input: z.input<typeof StartRun>): Promise<A
   const documentIds = [...new Set(parsed.data.documentIds)];
 
   try {
-    const { store, sqs, queueUrl, bucket } = getPipeline();
+    const { store, sqs, queueUrl, pdfQueueUrl, bucket } = getPipeline();
     const { pk, scope } = await buildingPartition(buildingId);
     const organisation = organisationId();
     const [files, audit, known, locale] = await Promise.all([
@@ -253,7 +254,7 @@ export async function startRunAction(input: z.input<typeof StartRun>): Promise<A
     // Records first: a result that arrives before its job exists would be ignored.
     await store.createRun(pk, { run_id: runId, building_id: buildingId, audit_id: auditId, audit_name: audit.name, started_at: now.toISOString(), document_ids: documentIds, property_set: audit.propertySet }, jobs);
     for (const message of messages) {
-      await sqs.send(new SendMessageCommand({ QueueUrl: queueUrl, MessageBody: JSON.stringify(message) }));
+      await sqs.send(new SendMessageCommand({ QueueUrl: queueFor(message.document, { queueUrl, pdfQueueUrl }), MessageBody: JSON.stringify(message) }));
     }
     revalidatePath(`/buildings/${buildingId}`, 'layout');
     return { ok: true, data: { runId } };
