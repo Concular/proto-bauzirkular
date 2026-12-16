@@ -79,8 +79,11 @@ export function useFieldReader() {
   return { show, read };
 }
 
-/** Send a form's record to its server function and say how it went. A record that is gone closes the Panel. */
-export function useSaveResource<Input>(action: (input: Input) => Promise<ActionResult<unknown>>) {
+/**
+ * Send a form's record to its server function and say how it went. A record that is gone closes
+ * the Panel. `onCreated` gets a new record's id, to open it in place of the empty form.
+ */
+export function useSaveResource<Input>(action: (input: Input) => Promise<ActionResult<{ id: string }>>, onCreated?: (id: string) => void) {
   const t = useTranslations();
   const router = useRouter();
   const showToast = useToast();
@@ -94,8 +97,9 @@ export function useSaveResource<Input>(action: (input: Input) => Promise<ActionR
       try {
         const result = await action(input);
         if (result.ok) {
-          showToast({ type: 'success', message: t('resources.saved') });
-          router.refresh();
+          showToast({ type: 'success', message: t(onCreated ? 'resources.created' : 'resources.saved') });
+          if (onCreated) onCreated(result.data.id);
+          else router.refresh();
         } else if (result.code === 'not_found') {
           showToast({ type: 'warning', message: failure(result.code) });
           router.refresh();
@@ -152,8 +156,8 @@ export function ResourcePanel({
   onSave: () => void;
   onReset: () => void;
   onClose: () => void;
-  /** Delete the record (asked about by the caller). */
-  onDelete: () => void;
+  /** Delete the record (asked about by the caller). Absent for a record not saved yet. */
+  onDelete?: () => void;
   children: ReactNode;
 }) {
   const t = useTranslations();
@@ -172,7 +176,7 @@ export function ResourcePanel({
         maximized={maximized}
         onMaximizedChange={onMaximizedChange}
         onClose={() => (dirty ? setConfirmClose(true) : onClose())}
-        menu={[{ items: [{ id: 'delete', label: t('resources.delete'), icon: IconTrash, danger: true, onSelect: onDelete }] }]}
+        menu={onDelete && [{ items: [{ id: 'delete', label: t('resources.delete'), icon: IconTrash, danger: true, onSelect: onDelete }] }]}
         texts={panelTexts}
         secondaryAction={{ label: t('common.cancel'), disabled: !dirty || pending, onClick: onReset }}
         primaryAction={{ label: t('common.save'), disabled: !dirty, loading: pending, onClick: onSave }}

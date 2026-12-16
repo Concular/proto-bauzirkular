@@ -1083,7 +1083,7 @@
     "edit": "Edit",
     "delete": "Delete",
     "saved": "Your changes have been saved.",
-    "deleteDescription": "Deleted records are no longer matched against drafts. \"Load sample data\" brings the samples back.",
+    "deleteDescription": "Deleted records are no longer matched against drafts. “Load sample data” brings the samples back, but not records added by hand.",
     "description": "Description",
     "classesHint": "One class per line: the code, then optionally its label (e.g. AB.03.04 Textile floor coverings). A parent code covers all classes below it.",
     "materials": "Materials",
@@ -1101,12 +1101,13 @@
     "attributes": "Further details",
     "attributesHint": "Free details from the sample data. They are searched but not evaluated, and cannot be changed here.",
     "yes": "Yes",
-    "no": "No"
+    "no": "No",
+    "created": "The record was added."
   },
   "takeback": {
     "title": "Take-back systems",
     "searchPlaceholder": "Name, manufacturer, product class, place, material …",
-    "empty": "No take-back systems are loaded yet. Load the sample data.",
+    "empty": "There are no take-back systems yet. Load the sample data or add one.",
     "noMatch": "No take-back system matches the search.",
     "name": "System",
     "manufacturer": "Manufacturer",
@@ -1148,12 +1149,14 @@
       "pickupHint": "Empty means: nothing is collected, products are brought.",
       "price": "Amount per {unit}",
       "priceHelp": "What the giver pays (fee) or gets back (refund), in EUR. Used to score the take-back route."
-    }
+    },
+    "add": "Add take-back system",
+    "new": "New take-back system"
   },
   "wanted": {
     "title": "Wanted",
     "searchPlaceholder": "Title, product class, material, place, requester …",
-    "empty": "No wanted records are loaded yet. Load the sample data.",
+    "empty": "There are no wanted records yet. Load the sample data or add one.",
     "noMatch": "No wanted record matches the search or filter.",
     "name": "Wanted",
     "amount": "Amount",
@@ -1204,7 +1207,9 @@
       "radiusHint": "How far the requester would travel. Empty means: 100 km.",
       "requesterName": "Name",
       "requesterOrganisation": "Organisation"
-    }
+    },
+    "add": "Add wanted record",
+    "new": "New wanted record"
   },
   "dashboard": {
     "title": "Overview",

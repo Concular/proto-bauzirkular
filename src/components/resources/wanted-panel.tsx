@@ -9,7 +9,7 @@ import { DRAFT_UNITS } from '@/lib/pipeline';
 import type { ConcoreUnit } from '@/pipeline/contracts';
 import { type Dimension, DIMENSIONS } from '@/pipeline/matching';
 import { WANTED_STATUS, type WantedStatus } from '@/pipeline/wanted';
-import { updateWantedAction } from '@/server/actions/resources';
+import { createWantedAction, updateWantedAction, type WantedInput } from '@/server/actions/resources';
 import type { WantedDetail } from '@/server/queries/resources';
 import { classesText, FieldRow, FormSection, namesOf, namesText, ResourcePanel, useFieldReader, useSaveResource } from './resource-panel';
 
@@ -38,33 +38,53 @@ type Values = {
   requesterOrganisation: string;
 };
 
+/** The empty form of a new wanted record: open, nothing filled in yet. */
+const NEW_RECORD: WantedDetail = {
+  id: '',
+  title: '',
+  product_classes: [],
+  amount: { value: 0, unit: 'Stück' },
+  location: { city: '', country: 'DE', lat: 0, lon: 0 },
+  requester: { name: '' },
+  status: 'open',
+  created_at: '',
+};
+
+const createWanted = (input: WantedInput) => createWantedAction(input); // the action leaves the form's empty id out
+
 /**
- * One wanted record's edit form in the Panel next to the list: what is wanted, how much, in
- * which dimensions, where and by whom. Saved as a whole through `updateWantedAction`.
+ * One wanted record's form in the Panel next to the list: what is wanted, how much, in which
+ * dimensions, where and by whom. Saved as a whole through `updateWantedAction`, or, for a new one
+ * (`record` is `null`), added through `createWantedAction`.
  */
 export function WantedPanel({
-  record,
+  record: stored,
   maximized,
   onMaximizedChange,
   onClose,
   onDelete,
+  onCreated,
 }: {
-  record: WantedDetail;
+  record: WantedDetail | null;
   maximized: boolean;
   onMaximizedChange: (maximized: boolean) => void;
   onClose: () => void;
   onDelete: () => void;
+  onCreated: (id: string) => void;
 }) {
   const t = useTranslations();
   const { unit } = usePipelineMessages();
   const { show, read } = useFieldReader();
-  const saving = useSaveResource(updateWantedAction);
+  const record = stored ?? NEW_RECORD;
+  // A new record's amount and coordinates start empty, not at 0.
+  const shown = (value: number, fractionDigits?: number) => (stored ? show(value, fractionDigits) : '');
+  const saving = useSaveResource(stored ? updateWantedAction : createWanted, stored ? undefined : onCreated);
   const [initial] = useState<Values>(() => ({
     title: record.title,
     description: record.description ?? '',
     status: record.status,
     classes: classesText(record.product_classes),
-    amount: show(record.amount.value),
+    amount: shown(record.amount.value),
     unit: record.amount.unit,
     minLot: show(record.amount.min),
     dimensions: Object.fromEntries(DIMENSIONS.map((dimension) => [dimension, { min: show(record.dimensions?.[dimension]?.min), max: show(record.dimensions?.[dimension]?.max) }])) as Values['dimensions'],
@@ -76,8 +96,8 @@ export function WantedPanel({
     street: record.location.street ?? '',
     postalCode: record.location.postal_code ?? '',
     city: record.location.city,
-    lat: show(record.location.lat, 6),
-    lon: show(record.location.lon, 6),
+    lat: shown(record.location.lat, 6),
+    lon: shown(record.location.lon, 6),
     radius: show(record.location.radius_km),
     neededBy: record.needed_by ?? '',
     maxPrice: show(record.max_price),
@@ -143,7 +163,7 @@ export function WantedPanel({
 
   return (
     <ResourcePanel
-      title={record.title}
+      title={stored ? record.title : t('wanted.new')}
       dirty={dirty}
       pending={saving.pending}
       problem={saving.problem}
@@ -153,7 +173,7 @@ export function WantedPanel({
       onSave={save}
       onReset={reset}
       onClose={onClose}
-      onDelete={onDelete}
+      onDelete={stored ? onDelete : undefined}
     >
       <div className="flex flex-col gap-gap-stack">
         <InputField label={t('wanted.name')} value={values.title} onChange={(event) => change({ title: event.target.value })} error={errors.title} disabled={disabled} required />

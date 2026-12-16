@@ -1083,7 +1083,7 @@
     "edit": "Bearbeiten",
     "delete": "Löschen",
     "saved": "Die Änderungen wurden gespeichert.",
-    "deleteDescription": "Gelöschte Einträge werden beim Abgleich mit Entwürfen nicht mehr berücksichtigt. „Beispieldaten laden“ stellt die Beispiele wieder her.",
+    "deleteDescription": "Gelöschte Einträge werden beim Abgleich mit Entwürfen nicht mehr berücksichtigt. „Beispieldaten laden“ stellt die Beispiele wieder her, selbst angelegte Einträge nicht.",
     "description": "Beschreibung",
     "classesHint": "Eine Klasse je Zeile: der Code, danach optional die Bezeichnung (z. B. AB.03.04 Textile Bodenbeläge). Ein übergeordneter Code gilt für alle Klassen darunter.",
     "materials": "Materialien",
@@ -1101,12 +1101,13 @@
     "attributes": "Weitere Angaben",
     "attributesHint": "Freie Angaben aus den Beispieldaten. Sie werden durchsucht, aber nicht ausgewertet und lassen sich hier nicht ändern.",
     "yes": "Ja",
-    "no": "Nein"
+    "no": "Nein",
+    "created": "Der Eintrag wurde angelegt."
   },
   "takeback": {
     "title": "Rücknahmesysteme",
     "searchPlaceholder": "Name, Hersteller, Produktklasse, Ort, Material …",
-    "empty": "Es sind noch keine Rücknahmesysteme geladen. Laden Sie die Beispieldaten.",
+    "empty": "Es gibt noch keine Rücknahmesysteme. Laden Sie die Beispieldaten oder legen Sie eines an.",
     "noMatch": "Kein Rücknahmesystem passt zur Suche.",
     "name": "System",
     "manufacturer": "Hersteller",
@@ -1148,12 +1149,14 @@
       "pickupHint": "Leer bedeutet: Es wird nicht abgeholt, die Produkte werden gebracht.",
       "price": "Betrag je {unit}",
       "priceHelp": "Was der Abgebende zahlt (Gebühr) oder erstattet bekommt, in EUR. Fließt in die Bewertung des Rücknahmewegs ein."
-    }
+    },
+    "add": "Rücknahmesystem anlegen",
+    "new": "Neues Rücknahmesystem"
   },
   "wanted": {
     "title": "Gesuche",
     "searchPlaceholder": "Titel, Produktklasse, Material, Ort, Anfragende …",
-    "empty": "Es sind noch keine Gesuche geladen. Laden Sie die Beispieldaten.",
+    "empty": "Es gibt noch keine Gesuche. Laden Sie die Beispieldaten oder legen Sie eines an.",
     "noMatch": "Kein Gesuch passt zur Suche oder zum Filter.",
     "name": "Gesuch",
     "amount": "Menge",
@@ -1204,7 +1207,9 @@
       "radiusHint": "So weit würden die Anfragenden fahren. Leer bedeutet: 100 km.",
       "requesterName": "Name",
       "requesterOrganisation": "Organisation"
-    }
+    },
+    "add": "Gesuch anlegen",
+    "new": "Neues Gesuch"
   },
   "dashboard": {
     "title": "Übersicht",
