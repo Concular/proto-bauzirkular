@@ -820,7 +820,7 @@
         "route": {
           "best": "Best route · {score}",
           "quantity": "Taken",
-          "quantityShare": "{quantity} ({share} of the lot)",
+          "quantityShare": "{quantity} ({share} of the amount)",
           "quantityUnclear": "Unclear (amount or unit differs)",
           "revenueWanted": "Buyer pays (at most)",
           "revenueTakeback": "Refund or fee",
@@ -1224,7 +1224,10 @@
       "noRun": "No analysis run yet",
       "reviewDetail": "{count} to review",
       "mean": "Mean score",
-      "meanDetail": "{scored} of {total} scored"
+      "meanDetail": "{scored} of {total} scored",
+      "matched": "With a reference product",
+      "matchedDetail": "{count, plural, one {# with a taker} other {# with a taker}}",
+      "committedDetail": "{count} committed"
     },
     "documents": {
       "title": "Documents",
@@ -1240,7 +1243,8 @@
       "blocked": "Cannot be committed yet",
       "edited": "Edited by a person",
       "discarded": "Discarded",
-      "openDrafts": "Open drafts"
+      "openDrafts": "Open drafts",
+      "quantities": "Amounts"
     },
     "audits": {
       "line": "{products, plural, one {# product} other {# products}} · {instances, plural, one {# instance} other {# instances}}"
@@ -1394,5 +1398,28 @@
       "todoHint": "Without a reference product there is no environment potential. Choose one in the draft.",
       "more": "and {count} more"
     }
+  },
+  "concepts": {
+    "details": "Details",
+    "documents": "Documents",
+    "runs": "Analysis runs",
+    "drafts": "Drafts",
+    "instances": "Instances",
+    "recognition": "Recognition",
+    "handwriting": "Handwriting",
+    "unit": "Unit",
+    "properties": "Properties",
+    "productClass": "Product class",
+    "matching": "Matching",
+    "reference": "Reference product",
+    "takeback": "Take-back system",
+    "wanted": "Wanted record",
+    "score": "Score",
+    "reliability": "Reliability",
+    "route": "Route out of the building",
+    "price": "Price",
+    "amount": "Amount",
+    "environment": "Environment potential",
+    "rule": "Exclusion rule"
   }
 }

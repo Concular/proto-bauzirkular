@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { AlertText, Button, Card, IconButton, KeyValue, SegmentedSelection, Table, useToast } from '@bamboo/components';
 import { IconPlus, IconSearchOff, IconTrash } from '@bamboo/icons';
+import { ConceptHeading } from '@/components/app/concepts';
 import { SectionCard } from '@/components/app/section-card';
 import { SelectField } from '@/components/app/select-field';
 import { useActionMessages } from '@/components/app/use-action-messages';
@@ -147,8 +148,12 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           </div>
         </Card>
 
-        <h3 className="pt-gap-stack typo-heading-section text-fg-default">{t('scoring.groups.matching')}</h3>
-        <SectionCard title={t('scoring.reference.title')} subtitle={t('scoring.reference.subtitle')}>
+        <div className="pt-gap-stack">
+          <ConceptHeading concept="matching" level={3}>
+            {t('scoring.groups.matching')}
+          </ConceptHeading>
+        </div>
+        <SectionCard concept="reference" title={t('scoring.reference.title')} subtitle={t('scoring.reference.subtitle')}>
           <SettingRows>
             {stepRow('minMatch', t('scoring.environment.minMatch'), t('scoring.environment.minMatchHelp', { share: percent(preview.matching.min_reference_match) }), SCORING_STEPS.min_reference_match, preview.matching.min_reference_match, (match) => t(`scoring.environment.matchSteps.${SCORING_STEPS.min_reference_match.indexOf(match as 0.3) as 0 | 1 | 2}`), (draft, match) => void (draft.matching.min_reference_match = match))}
           </SettingRows>
@@ -170,8 +175,12 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           </SettingRows>
         </SectionCard>
 
-        <h3 className="pt-gap-stack typo-heading-section text-fg-default">{t('scoring.groups.scoring')}</h3>
-        <SectionCard title={t('scoring.vetoes.title')} subtitle={t('scoring.vetoes.subtitle')}>
+        <div className="pt-gap-stack">
+          <ConceptHeading concept="score" level={3}>
+            {t('scoring.groups.scoring')}
+          </ConceptHeading>
+        </div>
+        <SectionCard concept="rule" title={t('scoring.vetoes.title')} subtitle={t('scoring.vetoes.subtitle')}>
           <div className="flex flex-col divide-y divide-line-default">
             {preview.vetoes.map((rule, index) => (
               <VetoRow
@@ -198,7 +207,7 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           </div>
         </SectionCard>
 
-        <SectionCard title={t('scoring.routes.title')} subtitle={t('scoring.routes.subtitle')}>
+        <SectionCard concept="route" title={t('scoring.routes.title')} subtitle={t('scoring.routes.subtitle')}>
           <SettingRows>
             {stepRow('co2', t('scoring.routes.co2Price'), t('scoring.routes.co2PriceHelp'), SCORING_STEPS.co2_price_eur_t, preview.routes.co2_price_eur_t, (step) => t('scoring.routes.perTonne', { value: formatAmount(step, 0, locale) }), (draft, step) => void (draft.routes.co2_price_eur_t = step))}
             {stepRow('full', t('scoring.routes.fullValue'), t('scoring.routes.fullValueHelp', { tenth: money(preview.routes.full_value_eur / 10), score: percent(tenthScore(preview.routes.full_value_eur)) }), SCORING_STEPS.full_value_eur, preview.routes.full_value_eur, (step) => t('scoring.routes.euros', { value: formatAmount(step, 0, locale) }), (draft, step) => void (draft.routes.full_value_eur = step))}
@@ -206,7 +215,7 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
           </SettingRows>
         </SectionCard>
 
-        <SectionCard title={t('scoring.environment.title')} subtitle={t('scoring.environment.subtitle')}>
+        <SectionCard concept="environment" title={t('scoring.environment.title')} subtitle={t('scoring.environment.subtitle')}>
           <SettingRows shareHeader={t('scoring.shareHeader')}>
             {weightRow('gwp', t('scoring.environment.gwp'), t('scoring.environment.gwpHelp'), preview.environment.gwp_weight, environmentWeights, (draft, level) => void (draft.environment.gwp_weight = level))}
             {weightRow('cpx', t('scoring.environment.cpx'), t('scoring.environment.cpxHelp'), preview.environment.cpx_weight, environmentWeights, (draft, level) => void (draft.environment.cpx_weight = level))}

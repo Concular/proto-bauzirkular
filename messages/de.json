@@ -462,7 +462,7 @@
       "discarded": "Verworfen"
     },
     "reviewReason": {
-      "low_confidence": "Geringe Sicherheit",
+      "low_confidence": "Unsichere Erkennung",
       "handwritten": "Handschriftlich",
       "unit_unmapped": "Einheit nicht erkannt",
       "property_unmapped": "Angaben nicht zugeordnet",
@@ -657,7 +657,7 @@
       "instances": "Instanzen",
       "state": "Status",
       "review": "Prüfung",
-      "lowConfidence": "Nur {confidence} sicher",
+      "lowConfidence": "Erkennung {confidence}",
       "reviewMore": "{reason} +{count}",
       "instance": {
         "singular": "Produkt",
@@ -705,8 +705,8 @@
       "conflictsHint": "Die Positionen dieses Produkts nennen verschiedene Werte. Übernommen wurde der Wert der meisten Positionen.",
       "conflictValue": "{value} ({positions})",
       "sources": "Quellen",
-      "confidence": "{place} · Sicherheit {confidence}",
-      "confidenceOnly": "Sicherheit {confidence}",
+      "confidence": "{place} · Erkennung {confidence}",
+      "confidenceOnly": "Erkennung {confidence}",
       "instancesTitle": "Instanzen",
       "noInstances": "Dieses Produkt hat keine Instanzen.",
       "editInstance": "Instanz bearbeiten",
@@ -820,7 +820,7 @@
         "route": {
           "best": "Bester Weg · {score}",
           "quantity": "Übernommen",
-          "quantityShare": "{quantity} ({share} des Loses)",
+          "quantityShare": "{quantity} ({share} der Menge)",
           "quantityUnclear": "Unklar (Menge oder Einheit weicht ab)",
           "revenueWanted": "Käufer zahlt (höchstens)",
           "revenueTakeback": "Erstattung oder Gebühr",
@@ -837,12 +837,12 @@
         "potential": "Umweltpotenzial",
         "otherUnit": "Nicht vergleichbar: andere Einheit",
         "confidence": {
-          "label": "Sicherheit",
-          "high": "Sicher",
-          "medium": "Eher sicher",
-          "low": "Unsicher",
+          "label": "Verlässlichkeit",
+          "high": "Hoch",
+          "medium": "Mittel",
+          "low": "Gering",
           "reasons": {
-            "extraction": "Nur zu {value} sicher erkannt",
+            "extraction": "Nur zu {value} verlässlich",
             "reference": "Nur über den Namen gefunden, Übereinstimmung {value}",
             "unit_mismatch": "Andere Einheit als der Entwurf: kein vermiedenes GWP",
             "no_reference": "Keins zugeordnet: kein Umweltpotenzial",
@@ -865,7 +865,7 @@
           }
         },
         "excludedShort": "Ausgeschlossen",
-        "columnValue": "{score} · {confidence}",
+        "columnValue": "{score} · Verlässlichkeit {confidence}",
         "noBasis": "Nicht bewertbar",
         "notScored": "Nicht bewertbar: kein Abnehmer und kein Vergleichsprodukt.",
         "openItems": "Offen ({count})",
@@ -1224,7 +1224,10 @@
       "noRun": "Noch kein Analyselauf",
       "reviewDetail": "{count} zu prüfen",
       "mean": "Mittlere Bewertung",
-      "meanDetail": "{scored} von {total} bewertet"
+      "meanDetail": "{scored} von {total} bewertet",
+      "matched": "Mit Vergleichsprodukt",
+      "matchedDetail": "{count, plural, one {# mit Abnehmer} other {# mit Abnehmer}}",
+      "committedDetail": "{count} übernommen"
     },
     "documents": {
       "title": "Dokumente",
@@ -1240,7 +1243,8 @@
       "blocked": "Noch nicht übernehmbar",
       "edited": "Von Hand bearbeitet",
       "discarded": "Verworfen",
-      "openDrafts": "Entwürfe öffnen"
+      "openDrafts": "Entwürfe öffnen",
+      "quantities": "Mengen"
     },
     "audits": {
       "line": "{products, plural, one {# Produkt} other {# Produkte}} · {instances, plural, one {# Instanz} other {# Instanzen}}"
@@ -1260,8 +1264,8 @@
       "fromPotential": "Nur das Potenzial",
       "excluded": "Ausgeschlossen",
       "checks": "Zum Prüfen markiert",
-      "confidence": "Sicherheit",
-      "confidenceValue": "{high} sicher · {medium} eher sicher · {low} unsicher",
+      "confidence": "Verlässlichkeit",
+      "confidenceValue": "{high} hoch · {medium} mittel · {low} gering",
       "expected": "Erwarteter Wert der besten Wege",
       "distribution": "Verteilung",
       "basis": "Worauf die Bewertungen beruhen",
@@ -1277,7 +1281,7 @@
     },
     "scoring": {
       "methodTitle": "Wie ein Entwurf bewertet wird",
-      "method": "Zuerst die Zuordnung: Über seine Produktklasse bekommt ein Entwurf ein Vergleichsprodukt aus dem Katalog und passende Rücknahmesysteme und Gesuche; ohne Klasse bleibt nur der Namensvergleich. Dann die Bewertung, von 0 bis 100 %: Eine Regel kann einen Entwurf ausschließen (Bewertung 0) oder zum Prüfen markieren. Jeder zugeordnete Abnehmer ist ein Weg, bewertet in Euro: was er zahlt oder verlangt, plus das vermiedene CO₂e zum CO₂-Preis, mal der Passung. Ausbau, Entsorgung und Transport sind noch nicht eingerechnet. Ohne Weg, der sich rechnet, zählt das Umweltpotenzial des Vergleichsprodukts, begrenzt. Neben der Bewertung sagt die Sicherheit, wie weit man ihr trauen kann.",
+      "method": "Zuerst die Zuordnung: Über seine Produktklasse bekommt ein Entwurf ein Vergleichsprodukt aus dem Katalog und passende Rücknahmesysteme und Gesuche; ohne Klasse bleibt nur der Namensvergleich. Dann die Bewertung, von 0 bis 100 %: Eine Regel kann einen Entwurf ausschließen (Bewertung 0) oder zum Prüfen markieren. Jeder zugeordnete Abnehmer ist ein Weg, bewertet in Euro: was er zahlt oder verlangt, plus das vermiedene CO₂e zum CO₂-Preis, mal der Passung. Ausbau, Entsorgung und Transport sind noch nicht eingerechnet. Ohne Weg, der sich rechnet, zählt das Umweltpotenzial des Vergleichsprodukts, begrenzt. Neben der Bewertung sagt die Verlässlichkeit, wie weit man ihr trauen kann.",
       "environment": {
         "title": "Umweltpotenzial",
         "fullGwp": "Volle Bewertung ab",
@@ -1342,7 +1346,7 @@
       "shareHeader": "Anteil",
       "vetoes": {
         "title": "Ausschlüsse und Prüfhinweise",
-        "subtitle": "Ein Merkmalswert des Audits, der einen Entwurf ausschließt oder zum Prüfen markiert. Ein Wert an einer Instanz genügt; ein unbeantworteter Ausschluss senkt die Sicherheit.",
+        "subtitle": "Ein Merkmalswert des Audits, der einen Entwurf ausschließt oder zum Prüfen markiert. Ein Wert an einer Instanz genügt; ein unbeantworteter Ausschluss senkt die Verlässlichkeit.",
         "property": "Merkmal",
         "value": "Wert",
         "effect": "Wirkung",
@@ -1394,5 +1398,28 @@
       "todoHint": "Ohne Vergleichsprodukt kein Umweltpotenzial. Wählen Sie eines im Entwurf.",
       "more": "und {count} weitere"
     }
+  },
+  "concepts": {
+    "details": "Details",
+    "documents": "Dokumente",
+    "runs": "Analyseläufe",
+    "drafts": "Entwürfe",
+    "instances": "Instanzen",
+    "recognition": "Erkennung",
+    "handwriting": "Handschrift",
+    "unit": "Einheit",
+    "properties": "Eigenschaften",
+    "productClass": "Produktklasse",
+    "matching": "Zuordnung",
+    "reference": "Vergleichsprodukt",
+    "takeback": "Rücknahmesystem",
+    "wanted": "Gesuch",
+    "score": "Bewertung",
+    "reliability": "Verlässlichkeit",
+    "route": "Weg aus dem Gebäude",
+    "price": "Preis",
+    "amount": "Menge",
+    "environment": "Umweltpotenzial",
+    "rule": "Ausschlussregel"
   }
 }

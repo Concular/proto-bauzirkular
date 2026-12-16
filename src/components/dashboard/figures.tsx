@@ -1,5 +1,7 @@
 'use client';
 
+import { type Concept, ConceptIcon } from '@/components/app/concepts';
+
 /**
  * Small figures for the dashboard. TODO: ChartCard and a stat tile missing from the design
  * system — Bamboo has neither, so these are stand-ins from its tokens: tiles in the look of
@@ -10,10 +12,13 @@
  */
 
 /** One headline number with what it is, and a line of context under it. */
-export function StatTile({ label, value, detail }: { label: string; value: string; detail?: string }) {
+export function StatTile({ label, value, detail, concept }: { label: string; value: string; detail?: string; concept?: Concept }) {
   return (
     <div className="flex flex-col gap-gap-tight rounded-xl border border-line-default bg-surface p-inset">
-      <span className="typo-body-sm text-fg-subtle">{label}</span>
+      <span className="flex items-center gap-gap-tight typo-body-sm text-fg-subtle">
+        {concept && <ConceptIcon concept={concept} />}
+        {label}
+      </span>
       <span className="typo-heading-page tabular-nums text-fg-default">{value}</span>
       {detail && <span className="typo-body-sm text-fg-subtle">{detail}</span>}
     </div>

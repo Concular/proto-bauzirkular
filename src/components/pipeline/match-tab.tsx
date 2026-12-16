@@ -11,6 +11,7 @@ import { formatAmount, formatIndicator, formatPercent, formatScore } from '@/lib
 import { findReferenceCandidatesAction, type ReferenceCandidate, setScoringChoiceAction } from '@/server/actions/scoring';
 import type { ActionFailureCode } from '@/lib/action-result';
 import type { DraftView } from '@/server/queries/pipeline';
+import { CONCEPT_ICONS, ConceptIcon } from '@/components/app/concepts';
 import { type RowStatus, StatusRow } from './status-row';
 
 /** Wait this long after the last key before searching. */
@@ -71,6 +72,7 @@ export function MatchTab({ buildingId, product, onGoToProperties }: { buildingId
       <div className="flex flex-col">
         <StatusRow
           status={match.productClass ? 'ok' : 'missing'}
+          concept="productClass"
           label={t('productClass')}
           value={match.productClass ? [match.productClass.code, match.productClass.label].filter(Boolean).join(' · ') : t('noClass')}
           note={match.productClass ? undefined : t('classHint')}
@@ -79,8 +81,8 @@ export function MatchTab({ buildingId, product, onGoToProperties }: { buildingId
             {t(match.productClass ? 'changeClass' : 'setClass')}
           </Button>
         </StatusRow>
-        <StatusRow status={referenceStatus} label={t('reference')} value={reference?.name ?? t('none')} note={referenceNote}>
-          <Button variant="tertiary" size="s" iconLeft={IconSearch} onClick={() => setPicking(true)} disabled={pending}>
+        <StatusRow status={referenceStatus} concept="reference" label={t('reference')} value={reference?.name ?? t('none')} note={referenceNote}>
+          <Button variant="tertiary" size="s" iconLeft={CONCEPT_ICONS.reference} onClick={() => setPicking(true)} disabled={pending}>
             {t(reference ? 'chooseOther' : 'choose')}
           </Button>
           {match.chosen && (
@@ -89,16 +91,19 @@ export function MatchTab({ buildingId, product, onGoToProperties }: { buildingId
             </Button>
           )}
         </StatusRow>
-        <StatusRow status={takerCount > 0 ? 'ok' : 'missing'} label={t('takers')} value={formatAmount(takerCount, 0, locale)} note={takersNote} />
+        <StatusRow status={takerCount > 0 ? 'ok' : 'missing'} concept="route" label={t('takers')} value={formatAmount(takerCount, 0, locale)} note={takersNote} />
       </div>
 
       {match.takers.length > 0 && (
         <ul className="flex flex-col gap-gap-tight">
           {match.takers.map((taker) => (
             <li key={`${taker.kind}-${taker.id}`} className="flex items-baseline justify-between gap-gap-cluster">
-              <span className="min-w-0 typo-body-sm text-fg-default">
-                {tKind(taker.kind)} · {taker.name}
-                {taker.by && <span className="text-fg-subtle"> · {taker.by}</span>}
+              <span className="flex min-w-0 items-center gap-gap-tight typo-body-sm text-fg-default">
+                <ConceptIcon concept={taker.kind} label={tKind(taker.kind)} className="text-fg-subtle" />
+                <span className="min-w-0">
+                  {taker.name}
+                  {taker.by && <span className="text-fg-subtle"> · {taker.by}</span>}
+                </span>
               </span>
               <span className="shrink-0 typo-body-sm text-fg-subtle">{t('fit', { fit: percent(taker.fit) })}</span>
             </li>

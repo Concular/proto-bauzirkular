@@ -7,6 +7,7 @@ import { useLocale, useTranslations } from 'next-intl';
 import { AlertBox, AlertText, Button, Card, Chip, InputField, KeyValue, Panel, RadioGroup, StatusModal, Tooltip, useToast } from '@bamboo/components';
 import { IconChevronDown, IconChevronUp, IconTrash } from '@bamboo/icons';
 import { Textarea } from '@/components/app/textarea';
+import { CONCEPT_ICONS, ConceptIcon, REVIEW_CONCEPT } from '@/components/app/concepts';
 import { usePanelTexts } from '@/components/app/use-panel-texts';
 import { formatAmount, formatLocaleNumber, formatPercent, formatQuantity, parseLocaleNumber } from '@/lib/format';
 import { chipStatus } from '@/lib/marketplace';
@@ -187,7 +188,7 @@ function ReviewChip({ draft, reason, size }: { draft: DraftView; reason: ReviewR
   const detail = reviewDetail(draft, reason);
   return (
     <Tooltip content={detail}>
-      <Chip size={size} label={reviewLabel(draft, reason)} status={chipStatus(reviewTone(reason, draft.blockers))} />
+      <Chip size={size} iconLeft={CONCEPT_ICONS[REVIEW_CONCEPT[reason]]} label={reviewLabel(draft, reason)} status={chipStatus(reviewTone(reason, draft.blockers))} />
       <span className="sr-only">{detail}</span>
     </Tooltip>
   );
@@ -308,15 +309,15 @@ export function DraftPanel({
         tabs={{
           label: t('pipeline.drafts.views'),
           items: [
-            { value: 'details', label: t('pipeline.drafts.tabDetails') },
-            { value: 'properties', label: t('pipeline.drafts.tabProperties') },
+            { value: 'details', label: t('pipeline.drafts.tabDetails'), icon: CONCEPT_ICONS.details },
+            { value: 'properties', label: t('pipeline.drafts.tabProperties'), icon: CONCEPT_ICONS.properties },
             ...(scored
               ? [
-                  { value: 'match' as const, label: t('pipeline.drafts.tabMatch') },
-                  { value: 'score' as const, label: t('pipeline.drafts.tabScore') },
+                  { value: 'match' as const, label: t('pipeline.drafts.tabMatch'), icon: CONCEPT_ICONS.matching },
+                  { value: 'score' as const, label: t('pipeline.drafts.tabScore'), icon: CONCEPT_ICONS.score },
                 ]
               : []),
-            { value: 'instances', label: t('pipeline.drafts.tabInstances', { count: formatAmount(instances.length, 0, locale) }) },
+            { value: 'instances', icon: CONCEPT_ICONS.instances, label: t('pipeline.drafts.tabInstances', { count: formatAmount(instances.length, 0, locale) }) },
           ],
           value: tab,
           onChange: setTab,
@@ -430,7 +431,8 @@ function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; 
             {product.sources.map((source, index) => {
               const confidence = formatPercent(source.confidence, locale);
               return (
-                <li key={index} className="typo-body-sm text-fg-default">
+                <li key={index} className="flex items-center gap-gap-tight typo-body-sm text-fg-default">
+                  <ConceptIcon concept="recognition" className="text-fg-subtle" />
                   {source.place
                     ? t('pipeline.drafts.confidence', { place: source.place, confidence })
                     : t('pipeline.drafts.confidenceOnly', { confidence })}

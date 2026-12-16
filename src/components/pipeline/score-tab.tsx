@@ -9,6 +9,7 @@ import type { Fit, MatchReason } from '@/pipeline/matching';
 import type { Confidence, ConfidenceCode } from '@/pipeline/scoring';
 import type { RouteView, VetoView } from '@/server/queries/draft-scores';
 import type { DraftView } from '@/server/queries/pipeline';
+import { CONCEPT_ICONS, CONFIDENCE_CONCEPT, ConceptHeading, ConceptIcon } from '@/components/app/concepts';
 import { FigureRow, StatusRow } from './status-row';
 import { usePipelineMessages } from './use-pipeline-messages';
 
@@ -59,7 +60,7 @@ export function ScoreTab({ product, onGoTo }: { product: DraftView; onGoTo: (tar
       <div className="flex flex-col gap-gap-tight">
         <div className="flex flex-wrap items-center gap-gap-cluster">
           <span className="typo-heading-page text-fg-default">{score.total === undefined ? '–' : percent(score.total)}</span>
-          <Chip size="md" label={`${t('confidence.label')}: ${t(`confidence.${confidence.level}`)}`} status={chipStatus(CONFIDENCE_TONE[confidence.level])} />
+          <Chip size="md" iconLeft={CONCEPT_ICONS.reliability} label={`${t('confidence.label')}: ${t(`confidence.${confidence.level}`)}`} status={chipStatus(CONFIDENCE_TONE[confidence.level])} />
           <Tooltip content={t('hint')}>
             <span className="flex text-fg-subtle">
               <IconInfoCircle aria-hidden="true" className="size-icon-size-sm" />
@@ -80,6 +81,7 @@ export function ScoreTab({ product, onGoTo }: { product: DraftView; onGoTo: (tar
               <StatusRow
                 key={`${reason.code}-${reason.detail ?? ''}`}
                 status={reason.value < 0.5 ? 'missing' : 'weak'}
+                concept={CONFIDENCE_CONCEPT[reason.code]}
                 label={t(`confidence.reasonTitle.${reason.code}`)}
                 value={t(`confidence.reasons.${reason.code}`, { value: percent(reason.value), property: reason.detail ?? '' })}
               >
@@ -95,7 +97,7 @@ export function ScoreTab({ product, onGoTo }: { product: DraftView; onGoTo: (tar
       )}
 
       <section className="flex flex-col gap-gap-stack">
-        <h4 className="typo-heading-subsection text-fg-default">{t('routes')}</h4>
+        <ConceptHeading concept="route">{t('routes')}</ConceptHeading>
         {best ? (
           <>
             <RouteDetail route={best} unitOf={product.unit} />
@@ -112,7 +114,7 @@ export function ScoreTab({ product, onGoTo }: { product: DraftView; onGoTo: (tar
       </section>
 
       <section className="flex flex-col gap-gap-stack">
-        <h4 className="typo-heading-subsection text-fg-default">{t('potential')}</h4>
+        <ConceptHeading concept="environment">{t('potential')}</ConceptHeading>
         {environment ? (
           <dl className="flex flex-col">
             <FigureRow label={t('reference')} value={environment.referenceName} />
@@ -144,13 +146,14 @@ function useRouteTexts() {
       const criteria = all.filter((reason) => reason.fit === fit).map((reason) => t(`criterion.${reason.criterion}`));
       return criteria.length > 0 ? [t(`fit.${fit}`, { criteria: criteria.join(', ') })] : [];
     }).join(' · ');
-  const heading = (route: RouteView) => `${t(`routeKind.${route.kind}`)}: ${route.name}${route.by || route.city ? ` (${[route.by, route.city].filter(Boolean).join(', ')})` : ''}`;
-  return { t, locale, percent, reasons, heading, money: (value: number) => formatMoney(value, {}, locale) };
+  const nameOf = (route: RouteView) => `${route.name}${route.by || route.city ? ` (${[route.by, route.city].filter(Boolean).join(', ')})` : ''}`;
+  const heading = (route: RouteView) => `${t(`routeKind.${route.kind}`)}: ${nameOf(route)}`;
+  return { t, locale, percent, reasons, heading, nameOf, money: (value: number) => formatMoney(value, {}, locale) };
 }
 
 /** The best route in full: what it takes, what it brings, and how well it fits. Costs are not counted yet, and it says so. */
 function RouteDetail({ route, unitOf }: { route: RouteView; unitOf: DraftView['unit'] }) {
-  const { t, locale, percent, reasons, heading, money } = useRouteTexts();
+  const { t, locale, percent, reasons, nameOf, money } = useRouteTexts();
   const { unit } = usePipelineMessages();
   const quantity = (value: number) => formatQuantity(value, unit(unitOf), locale);
   const items = [
@@ -177,7 +180,10 @@ function RouteDetail({ route, unitOf }: { route: RouteView; unitOf: DraftView['u
   return (
     <div className="flex flex-col gap-gap-stack rounded-lg border border-line-default p-inset">
       <div className="flex flex-col">
-        <span className="typo-control-label text-fg-default">{heading(route)}</span>
+        <span className="flex items-center gap-gap-tight typo-control-label text-fg-default">
+          <ConceptIcon concept={route.kind} label={t(`routeKind.${route.kind}`)} className="text-fg-subtle" />
+          {nameOf(route)}
+        </span>
         <span className="typo-body-sm text-fg-subtle">{t('route.best', { score: percent(route.score) })}</span>
       </div>
       <dl className="flex flex-col">
@@ -196,6 +202,7 @@ function RouteLine({ route }: { route: RouteView }) {
   return (
     <KeyValue
       size="sm"
+      icon={CONCEPT_ICONS[route.kind]}
       label={heading(route)}
       value={t('route.line', { score: percent(route.score), expected: money(route.expected), net: money(route.net), fit: percent(route.fit), reasons: reasons(route.reasons) })}
     />

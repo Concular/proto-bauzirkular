@@ -4,12 +4,13 @@ import { useEffect, useState, useTransition, type ReactNode } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
 import { Button, Menu, Navigation, type MenuGroup, type NavigationSection } from '@bamboo/components';
-import { IconActivity, IconBuilding, IconChevronDown, IconCube, IconFolder, IconLayoutList, IconLogout2, IconPencil, IconRefresh, IconSearch } from '@bamboo/icons';
+import { IconBuilding, IconChevronDown, IconLogout2, IconPencil } from '@bamboo/icons';
 import { LOCALES } from '@/lib/locale';
 import { selectOrganisationAction } from '@/server/actions/account';
 import { setLocaleAction } from '@/server/actions/locale';
 import type { BuildingOption } from '@/server/queries/buildings';
 import { useAccount } from './account-context';
+import { CONCEPT_ICONS } from './concepts';
 
 /**
  * The desktop app shell: Bamboo `Navigation` on the left (pages, and the account menu with
@@ -45,9 +46,9 @@ export function AppShell({ buildings, children }: { buildings: BuildingOption[];
           {
             items: [
               { id: 'dashboard', label: t('nav.dashboard'), href: base, icon: IconBuilding },
-              { id: 'documents', label: t('nav.documents'), href: `${base}/documents`, icon: IconFolder },
-              { id: 'runs', label: t('nav.runs'), href: `${base}/runs`, icon: IconActivity },
-              { id: 'drafts', label: t('nav.drafts'), href: `${base}/drafts`, icon: IconLayoutList },
+              { id: 'documents', label: t('nav.documents'), href: `${base}/documents`, icon: CONCEPT_ICONS.documents },
+              { id: 'runs', label: t('nav.runs'), href: `${base}/runs`, icon: CONCEPT_ICONS.runs },
+              { id: 'drafts', label: t('nav.drafts'), href: `${base}/drafts`, icon: CONCEPT_ICONS.drafts },
             ],
           },
         ]
@@ -55,10 +56,10 @@ export function AppShell({ buildings, children }: { buildings: BuildingOption[];
   // Pages of the organisation, not of a building.
   sections.push({
     items: [
-      { id: 'catalog', label: t('nav.catalog'), href: '/catalog', icon: IconCube },
+      { id: 'catalog', label: t('nav.catalog'), href: '/catalog', icon: CONCEPT_ICONS.reference },
       { id: 'catalog-drafts', label: t('nav.catalogDrafts'), href: '/catalog-drafts', icon: IconPencil },
-      { id: 'takeback', label: t('nav.takeback'), href: '/takeback', icon: IconRefresh },
-      { id: 'wanted', label: t('nav.wanted'), href: '/wanted', icon: IconSearch },
+      { id: 'takeback', label: t('nav.takeback'), href: '/takeback', icon: CONCEPT_ICONS.takeback },
+      { id: 'wanted', label: t('nav.wanted'), href: '/wanted', icon: CONCEPT_ICONS.wanted },
     ],
   });
   const organisationPage = ['catalog-drafts', 'catalog', 'takeback', 'wanted'].find((id) => pathname.startsWith(`/${id}`));

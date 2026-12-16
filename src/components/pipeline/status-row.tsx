@@ -3,6 +3,7 @@
 import type { ReactNode } from 'react';
 import clsx from 'clsx';
 import { IconAlertTriangle, IconCircleCheck, IconX } from '@bamboo/icons';
+import { type Concept, ConceptIcon } from '@/components/app/concepts';
 
 export type RowStatus = 'ok' | 'weak' | 'missing';
 
@@ -14,7 +15,22 @@ const COLOR = { ok: 'text-fg-success', weak: 'text-fg-warning', missing: 'text-f
  * optional note below, and actions on the right. Built here because Bamboo's `KeyValue` has no
  * status or action slot; it uses Bamboo's tokens and icons only.
  */
-export function StatusRow({ status, label, value, note, children }: { status?: RowStatus; label: string; value: ReactNode; note?: ReactNode; children?: ReactNode }) {
+export function StatusRow({
+  status,
+  concept,
+  label,
+  value,
+  note,
+  children,
+}: {
+  status?: RowStatus;
+  /** The concept the row is about; its icon stands before the label. */
+  concept?: Concept;
+  label: string;
+  value: ReactNode;
+  note?: ReactNode;
+  children?: ReactNode;
+}) {
   const Icon = status ? ICON[status] : undefined;
   return (
     <div className="flex items-start gap-gap-cluster border-t border-line-default py-gap-stack first:border-t-0">
@@ -22,7 +38,10 @@ export function StatusRow({ status, label, value, note, children }: { status?: R
         {Icon ? <Icon aria-hidden="true" className="size-icon-size-sm" /> : <span className="size-icon-size-sm" />}
       </span>
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="typo-body-sm text-fg-subtle">{label}</span>
+        <span className="flex items-center gap-gap-tight typo-body-sm text-fg-subtle">
+          {concept && <ConceptIcon concept={concept} />}
+          {label}
+        </span>
         <span className="typo-body-md text-fg-default">{value}</span>
         {note && <span className="typo-body-sm text-fg-subtle">{note}</span>}
       </div>
