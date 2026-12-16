@@ -56,7 +56,7 @@ export function DemandDetailView({ demand }: { demand: DemandDetail }) {
   return (
     <>
       <AppHeader title={demand.name} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('demands.title'), href: '/demands' }, { label: demand.name }]} />
 
         <div className="flex flex-wrap items-center gap-gap-cluster">

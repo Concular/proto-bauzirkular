@@ -56,7 +56,7 @@ export function HotspotsView({
   return (
     <>
       <AppHeader title={t('hotspots.title')} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <p className="typo-body-md max-w-content-prose-max-width shrink-0 text-fg-subtle">{t('hotspots.intro')}</p>
 
         <form onSubmit={submit} className="flex max-w-content-form-max-width shrink-0 flex-col gap-gap-stack">

@@ -46,7 +46,7 @@ export function DemandForm() {
   return (
     <>
       <AppHeader title={t('demandForm.title')} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('nav.products'), href: '/' }, { label: t('demandForm.title') }]} />
 
         {state?.ok && (

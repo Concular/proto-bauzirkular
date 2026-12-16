@@ -40,7 +40,7 @@ export function RunDetailView({ buildingId, run }: { buildingId: string; run: Ru
       <AppHeader title={t('pipeline.runs.detailTitle', { started })} primaryAction={{ label: t('pipeline.runs.reviewDrafts'), href: draftsHref() }}>
         <Chip label={t(`pipeline.runStatus.${run.status}`)} status={chipStatus(runTone(run.status))} />
       </AppHeader>
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('pipeline.runs.title'), href: `/buildings/${buildingId}/runs` }, { label: started }]} />
 
         <Card appearance="outlined" title={t('pipeline.runs.summary')} subtitle={run.auditName} className="shrink-0">

@@ -115,7 +115,7 @@ export function CatalogDraftDetailView({ draft }: { draft: CatalogDraftDetail })
       >
         <Chip label={t(`pipeline.draftState.${draft.state}`)} status={chipStatus(catalogDraftTone(draft.state))} />
       </AppHeader>
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('catalogDrafts.title'), href: '/catalog-drafts' }, { label: name }]} />
 
         {draft.state === 'committed' && <AlertBox type="success" headline={t('catalogDrafts.committedHeadline')} description={t('catalogDrafts.committedDescription', { id: draft.productId ?? '' })} />}

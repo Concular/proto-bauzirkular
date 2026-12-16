@@ -55,7 +55,7 @@ export function Showcase() {
   return (
     <>
       <HeaderDesktop title="Design system" primaryAction={{ label: 'Back to products', href: '/' }} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto bg-canvas p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto bg-canvas p-layout-margin">
         <div className="flex flex-wrap items-center gap-gap-group">
           <SegmentedControl<Theme>
             label="Theme"

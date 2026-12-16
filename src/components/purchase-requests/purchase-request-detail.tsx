@@ -39,7 +39,7 @@ export function PurchaseRequestDetailView({ request }: { request: PurchaseReques
   return (
     <>
       <AppHeader title={title} />
-      <main className="flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
+      <main className="relative flex min-h-0 flex-1 flex-col gap-layout-section-gap overflow-y-auto p-layout-margin">
         <Breadcrumb items={[{ label: t('purchaseRequests.title'), href: '/purchase-requests' }, { label: title }]} />
 
         <div className="flex flex-wrap items-center gap-gap-cluster">
