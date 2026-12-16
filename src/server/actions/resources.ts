@@ -1,20 +1,25 @@
 'use server';
 
+import { randomUUID } from 'node:crypto';
 import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
 import type { ActionResult } from '@/lib/action-result';
 import { CONCORE_UNITS } from '@/pipeline/contracts';
-import { DIMENSIONS, PRODUCT_CLASS_CODE } from '@/pipeline/matching';
+import { compact, DIMENSIONS, PRODUCT_CLASS_CODE } from '@/pipeline/matching';
 import { SAMPLE_TAKEBACK, SAMPLE_WANTED } from '@/pipeline/sample-data';
-import { editTakebackSystem, searchTakeback } from '@/pipeline/takeback';
-import { editWantedRecord, searchWanted, WANTED_STATUS } from '@/pipeline/wanted';
+import { editTakebackSystem, searchTakeback, takebackSystem } from '@/pipeline/takeback';
+import { editWantedRecord, searchWanted, WANTED_STATUS, wantedRecord } from '@/pipeline/wanted';
 import { actionFailure } from '@/server/action-failure';
 import { getPipeline, isAwsError, resourcesPartition } from '@/server/pipeline/config';
 
 /**
  * Writes for the organisation's take-back systems and wanted records ("Gesuche") in the
- * pipeline's DynamoDB table: load the sample data, edit one record, delete some.
+ * pipeline's DynamoDB table: load the sample data, add one by hand, edit one, delete some.
  */
+
+/** Ids of records added by hand start with this; loading the sample data keeps them. */
+const OWN_PREFIX = 'own-';
+const ownId = (kind: 'tb' | 'w') => `${OWN_PREFIX}${kind}-${randomUUID().slice(0, 8)}`;
 
 function failure(action: string, error: unknown): ActionResult<never> {
   if (isAwsError(error)) {
@@ -31,14 +36,16 @@ function revalidate() {
 
 /**
  * Fill the organisation's take-back systems and wanted records with the sample data
- * (`src/pipeline/sample-data.ts`). Replaces what is there: records that are not part of the
- * sample are removed, and edited ones go back to the sample's values.
+ * (`src/pipeline/sample-data.ts`). Replaces the samples: deleted ones come back, edited ones go
+ * back to the sample's values. Records added by hand stay as they are.
  */
 export async function loadSampleResourcesAction(): Promise<ActionResult<{ takeback: number; wanted: number }>> {
   try {
     const { store } = getPipeline();
     const { pk } = await resourcesPartition();
-    await store.replaceResources(pk, SAMPLE_TAKEBACK, SAMPLE_WANTED);
+    const [takeback, wanted] = await Promise.all([store.listTakebackSystems(pk), store.listWantedRecords(pk)]);
+    const own = <T extends { id: string }>(records: T[]) => records.filter((record) => record.id.startsWith(OWN_PREFIX));
+    await store.replaceResources(pk, [...SAMPLE_TAKEBACK, ...own(takeback)], [...SAMPLE_WANTED, ...own(wanted)]);
     revalidate();
     return { ok: true, data: { takeback: SAMPLE_TAKEBACK.length, wanted: SAMPLE_WANTED.length } };
   } catch (error) {
@@ -80,6 +87,7 @@ const TakebackInput = z.object({
     min_amount: z.object({ value: Amount, unit: Unit }).optional(),
     max_age_years: z.number().int().nonnegative().max(500).optional(),
     cost: z.enum(['free', 'fee', 'refund']).optional(),
+    price: z.object({ eur: Amount, unit: Unit }).optional(),
     requirements: z.array(Text).min(1).max(50).optional(),
   }),
 });
@@ -109,6 +117,40 @@ const WantedInput = z.object({
 
 export type TakebackInput = z.input<typeof TakebackInput>;
 export type WantedInput = z.input<typeof WantedInput>;
+
+// ---------------------------------------------------------------- add
+
+/** Add a take-back system a person typed in. It gets a new id, which the Panel opens next. */
+export async function createTakebackAction(input: Omit<TakebackInput, 'id'>): Promise<ActionResult<{ id: string }>> {
+  const parsed = TakebackInput.omit({ id: true }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: 'invalid_input' };
+  try {
+    const { store } = getPipeline();
+    const { pk } = await resourcesPartition();
+    const id = ownId('tb');
+    await store.putTakebackSystem(pk, takebackSystem(compact({ ...parsed.data, id })));
+    revalidate();
+    return { ok: true, data: { id } };
+  } catch (error) {
+    return failure('createTakeback', error);
+  }
+}
+
+/** Add a wanted record a person typed in; like `createTakebackAction`. */
+export async function createWantedAction(input: Omit<WantedInput, 'id'>): Promise<ActionResult<{ id: string }>> {
+  const parsed = WantedInput.omit({ id: true }).safeParse(input);
+  if (!parsed.success) return { ok: false, code: 'invalid_input' };
+  try {
+    const { store } = getPipeline();
+    const { pk } = await resourcesPartition();
+    const id = ownId('w');
+    await store.putWantedRecord(pk, wantedRecord(compact({ ...parsed.data, id, created_at: new Date().toISOString() })));
+    revalidate();
+    return { ok: true, data: { id } };
+  } catch (error) {
+    return failure('createWanted', error);
+  }
+}
 
 /**
  * Save a person's changes to one take-back system. The form sends the whole editable part, so

@@ -12,12 +12,14 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('wanted'))('title') };
 }
 
-/** The organisation's wanted records, "Gesuche" (sample data): search them, edit one (`?open=<id>`), delete some, and load the samples. */
+/** The organisation's wanted records, "Gesuche" (sample data): search them, edit one (`?open=<id>`) or add one (`?open=new`), delete some, and load the samples. */
 export default async function WantedPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const search = parseText(params.q);
   const status = parseEnum(params.status, WANTED_STATUS);
   const openId = parseText(params.open);
-  const [page, open] = await Promise.all([searchWantedRows({ search, status, page: parsePage(params.page) ?? 1 }), openId ? getWantedDetail(openId) : null]);
-  return <WantedView page={page} search={search ?? ''} status={status ?? ''} open={open} />;
+  // `?open=new` is the empty form of a new record; no stored id is "new".
+  const creating = openId === 'new';
+  const [page, open] = await Promise.all([searchWantedRows({ search, status, page: parsePage(params.page) ?? 1 }), openId && !creating ? getWantedDetail(openId) : null]);
+  return <WantedView page={page} search={search ?? ''} status={status ?? ''} open={open} creating={creating} />;
 }

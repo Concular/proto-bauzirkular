@@ -200,6 +200,8 @@ const TEXT = {
     choices: 'choices',
     choicesLong: 'name as the document writes it (too many choices to list; it is matched in the review)',
     choicesRule: 'For a property with choices, give exactly one of the listed values (the part in backticks) as `value`, the one that fits what the document writes; for several choices, separate them with ";". If none fits, write the document\'s own text; it is checked in the review.',
+    classifyRule: (slug: string) =>
+      `Classify every product: give \`${slug}\` for every \`type_key\`, even when the document names no class. Take the most specific listed class that fits what the component is, judged by its name, component type, material, trade and heading; take a parent class (two levels, e.g. \`AB.01\`) only when the document says too little to tell its subclasses apart. Leave it out only when no listed class fits at all. The class is a proposal that a person confirms in the review.`,
     answer: 'Answer',
     answerRules: [
       '**One answer for all documents together**: exactly one ```json code block holding one JSON array, with one result object per document, in the order of the documents. Also an array when there is only one document. Nothing else inside the block, and no second block.',
@@ -225,6 +227,8 @@ const TEXT = {
     choices: 'Auswahl',
     choicesLong: 'Name so, wie das Dokument ihn schreibt (zu viele Auswahlen zum Aufführen; er wird in der Prüfung zugeordnet)',
     choicesRule: 'Bei einer Eigenschaft mit Auswahl gib als `value` genau einen der aufgeführten Werte (den Teil in Backticks) an, der zu dem passt, was das Dokument schreibt; bei mehreren Auswahlen getrennt durch „;“. Passt keiner, schreib den Text des Dokuments; er wird in der Prüfung geklärt.',
+    classifyRule: (slug: string) =>
+      `Ordne jedes Produkt einer Klasse zu: gib \`${slug}\` für jeden \`type_key\` an, auch wenn das Dokument keine Klasse nennt. Nimm die genaueste aufgeführte Klasse, die zu dem passt, was das Bauteil ist, beurteilt nach Name, Bauteiltyp, Material, Gewerk und Überschrift; eine übergeordnete Klasse (zwei Ebenen, z. B. \`AB.01\`) nur, wenn das Dokument zu wenig sagt, um ihre Unterklassen zu unterscheiden. Lass sie nur weg, wenn gar keine aufgeführte Klasse passt. Die Klasse ist ein Vorschlag, den eine Person in der Prüfung bestätigt.`,
     answer: 'Antwort',
     answerRules: [
       '**Eine Antwort für alle Dokumente zusammen**: genau ein ```json-Codeblock mit einem JSON-Array, darin ein Ergebnisobjekt pro Dokument, in der Reihenfolge der Dokumente. Auch bei nur einem Dokument ein Array. Im Block steht nichts sonst, und es gibt keinen zweiten Block.',
@@ -244,7 +248,7 @@ export interface PromptInput {
   language: 'de' | 'en';
   auditName: string;
   /** The audit's properties an attribute can answer (see `answerableProperties`). */
-  properties: Pick<AuditProperty, 'slug' | 'label' | 'type' | 'on' | 'mandatoryProduct' | 'mandatoryInstance' | 'choices'>[];
+  properties: Pick<AuditProperty, 'slug' | 'label' | 'type' | 'on' | 'mandatoryProduct' | 'mandatoryInstance' | 'choices' | 'optionSource'>[];
   jobs: ManualJob[];
 }
 
@@ -253,6 +257,15 @@ export interface PromptInput {
  * bloat it by tens of KB. The AI gives the name instead, and the mapping matches it by label.
  */
 const MAX_LISTED_CHOICES = 100;
+/**
+ * The product class is listed whatever its length (its catalog has some 300 classes, grouped by
+ * parent), up to this: it is how drafts are matched to take-back systems, wanted records and
+ * reference products, so every product should get one, and the AI can only pick a code it sees.
+ */
+const MAX_LISTED_CLASSES = 600;
+
+/** The property that classifies a product: Concore's product class (`produktklasse`). */
+const isProductClass = (property: Pick<AuditProperty, 'slug' | 'optionSource'>) => property.optionSource === 'product_class' || property.slug === 'produktklasse';
 
 /** A property's choices as an indented list, under their groups (a product class's parent) where they have one. */
 function choiceLines(choices: PropertyChoice[]): string[] {
@@ -312,8 +325,10 @@ export function buildManualPrompt({ language, auditName, properties, jobs }: Pro
 
   if (properties.length > 0) {
     lines.push(text.properties(auditName), '');
-    const listed = (property: PromptInput['properties'][number]) => !!property.choices && property.choices.length <= MAX_LISTED_CHOICES;
+    const listed = (property: PromptInput['properties'][number]) => !!property.choices && property.choices.length <= (isProductClass(property) ? MAX_LISTED_CLASSES : MAX_LISTED_CHOICES);
     if (properties.some(listed)) lines.push(text.choicesRule, '');
+    const productClass = properties.find((property) => isProductClass(property) && listed(property) && property.on === 'product');
+    if (productClass) lines.push(text.classifyRule(productClass.slug), '');
     for (const property of properties) {
       const required = property.mandatoryProduct || property.mandatoryInstance;
       const choices = listed(property) ? `, ${text.choices}:` : property.choices ? `, ${text.choicesLong}` : '';

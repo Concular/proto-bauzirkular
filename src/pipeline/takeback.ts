@@ -22,6 +22,7 @@ import {
   distanceKm,
   listFit,
   matchScore,
+  type CriterionWeights,
   sameName,
   searchText,
   textMatches,
@@ -46,6 +47,8 @@ export interface TakebackConditions {
   max_age_years?: number;
   /** What the giver pays or gets. */
   cost?: 'free' | 'fee' | 'refund';
+  /** With a fee or refund: how much, in EUR per unit (what the giver pays, or gets back). */
+  price?: { eur: number; unit: ConcoreUnit };
   /** Requirements in words: "sortenrein", "ohne Kleberreste", "auf Paletten". */
   requirements?: string[];
 }
@@ -146,7 +149,7 @@ const BRING_RADIUS_KM = 150;
  * are taken, a material or condition it does not accept, too little, too old, too far). What is
  * left in `reasons` either fits or is open because the offer does not say.
  */
-export function matchTakeback(offer: Offer, systems: TakebackSystem[], now: Date = new Date()): TakebackMatch[] {
+export function matchTakeback(offer: Offer, systems: TakebackSystem[], now: Date = new Date(), weights?: CriterionWeights): TakebackMatch[] {
   const matches: TakebackMatch[] = [];
   for (const system of systems) {
     const accepts = system.accepts;
@@ -179,7 +182,7 @@ export function matchTakeback(offer: Offer, systems: TakebackSystem[], now: Date
     const near = nearest(system, offer.location);
     reasons.push({ criterion: 'distance', fit: distanceFit(near?.km, near?.location.pickup_radius_km ?? BRING_RADIUS_KM) });
     if (reasons.some((reason) => reason.fit === 'no')) continue;
-    matches.push({ system, nearest: near, reasons, score: matchScore(reasons) });
+    matches.push({ system, nearest: near, reasons, score: matchScore(reasons, weights) });
   }
   return matches.sort((a, b) => b.score - a.score || (a.nearest?.km ?? 0) - (b.nearest?.km ?? 0) || a.system.name.localeCompare(b.system.name, 'de'));
 }

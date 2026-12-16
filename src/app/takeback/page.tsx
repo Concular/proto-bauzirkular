@@ -11,11 +11,13 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('takeback'))('title') };
 }
 
-/** The organisation's take-back systems (sample data): search them, edit one (`?open=<id>`), delete some, and load the samples. */
+/** The organisation's take-back systems (sample data): search them, edit one (`?open=<id>`) or add one (`?open=new`), delete some, and load the samples. */
 export default async function TakebackPage({ searchParams }: { searchParams: Promise<SearchParams> }) {
   const params = await searchParams;
   const search = parseText(params.q);
   const openId = parseText(params.open);
-  const [page, open] = await Promise.all([searchTakebackRows({ search, page: parsePage(params.page) ?? 1 }), openId ? getTakebackDetail(openId) : null]);
-  return <TakebackView page={page} search={search ?? ''} open={open} />;
+  // `?open=new` is the empty form of a new record; no stored id is "new".
+  const creating = openId === 'new';
+  const [page, open] = await Promise.all([searchTakebackRows({ search, page: parsePage(params.page) ?? 1 }), openId && !creating ? getTakebackDetail(openId) : null]);
+  return <TakebackView page={page} search={search ?? ''} open={open} creating={creating} />;
 }

@@ -8,7 +8,7 @@ import { Textarea } from '@/components/app/textarea';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { DRAFT_UNITS } from '@/lib/pipeline';
 import type { ConcoreUnit } from '@/pipeline/contracts';
-import { updateTakebackAction } from '@/server/actions/resources';
+import { createTakebackAction, type TakebackInput, updateTakebackAction } from '@/server/actions/resources';
 import type { TakebackDetail } from '@/server/queries/resources';
 import { classesText, FieldRow, FormSection, linesOf, linesText, namesOf, namesText, ResourcePanel, useFieldReader, useSaveResource } from './resource-panel';
 
@@ -27,31 +27,41 @@ type Values = {
   minUnit: ConcoreUnit;
   maxAge: string;
   cost: Cost;
+  price: string;
   requirements: string;
   locations: LocationValues[];
 };
 
+/** The empty form of a new take-back system. */
+const NEW_SYSTEM: TakebackDetail = { id: '', name: '', manufacturer: '', product_classes: [], locations: [], accepts: {} };
+
+const createTakeback = (input: TakebackInput) => createTakebackAction(input); // the action leaves the form's empty id out
+
 /**
- * One take-back system's edit form in the Panel next to the list: what it is, which classes it
- * takes back, what it accepts, and where. Saved as a whole through `updateTakebackAction`.
+ * One take-back system's form in the Panel next to the list: what it is, which classes it takes
+ * back, what it accepts, and where. Saved as a whole through `updateTakebackAction`, or, for a
+ * new one (`system` is `null`), added through `createTakebackAction`.
  */
 export function TakebackPanel({
-  system,
+  system: stored,
   maximized,
   onMaximizedChange,
   onClose,
   onDelete,
+  onCreated,
 }: {
-  system: TakebackDetail;
+  system: TakebackDetail | null;
   maximized: boolean;
   onMaximizedChange: (maximized: boolean) => void;
   onClose: () => void;
   onDelete: () => void;
+  onCreated: (id: string) => void;
 }) {
   const t = useTranslations();
   const { unit } = usePipelineMessages();
   const { show, read } = useFieldReader();
-  const saving = useSaveResource(updateTakebackAction);
+  const system = stored ?? NEW_SYSTEM;
+  const saving = useSaveResource(stored ? updateTakebackAction : createTakeback, stored ? undefined : onCreated);
   const [initial] = useState<Values>(() => ({
     name: system.name,
     manufacturer: system.manufacturer,
@@ -65,6 +75,7 @@ export function TakebackPanel({
     minUnit: system.accepts.min_amount?.unit ?? 'm²',
     maxAge: show(system.accepts.max_age_years),
     cost: system.accepts.cost ?? 'none',
+    price: show(system.accepts.price?.eur),
     requirements: linesText(system.accepts.requirements),
     locations: system.locations.map((location, index) => ({
       key: `stored-${index}`,
@@ -101,6 +112,7 @@ export function TakebackPanel({
     const found: Record<string, string> = {};
     const field = read(found);
     const minAmount = field.number('minAmount', values.minAmount);
+    const price = values.cost === 'fee' || values.cost === 'refund' ? field.number('price', values.price) : undefined;
     const url = values.url.trim();
     if (url && !/^https?:\/\/\S+$/.test(url)) found.url = t('validation.url');
     const input = {
@@ -127,6 +139,7 @@ export function TakebackPanel({
         min_amount: minAmount === undefined ? undefined : { value: minAmount, unit: values.minUnit },
         max_age_years: field.number('maxAge', values.maxAge, 'whole'),
         cost: values.cost === 'none' ? undefined : values.cost,
+        price: price === undefined ? undefined : { eur: price, unit: values.minUnit },
         requirements: linesOf(values.requirements),
       },
     };
@@ -136,7 +149,7 @@ export function TakebackPanel({
 
   return (
     <ResourcePanel
-      title={system.name}
+      title={stored ? system.name : t('takeback.new')}
       dirty={dirty}
       pending={saving.pending}
       problem={saving.problem}
@@ -146,7 +159,7 @@ export function TakebackPanel({
       onSave={save}
       onReset={reset}
       onClose={onClose}
-      onDelete={onDelete}
+      onDelete={stored ? onDelete : undefined}
     >
       <div className="flex flex-col gap-gap-stack">
         <InputField label={t('takeback.name')} value={values.name} onChange={(event) => change({ name: event.target.value })} error={errors.name} disabled={disabled} required />
@@ -233,6 +246,18 @@ export function TakebackPanel({
             onChange={(cost) => change({ cost })}
             disabled={disabled}
           />
+          {(values.cost === 'fee' || values.cost === 'refund') && (
+            <InputField
+              label={t('takeback.form.price', { unit: unit(values.minUnit) })}
+              helperText={t('takeback.form.priceHelp')}
+              inputMode="decimal"
+              postfix="€"
+              value={values.price}
+              onChange={(event) => change({ price: event.target.value })}
+              error={errors.price}
+              disabled={disabled}
+            />
+          )}
           <Textarea
             label={t('takeback.requirements')}
             rows={3}

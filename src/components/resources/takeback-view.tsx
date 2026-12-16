@@ -11,19 +11,31 @@ import type { Page } from '@/lib/paging';
 import type { TakebackDetail, TakebackRow } from '@/server/queries/resources';
 import { TakebackPanel } from './takeback-panel';
 import { useLoadSamples } from './use-load-samples';
-import { useResourceList } from './use-resource-list';
+import { NEW_RECORD, useResourceList } from './use-resource-list';
 
 /**
  * Take-back systems: which manufacturer takes which product classes back, where, and under which
- * conditions. Sample data that drafts are matched against; the header loads it. A row opens its
- * edit form in the Panel (`?open=<id>`); selected rows can be deleted.
+ * conditions. Sample data that drafts are matched against; the header loads it or adds one by
+ * hand (`?open=new`). A row opens its edit form in the Panel (`?open=<id>`); selected rows can be deleted.
  */
-export function TakebackView({ page, search, open }: { page: Page<TakebackRow>; search: string; /** The system in the Panel, loaded by the page for `?open=`. */ open: TakebackDetail | null }) {
+export function TakebackView({
+  page,
+  search,
+  open,
+  creating,
+}: {
+  page: Page<TakebackRow>;
+  search: string;
+  /** The system in the Panel, loaded by the page for `?open=`. */
+  open: TakebackDetail | null;
+  /** `?open=new`: the Panel holds the empty form of a new system. */
+  creating: boolean;
+}) {
   const t = useTranslations();
   const locale = useLocale();
   const { unit } = usePipelineMessages();
   const samples = useLoadSamples();
-  const list = useResourceList<TakebackRow>({ kind: 'takeback', search, page: page.page, openId: open?.id, nameOf: (row) => row.name });
+  const list = useResourceList<TakebackRow>({ kind: 'takeback', search, page: page.page, openId: creating ? NEW_RECORD : open?.id, nameOf: (row) => row.name });
 
   const accepts = (row: TakebackRow) =>
     [
@@ -38,21 +50,22 @@ export function TakebackView({ page, search, open }: { page: Page<TakebackRow>; 
 
   return (
     <>
-      <AppHeader title={t('takeback.title')} primaryAction={samples.action}>
+      <AppHeader title={t('takeback.title')} primaryAction={{ label: t('takeback.add'), onClick: list.create }} secondaryAction={samples.action}>
         <span className="typo-body-sm text-fg-subtle">{samples.hint}</span>
       </AppHeader>
       <SidePanelLayout
         maximized={list.maximized}
         panel={
-          open && (
+          (open || creating) && (
             <TakebackPanel
               // Another system, or the same one saved: start the form from it again.
-              key={JSON.stringify(open)}
+              key={open ? JSON.stringify(open) : NEW_RECORD}
               system={open}
               maximized={list.maximized}
               onMaximizedChange={list.setMaximized}
               onClose={list.close}
-              onDelete={() => list.askDelete({ id: open.id, name: open.name })}
+              onDelete={() => open && list.askDelete({ id: open.id, name: open.name })}
+              onCreated={list.created}
             />
           )
         }
@@ -64,7 +77,7 @@ export function TakebackView({ page, search, open }: { page: Page<TakebackRow>; 
           onRowClick={list.open}
           rowActions={list.rowActions}
           bulkActions={list.bulkActions}
-          params={{ open: open?.id }}
+          params={{ open: creating ? NEW_RECORD : open?.id }}
           search={{ value: search, placeholder: t('takeback.searchPlaceholder') }}
           empty={{ icon: IconSearchOff, description: t('takeback.empty') }}
           noMatch={t('takeback.noMatch')}

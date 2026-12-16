@@ -13,7 +13,7 @@ import { parseCsv, readXlsx } from '@/pipeline/extract/spreadsheet';
 import type { DraftRef, JobRecord, JobStatus, RunRecord, StoredDraft } from '@/pipeline/store';
 import { listFiles, unwrap } from '@/server/concore';
 import { buildingPartition, getPipeline } from '@/server/pipeline/config';
-import { choiceLabel, type DraftScoreView, loadScoringData, scoreDraft } from './draft-scores';
+import { choiceKey, choiceLabel, choicesByProduct, type DraftScoreView, loadScoringData, scoreDraft } from './draft-scores';
 
 /**
  * Reads for the document pipeline. Documents themselves come from Concore (files attached to a
@@ -211,11 +211,14 @@ export type DraftView = {
     /** Labels of the mandatory properties without a value (empty when the property set is not loaded). */
     missing: string[];
   };
-  /** For a product: how much it is worth keeping in use (`draft-scores.ts`). Absent on instances. */
+  /** For a product: what it is matched with and how much it is worth keeping in use (`draft-scores.ts`). Absent on instances. */
   score: DraftScoreView | undefined;
 };
 
-export type DraftDetail = { product: DraftView; instances: DraftView[] };
+export type DraftDetail = {
+  product: DraftView;
+  instances: DraftView[];
+};
 
 /** One editable property with its stored value (plain JSON) and, for a select, its choices. */
 export type PropertyField = {
@@ -347,7 +350,7 @@ export async function listProductDraftViews(buildingId: string, auditId: string,
   const { store } = getPipeline();
   const { pk } = await buildingPartition(buildingId);
   // Instances come along: the audit keeps some properties a score needs (condition, year) on them.
-  const [drafts, data] = await Promise.all([store.listAuditDrafts(pk, auditId), loadScoringData()]);
+  const [drafts, data, choices] = await Promise.all([store.listAuditDrafts(pk, auditId), loadScoringData(), store.listScoringChoices(pk, auditId).then(choicesByProduct)]);
   const instances = new Map<string, Draft[]>();
   for (const { ref, draft } of drafts) {
     if (draft.item.type === 'INSTANCE') instances.set(ref.productId, [...(instances.get(ref.productId) ?? []), draft]);
@@ -357,12 +360,17 @@ export async function listProductDraftViews(buildingId: string, auditId: string,
     .filter((stored) => !runId || stored.draft.sources.some((source) => source.run_id === runId));
   // A material is stored as its id; its name is in the choices of the run that made the draft.
   const runIds = [...new Set(products.flatMap((stored) => stored.draft.sources[0]?.run_id ?? []))];
-  const labels = new Map(await Promise.all(runIds.map(async (id) => [id, choiceLabel((await store.getRun(pk, id))?.property_set)] as const)));
+  const sets = new Map(await Promise.all(runIds.map(async (id) => [id, (await store.getRun(pk, id))?.property_set] as const)));
+  const labels = new Map([...sets].map(([id, set]) => [id, choiceLabel(set)] as const));
+  const asked = (runId: string | undefined) => sets.get(runId ?? '')?.properties.map((property) => property.slug) ?? [];
   return products
-    .map((stored) => ({
-      ...toDraftView(stored),
-      score: scoreDraft(stored.draft, instances.get(stored.ref.productId) ?? [], data, labels.get(stored.draft.sources[0]?.run_id ?? '')),
-    }))
+    .map((stored) => {
+      const runId = stored.draft.sources[0]?.run_id;
+      return {
+        ...toDraftView(stored),
+        score: scoreDraft(stored.draft, instances.get(stored.ref.productId) ?? [], data, labels.get(runId ?? ''), choices.get(choiceKey(stored.ref)), asked(runId)),
+      };
+    })
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
@@ -370,7 +378,12 @@ export async function getDraftDetail(buildingId: string, ref: DraftRef): Promise
   const { store } = getPipeline();
   const { pk } = await buildingPartition(buildingId);
   const product = { auditId: ref.auditId, documentId: ref.documentId, productId: ref.productId };
-  const [stored, instances, data] = await Promise.all([store.getDraft(pk, product), store.listInstanceDrafts(pk, product), loadScoringData()]);
+  const [stored, instances, data, choice] = await Promise.all([
+    store.getDraft(pk, product),
+    store.listInstanceDrafts(pk, product),
+    loadScoringData(),
+    store.getScoringChoice(pk, product),
+  ]);
   if (!stored) return null;
   // The audit's property and choice labels were stored with the run that made the draft.
   const runId = stored.draft.sources[0]?.run_id;
@@ -386,7 +399,14 @@ export async function getDraftDetail(buildingId: string, ref: DraftRef): Promise
     product: {
       ...toDraftView(stored, labels, run?.property_set),
       unmapped: gatherUnmapped([stored.draft, ...instances.map((instance) => instance.draft)]),
-      score: scoreDraft(stored.draft, instances.map((instance) => instance.draft), data, choiceLabel(run?.property_set)),
+      score: scoreDraft(
+        stored.draft,
+        instances.map((instance) => instance.draft),
+        data,
+        choiceLabel(run?.property_set),
+        choice,
+        run?.property_set.properties.map((property) => property.slug),
+      ),
     },
     instances: instances.map((instance) => toDraftView(instance, labels, run?.property_set)).sort((a, b) => a.name.localeCompare(b.name)),
   };

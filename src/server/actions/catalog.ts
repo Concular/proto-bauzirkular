@@ -61,8 +61,6 @@ const ONE_UNIT: Record<string, { volume?: number; area?: number; length?: number
 };
 
 type Scheme = { certification: string; conformity: string };
-type Named = { name?: string | null };
-type HeldConformity = { conformity: Named; held: boolean; certifications: { certification: Named; held: boolean }[] };
 
 /** Stable figures: Concore's floats differ in their last digits from call to call. */
 const figure = (value: number | null | undefined): number | undefined => (typeof value === 'number' && Number.isFinite(value) ? Number(value.toPrecision(6)) : undefined);
@@ -74,11 +72,9 @@ function filled<T extends object>(value: T): T | undefined {
 
 /** The pair to calculate a product with: one its EPDs hold. */
 function schemeOf(product: ProductDetailSchema): Scheme | undefined {
-  // `by_conformity` is served by staging but not in the generated spec yet; see `catalog-product.ts`.
-  const compliance = product.environmental.compliance as typeof product.environmental.compliance & { by_conformity?: HeldConformity[] };
-  const pairs = (compliance.by_conformity ?? [])
+  const pairs = (product.environmental.compliance.by_conformity ?? [])
     .filter((entry) => entry.held && entry.conformity.name)
-    .flatMap((entry) => entry.certifications.filter((c) => c.held && c.certification.name).map((c) => ({ certification: c.certification.name!, conformity: entry.conformity.name! })));
+    .flatMap((entry) => (entry.certifications ?? []).filter((c) => c.held && c.certification.name).map((c) => ({ certification: c.certification.name!, conformity: entry.conformity.name! })));
   return pairs.find((pair) => pair.certification === PREFERRED_CERTIFICATION) ?? pairs[0];
 }
 

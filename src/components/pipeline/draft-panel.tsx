@@ -7,16 +7,18 @@ import { useLocale, useTranslations } from 'next-intl';
 import { AlertBox, AlertText, Button, Card, Chip, InputField, KeyValue, Panel, RadioGroup, StatusModal, Tooltip, useToast } from '@bamboo/components';
 import { IconChevronDown, IconChevronUp, IconTrash } from '@bamboo/icons';
 import { Textarea } from '@/components/app/textarea';
+import { CONCEPT_ICONS, ConceptIcon, REVIEW_CONCEPT } from '@/components/app/concepts';
 import { usePanelTexts } from '@/components/app/use-panel-texts';
-import { formatAmount, formatIndicator, formatLocaleNumber, formatPercent, formatQuantity, formatScore, parseLocaleNumber } from '@/lib/format';
+import { formatAmount, formatLocaleNumber, formatPercent, formatQuantity, parseLocaleNumber } from '@/lib/format';
 import { chipStatus } from '@/lib/marketplace';
 import { attributeLabel, DRAFT_UNITS, draftTone, orderedReasons, reviewTone } from '@/lib/pipeline';
 import type { ConcoreUnit, ReviewReason } from '@/pipeline/contracts';
 import type { PropertyInput } from '@/pipeline/drafts';
-import type { Fit, MatchReason } from '@/pipeline/matching';
 import { deleteDraftAction, updateDraftAction, type DraftField } from '@/server/actions/pipeline';
 import type { DraftDetail, DraftView } from '@/server/queries/pipeline';
 import { type FieldValue, PropertyFields, toFieldValue, toPropertyInput } from './property-fields';
+import { MatchTab } from './match-tab';
+import { ScoreTab } from './score-tab';
 import { usePipelineMessages } from './use-pipeline-messages';
 
 type Values = { name: string; description: string; amount: string; unit: ConcoreUnit; properties: Record<string, FieldValue> };
@@ -186,7 +188,7 @@ function ReviewChip({ draft, reason, size }: { draft: DraftView; reason: ReviewR
   const detail = reviewDetail(draft, reason);
   return (
     <Tooltip content={detail}>
-      <Chip size={size} label={reviewLabel(draft, reason)} status={chipStatus(reviewTone(reason, draft.blockers))} />
+      <Chip size={size} iconLeft={CONCEPT_ICONS[REVIEW_CONCEPT[reason]]} label={reviewLabel(draft, reason)} status={chipStatus(reviewTone(reason, draft.blockers))} />
       <span className="sr-only">{detail}</span>
     </Tooltip>
   );
@@ -199,81 +201,6 @@ function Section({ title, children }: { title: string; children: React.ReactNode
       <h3 className="typo-heading-section text-fg-default">{title}</h3>
       {children}
     </section>
-  );
-}
-
-/** A match never carries a criterion that does not fit. */
-const FIT_ORDER: readonly Exclude<Fit, 'no'>[] = ['yes', 'partial', 'unknown'];
-
-/**
- * How much the product is worth keeping in use, and what the number is made of: the catalogue
- * product it is compared with, and the take-back systems and wanted records that fit, each with
- * the criteria that fit and those still open.
- */
-function ScoreSection({ product }: { product: DraftView }) {
-  const t = useTranslations();
-  const locale = useLocale();
-  const { unit } = usePipelineMessages();
-  const score = product.score;
-  if (!score) return null;
-  const percent = (value: number) => formatPercent(Math.round(value * 100) / 100, locale);
-  const titled = (title: string, value: number | undefined) => (value === undefined ? title : `${title} · ${percent(value)}`);
-  const reasons = (all: MatchReason[]) =>
-    FIT_ORDER.flatMap((fit) => {
-      const criteria = all.filter((reason) => reason.fit === fit).map((reason) => t(`pipeline.drafts.score.criterion.${reason.criterion}`));
-      return criteria.length > 0 ? [t(`pipeline.drafts.score.fit.${fit}`, { criteria: criteria.join(', ') })] : [];
-    }).join(' · ');
-  const matchValue = (value: number, all: MatchReason[]) => t('pipeline.drafts.score.matchValue', { score: percent(value), reasons: reasons(all) });
-  const environment = score.environment;
-
-  return (
-    <Section title={titled(t('pipeline.drafts.score.title'), score.total)}>
-      <p className="typo-body-sm text-fg-subtle">{t('pipeline.drafts.score.hint')}</p>
-
-      <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.environment'), environment?.score)}</h4>
-      {environment ? (
-        <KeyValueList
-          items={[
-            { key: 'reference', label: t('pipeline.drafts.score.reference'), value: t('pipeline.drafts.score.referenceValue', { name: environment.referenceName, match: percent(environment.match) }) },
-            ...(environment.gwpAvoided === undefined
-              ? []
-              : [{ key: 'gwpAvoided', label: t('pipeline.drafts.score.gwpAvoided'), value: `${formatIndicator(environment.gwpAvoided, locale)} ${environment.gwpUnit ?? ''}`.trim() }]),
-            ...(environment.gwpPerUnit === undefined
-              ? []
-              : [{ key: 'gwpPerUnit', label: t('pipeline.drafts.score.gwpPerUnit'), value: `${formatIndicator(environment.gwpPerUnit, locale)} ${environment.gwpUnit ?? ''}`.trim() }]),
-            ...(environment.cpx === undefined ? [] : [{ key: 'cpx', label: t('pipeline.drafts.score.cpx'), value: formatScore(environment.cpx, 2, locale) }]),
-          ]}
-        />
-      ) : (
-        <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.score.noReference')}</p>
-      )}
-
-      <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.wanted'), score.wanted?.score)}</h4>
-      {score.wanted && score.wanted.matches.length > 0 ? (
-        <KeyValueList
-          items={score.wanted.matches.map((match) => ({
-            key: match.id,
-            label: `${match.title} (${t('pipeline.drafts.score.wantedMatch', { amount: formatQuantity(match.amount, unit(match.unit), locale), city: match.city })})`,
-            value: matchValue(match.score, match.reasons),
-          }))}
-        />
-      ) : (
-        <p className="typo-body-md text-fg-subtle">{t(score.wanted ? 'pipeline.drafts.score.noWanted' : 'pipeline.drafts.score.wantedNotLoaded')}</p>
-      )}
-
-      <h4 className="typo-heading-subsection text-fg-default">{titled(t('pipeline.drafts.score.takeback'), score.takeback?.score)}</h4>
-      {score.takeback && score.takeback.matches.length > 0 ? (
-        <KeyValueList
-          items={score.takeback.matches.map((match) => ({
-            key: match.id,
-            label: `${match.name} (${[match.manufacturer, match.city].filter(Boolean).join(', ')})`,
-            value: matchValue(match.score, match.reasons),
-          }))}
-        />
-      ) : (
-        <p className="typo-body-md text-fg-subtle">{t(score.takeback ? 'pipeline.drafts.score.noTakeback' : 'pipeline.drafts.score.takebackNotLoaded')}</p>
-      )}
-    </Section>
   );
 }
 
@@ -333,12 +260,15 @@ function UnmappedSection({ product }: { product: DraftView }) {
   );
 }
 
-type PanelTab = 'details' | 'instances';
+type PanelTab = 'details' | 'properties' | 'match' | 'score' | 'instances';
 
 /**
- * One product draft in a Panel next to the drafts table: "Details" (the form, then what the
- * extractor found) and "Instances". The page loads the product for `?open=`; closing removes
- * the parameter. Everything is read-only unless the draft's state is `draft`.
+ * One product draft in a Panel next to the drafts table, in five tabs: "Details" (name, amount,
+ * description, sources), "Properties" (the audit's properties, conflicts and what the extractor
+ * could not map; both form tabs share one form and its footer), "Matching" and "Score" (absent
+ * when there is nothing to score with), and "Instances". The page loads the product for
+ * `?open=`; closing removes the parameter. Everything is read-only unless the draft's state is
+ * `draft`.
  */
 export function DraftPanel({
   buildingId,
@@ -366,7 +296,8 @@ export function DraftPanel({
   const [confirmClose, setConfirmClose] = useState(false);
   const reasons = orderedReasons(product.reviewReasons, product.blockers);
   // The footer belongs to the product form only (Panel: a footer only for a form that must be saved).
-  const footer = tab === 'details' && form.editable;
+  const footer = (tab === 'details' || tab === 'properties') && form.editable;
+  const scored = product.score !== undefined;
   // A Panel does not guard unsaved work itself, so closing asks first.
   const unsaved = form.dirty || instances.some((instance) => instance.id === editingId);
 
@@ -378,8 +309,15 @@ export function DraftPanel({
         tabs={{
           label: t('pipeline.drafts.views'),
           items: [
-            { value: 'details', label: t('pipeline.drafts.tabDetails') },
-            { value: 'instances', label: t('pipeline.drafts.tabInstances', { count: formatAmount(instances.length, 0, locale) }) },
+            { value: 'details', label: t('pipeline.drafts.tabDetails'), icon: CONCEPT_ICONS.details },
+            { value: 'properties', label: t('pipeline.drafts.tabProperties'), icon: CONCEPT_ICONS.properties },
+            ...(scored
+              ? [
+                  { value: 'match' as const, label: t('pipeline.drafts.tabMatch'), icon: CONCEPT_ICONS.matching },
+                  { value: 'score' as const, label: t('pipeline.drafts.tabScore'), icon: CONCEPT_ICONS.score },
+                ]
+              : []),
+            { value: 'instances', icon: CONCEPT_ICONS.instances, label: t('pipeline.drafts.tabInstances', { count: formatAmount(instances.length, 0, locale) }) },
           ],
           value: tab,
           onChange: setTab,
@@ -410,8 +348,15 @@ export function DraftPanel({
             ))}
           </div>
 
-          {tab === 'details' ? (
-            <DetailsTab form={form} product={product} />
+          {tab === 'details' || tab === 'properties' ? (
+            <>
+              <FormAlerts form={form} product={product} />
+              {tab === 'details' ? <DetailsTab form={form} product={product} /> : <PropertiesTab form={form} product={product} />}
+            </>
+          ) : tab === 'match' ? (
+            <MatchTab buildingId={buildingId} product={product} onGoToProperties={() => setTab('properties')} />
+          ) : tab === 'score' ? (
+            <ScoreTab product={product} onGoTo={setTab} />
           ) : instances.length === 0 ? (
             <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noInstances')}</p>
           ) : (
@@ -454,41 +399,72 @@ export function DraftPanel({
   );
 }
 
-/** The product form, then what the extractor found: properties, unmapped attributes, sources. */
+/** What stops or warns about saving, above both form tabs; at most two at once, the error first. */
+function FormAlerts({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
+  const t = useTranslations();
+  if (!form.problem && form.editable && !product.commitError) return null;
+  return (
+    <div className="flex flex-col gap-gap-stack">
+      {form.problem && <AlertBox type="error" description={form.problem} />}
+      {!form.editable ? (
+        <AlertBox type="info" description={t('pipeline.drafts.notEditable')} />
+      ) : (
+        product.commitError && !form.problem && <AlertBox type="warning" description={t('pipeline.drafts.commitError')} />
+      )}
+    </div>
+  );
+}
+
+/** The product's own fields, then where the extractor found it. */
 function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
   const t = useTranslations();
   const locale = useLocale();
 
   return (
     <>
-      <div className="flex flex-col gap-gap-stack">
-        {/* At most two alerts at once, the error first */}
-        {form.problem && <AlertBox type="error" description={form.problem} />}
-        {!form.editable ? (
-          <AlertBox type="info" description={t('pipeline.drafts.notEditable')} />
-        ) : (
-          product.commitError && !form.problem && <AlertBox type="warning" description={t('pipeline.drafts.commitError')} />
-        )}
-        <DraftFields form={form} withDescription />
-      </div>
+      <DraftFields form={form} withDescription />
 
-      <Section title={t('pipeline.drafts.properties')}>
-        {form.editable && product.fields.length > 0 ? (
-          <PropertyFields
-            fields={product.fields}
-            values={form.values.properties}
-            onChange={form.changeProperty}
-            errors={form.errors.properties ?? {}}
-            disabled={form.pending}
-          />
-        ) : product.properties.length === 0 ? (
-          <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noProperties')}</p>
-        ) : (
-          <KeyValueList items={product.properties.map((property) => ({ key: property.slug, label: property.label, value: property.value }))} />
-        )}
-      </Section>
+      {product.sources.length > 0 && (
+        <Section title={t('pipeline.drafts.sources')}>
+          {/* The place is the extractor's own reference (sheet, row, page), shown as it is */}
+          <ul className="flex flex-col gap-gap-tight">
+            {product.sources.map((source, index) => {
+              const confidence = formatPercent(source.confidence, locale);
+              return (
+                <li key={index} className="flex items-center gap-gap-tight typo-body-sm text-fg-default">
+                  <ConceptIcon concept="recognition" className="text-fg-subtle" />
+                  {source.place
+                    ? t('pipeline.drafts.confidence', { place: source.place, confidence })
+                    : t('pipeline.drafts.confidenceOnly', { confidence })}
+                </li>
+              );
+            })}
+          </ul>
+        </Section>
+      )}
+    </>
+  );
+}
 
-      <ScoreSection product={product} />
+/** The audit's properties as a form, then where the positions disagreed and what could not be mapped. */
+function PropertiesTab({ form, product }: { form: ReturnType<typeof useDraftForm>; product: DraftView }) {
+  const t = useTranslations();
+
+  return (
+    <>
+      {form.editable && product.fields.length > 0 ? (
+        <PropertyFields
+          fields={product.fields}
+          values={form.values.properties}
+          onChange={form.changeProperty}
+          errors={form.errors.properties ?? {}}
+          disabled={form.pending}
+        />
+      ) : product.properties.length === 0 ? (
+        <p className="typo-body-md text-fg-subtle">{t('pipeline.drafts.noProperties')}</p>
+      ) : (
+        <KeyValueList items={product.properties.map((property) => ({ key: property.slug, label: property.label, value: property.value }))} />
+      )}
 
       {product.conflicts.length > 0 && (
         <Section title={t('pipeline.drafts.conflicts')}>
@@ -506,24 +482,6 @@ function DetailsTab({ form, product }: { form: ReturnType<typeof useDraftForm>; 
       )}
 
       {product.unmapped.length > 0 && <UnmappedSection product={product} />}
-
-      {product.sources.length > 0 && (
-        <Section title={t('pipeline.drafts.sources')}>
-          {/* The place is the extractor's own reference (sheet, row, page), shown as it is */}
-          <ul className="flex flex-col gap-gap-tight">
-            {product.sources.map((source, index) => {
-              const confidence = formatPercent(source.confidence, locale);
-              return (
-                <li key={index} className="typo-body-sm text-fg-default">
-                  {source.place
-                    ? t('pipeline.drafts.confidence', { place: source.place, confidence })
-                    : t('pipeline.drafts.confidenceOnly', { confidence })}
-                </li>
-              );
-            })}
-          </ul>
-        </Section>
-      )}
     </>
   );
 }

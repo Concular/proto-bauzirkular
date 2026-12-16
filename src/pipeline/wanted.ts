@@ -13,6 +13,7 @@ import type { ConcoreUnit } from './contracts';
 import {
   type Attributes,
   type Dimension,
+  type CriterionWeights,
   type Fit,
   type GeoPoint,
   type MatchReason,
@@ -157,7 +158,7 @@ function dimensionsFit(wanted: WantedRecord['dimensions'], offered: Offer['dimen
  * smallest lot, a material, maker or condition it does not want, too old, too far). What is left
  * in `reasons` either fits or is open because the offer does not say.
  */
-export function matchWanted(offer: Offer, records: WantedRecord[]): WantedMatch[] {
+export function matchWanted(offer: Offer, records: WantedRecord[], weights?: CriterionWeights): WantedMatch[] {
   const matches: WantedMatch[] = [];
   for (const record of records) {
     if (record.status !== 'open') continue;
@@ -190,7 +191,7 @@ export function matchWanted(offer: Offer, records: WantedRecord[]): WantedMatch[
     const km = offer.location ? distanceKm(offer.location, record.location) : undefined;
     reasons.push({ criterion: 'distance', fit: distanceFit(km, record.location.radius_km ?? DEFAULT_RADIUS_KM) });
     if (reasons.some((reason) => reason.fit === 'no')) continue;
-    matches.push({ record, km, reasons, coverage, score: matchScore(reasons) });
+    matches.push({ record, km, reasons, coverage, score: matchScore(reasons, weights) });
   }
   return matches.sort((a, b) => b.score - a.score || (a.km ?? 0) - (b.km ?? 0) || b.record.created_at.localeCompare(a.record.created_at));
 }

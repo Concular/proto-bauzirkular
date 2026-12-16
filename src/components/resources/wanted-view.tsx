@@ -12,7 +12,7 @@ import type { Page } from '@/lib/paging';
 import { WANTED_STATUS, type WantedStatus } from '@/pipeline/wanted';
 import type { WantedDetail, WantedRow } from '@/server/queries/resources';
 import { useLoadSamples } from './use-load-samples';
-import { useResourceList } from './use-resource-list';
+import { NEW_RECORD, useResourceList } from './use-resource-list';
 import { WantedPanel } from './wanted-panel';
 
 const STATUS_TONE: Record<WantedStatus, Tone> = { open: 'success', reserved: 'warning', closed: 'neutral' };
@@ -27,18 +27,21 @@ export function WantedView({
   search,
   status,
   open,
+  creating,
 }: {
   page: Page<WantedRow>;
   search: string;
   status: string;
   /** The record in the Panel, loaded by the page for `?open=`. */
   open: WantedDetail | null;
+  /** `?open=new`: the Panel holds the empty form of a new record. */
+  creating: boolean;
 }) {
   const t = useTranslations();
   const locale = useLocale();
   const { unit } = usePipelineMessages();
   const samples = useLoadSamples();
-  const list = useResourceList<WantedRow>({ kind: 'wanted', search, status, page: page.page, openId: open?.id, nameOf: (row) => row.title });
+  const list = useResourceList<WantedRow>({ kind: 'wanted', search, status, page: page.page, openId: creating ? NEW_RECORD : open?.id, nameOf: (row) => row.title });
 
   const amount = (row: WantedRow) => {
     const wanted = formatQuantity(row.amount, unit(row.unit), locale);
@@ -47,21 +50,22 @@ export function WantedView({
 
   return (
     <>
-      <AppHeader title={t('wanted.title')} primaryAction={samples.action}>
+      <AppHeader title={t('wanted.title')} primaryAction={{ label: t('wanted.add'), onClick: list.create }} secondaryAction={samples.action}>
         <span className="typo-body-sm text-fg-subtle">{samples.hint}</span>
       </AppHeader>
       <SidePanelLayout
         maximized={list.maximized}
         panel={
-          open && (
+          (open || creating) && (
             <WantedPanel
               // Another record, or the same one saved: start the form from it again.
-              key={JSON.stringify(open)}
+              key={open ? JSON.stringify(open) : NEW_RECORD}
               record={open}
               maximized={list.maximized}
               onMaximizedChange={list.setMaximized}
               onClose={list.close}
-              onDelete={() => list.askDelete({ id: open.id, name: open.title })}
+              onDelete={() => open && list.askDelete({ id: open.id, name: open.title })}
+              onCreated={list.created}
             />
           )
         }
@@ -73,7 +77,7 @@ export function WantedView({
           onRowClick={list.open}
           rowActions={list.rowActions}
           bulkActions={list.bulkActions}
-          params={{ open: open?.id }}
+          params={{ open: creating ? NEW_RECORD : open?.id }}
           search={{ value: search, placeholder: t('wanted.searchPlaceholder') }}
           status={{ value: status, options: WANTED_STATUS.map((value) => ({ value, label: t(`wanted.statuses.${value}`) })) }}
           empty={{ icon: IconSearchOff, description: t('wanted.empty') }}

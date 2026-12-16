@@ -11,9 +11,12 @@ import { deleteTakebackAction, deleteWantedAction, type ResourceSelection } from
 
 /**
  * What the lists of take-back systems and wanted records do alike: open a record in the Panel
- * (`?open=<id>`), and delete records, one from its row or the Panel, or the selected ones from
+ * (`?open=<id>`), add one (`?open=new`), and delete records, one from its row or the Panel, or the selected ones from
  * the Bulk action bar. Every delete is asked about first.
  */
+/** `?open=` for the empty form of a new record. Ids of stored records never take this value. */
+export const NEW_RECORD = 'new';
+
 export function useResourceList<Row extends { id: string }>({
   kind,
   search,
@@ -40,6 +43,10 @@ export function useResourceList<Row extends { id: string }>({
 
   const url = (open: string | undefined) => `${pathname}${toSearch({ q: search, status, page: page > 1 ? page : undefined, open })}`;
   const open = (row: Row) => (openId ? router.replace(url(row.id), { scroll: false }) : router.push(url(row.id), { scroll: false }));
+  /** Open the empty form for a new record (`?open=new`). */
+  const create = () => (openId ? router.replace(url(NEW_RECORD), { scroll: false }) : router.push(url(NEW_RECORD), { scroll: false }));
+  /** A new record was saved: show it in the Panel in place of the empty form. */
+  const created = (id: string) => router.replace(url(id), { scroll: false });
   const close = () => {
     setMaximized(false);
     router.replace(url(undefined), { scroll: false });
@@ -103,5 +110,5 @@ export function useResourceList<Row extends { id: string }>({
     />
   );
 
-  return { open, close, maximized, setMaximized, rowActions, bulkActions, askDelete: setDeleting, confirmDelete };
+  return { open, create, created, close, maximized, setMaximized, rowActions, bulkActions, askDelete: setDeleting, confirmDelete };
 }
