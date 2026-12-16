@@ -3,13 +3,12 @@
 import { type ReactNode, useMemo, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import { useLocale, useTranslations } from 'next-intl';
-import { AlertText, Button, Card, IconButton, KeyValue, SegmentedSelection, Table, useToast } from '@bamboo/components';
-import { IconPlus, IconSearchOff, IconTrash } from '@bamboo/icons';
+import { AlertText, Button, Card, IconButton, KeyValue, SegmentedSelection, useToast } from '@bamboo/components';
+import { IconPlus, IconTrash } from '@bamboo/icons';
 import { ConceptHeading } from '@/components/app/concepts';
 import { SectionCard } from '@/components/app/section-card';
 import { SelectField } from '@/components/app/select-field';
 import { useActionMessages } from '@/components/app/use-action-messages';
-import { useTableTexts } from '@/components/app/use-table-texts';
 import { usePipelineMessages } from '@/components/pipeline/use-pipeline-messages';
 import { scoreStats } from '@/lib/dashboard';
 import { EMPTY_VALUE, formatAmount, formatDateTime, formatMoney, formatPercent, formatQuantity } from '@/lib/format';
@@ -49,7 +48,6 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
   const locale = useLocale();
   const router = useRouter();
   const showToast = useToast();
-  const texts = useTableTexts();
   const { unit } = usePipelineMessages();
   const { failure } = useActionMessages();
   const [pending, startTransition] = useTransition();
@@ -249,24 +247,17 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
               {changes.length === 0 ? (
                 <p className="typo-body-sm text-fg-subtle">{t('scoring.noChanges')}</p>
               ) : (
-              <div className="h-shell-panel-width">
-                <Table
-                  label={t('scoring.changesTitle')}
-                  className="h-full"
-                  toolbar={false}
-                  data={changes.slice(0, CHANGES_SHOWN)}
-                  getRowId={(row) => row.id}
-                  rowLabel={(row) => row.name}
-                  empty={{ icon: IconSearchOff, description: t('scoring.noChanges') }}
-                  texts={texts}
-                  columns={[
-                    { id: 'name', header: t('scores.product'), value: (row) => row.name, width: 130 },
-                    { id: 'amount', header: t('scores.amount'), value: (row) => formatQuantity(row.amount, unit(row.unit), locale), width: 80 },
-                    { id: 'saved', header: t('scoring.savedSeries'), value: (row) => percent(row.saved), width: 100 },
-                    { id: 'preview', header: t('scoring.previewSeries'), value: (row) => percent(row.preview), width: 100 },
-                  ]}
+                <ChangesList
+                  title={t('scoring.changesTitle')}
+                  columns={{ saved: t('scoring.savedSeries'), preview: t('scoring.previewSeries') }}
+                  rows={changes.slice(0, CHANGES_SHOWN).map((row) => ({
+                    id: row.id,
+                    name: row.name,
+                    amount: formatQuantity(row.amount, unit(row.unit), locale),
+                    saved: percent(row.saved),
+                    preview: percent(row.preview),
+                  }))}
                 />
-              </div>
               )}
             </div>
           )}
@@ -291,6 +282,44 @@ export function ScoringSettingsView({ data }: { data: BuildingDashboard }) {
         </Card>
       </div>
     </div>
+  );
+}
+
+/**
+ * The products whose score the preview changes, at most CHANGES_SHOWN, one per row. A plain table,
+ * not a Bamboo Table: that one virtualizes its rows and needs a fixed height, so inside the
+ * scrolling page it scrolled a second time. A list this short grows with the page instead.
+ */
+function ChangesList({ title, columns, rows }: { title: string; columns: { saved: string; preview: string }; rows: { id: string; name: string; amount: string; saved: string; preview: string }[] }) {
+  return (
+    <table className="w-full">
+      <caption className="sr-only">{title}</caption>
+      <thead>
+        <tr className="border-b border-line-default typo-data-header text-fg-subtle">
+          <th scope="col" className="pb-gap-tight text-left">
+            {title}
+          </th>
+          <th scope="col" className="whitespace-nowrap pb-gap-tight pl-gap-stack text-right">
+            {columns.saved}
+          </th>
+          <th scope="col" className="whitespace-nowrap pb-gap-tight pl-gap-stack text-right">
+            {columns.preview}
+          </th>
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-line-default">
+        {rows.map((row) => (
+          <tr key={row.id}>
+            <th scope="row" className="py-gap-tight text-left font-normal">
+              <span className="block typo-data-cell text-fg-default">{row.name}</span>
+              <span className="block typo-body-sm text-fg-subtle">{row.amount}</span>
+            </th>
+            <td className="py-gap-tight pl-gap-stack text-right typo-data-numeric text-fg-subtle">{row.saved}</td>
+            <td className="py-gap-tight pl-gap-stack text-right typo-data-numeric text-fg-default">{row.preview}</td>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   );
 }
 
