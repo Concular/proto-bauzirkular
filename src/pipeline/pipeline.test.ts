@@ -253,8 +253,18 @@ test('a manufacturer and a dimension are found although the document names them 
 test('the manual prompt carries the rules that keep the inventory clean', () => {
   for (const language of ['de', 'en'] as const) {
     const prompt = buildManualPrompt({ language, auditName: 'A', properties: [], jobs: [{ jobId: 'r.d', name: 'x.pdf', mediaType: 'application/pdf', url: 'https://f/x' }] });
-    for (const part of ['include: false', 'type_key', 'extensions', 'matflow', 'related_refno', 'handwritten', 'partial', 'fabrikat']) assert.ok(prompt.includes(part), `${language}: ${part}`);
+    for (const part of ['include: false', 'type_key', 'extensions', 'matflow', 'related_refno', 'handwritten', 'partial', 'fabrikat', 'raumnummer', 'geschoss']) assert.ok(prompt.includes(part), `${language}: ${part}`);
   }
+});
+
+test('the manual prompt carries the result schema without its descriptions, which repeat the instructions', () => {
+  const prompt = buildManualPrompt({ language: 'de', auditName: 'A', properties: [], jobs: [] });
+  const block = prompt.split('```json\n')[1]!.split('\n```')[0]!;
+  const schema = JSON.parse(block) as { $defs: { position: { properties: Record<string, unknown> } } };
+  assert.ok(!block.includes('"description":"'), 'no description texts');
+  // The position's long text is a property called `description`; it must survive.
+  assert.ok('description' in schema.$defs.position.properties);
+  assert.ok(block.includes('"contract_version"') && block.includes('"additionalProperties":false'));
 });
 
 test('the spellings the manual prompt promises are the ones the framework maps', () => {
